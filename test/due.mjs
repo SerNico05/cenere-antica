@@ -1,0 +1,55 @@
+import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';
+const exe=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+const html=fileURLToPath(new URL('../cenere-antica.html',import.meta.url)),tmp=fs.mkdtempSync(os.tmpdir()+'/cenere-').replaceAll('\\','/'),wait=process.argv[2]||'2',url=pathToFileURL(html).href,W=ms=>new Promise(r=>setTimeout(r,ms)),procs=[];
+async function open(name,port){const p=spawn(exe,['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+tmp+'/prof_'+name+Date.now(),'--window-size=1280,720','--no-first-run',url],{stdio:'ignore'});procs.push(p);let t;for(let i=0;i<50&&!t;i++){await W(400);try{t=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type=='page'&&x.url.startsWith('file'))}catch{}}
+ const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const pend={},exc=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id)pend[d.id](d.result||d.error);else if(d.method=='Runtime.exceptionThrown')exc.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method=='Runtime.consoleAPICalled')exc.push('console: '+d.params.args.map(a=>a.description||a.value).join(' '))};
+ const c=(method,params={})=>new Promise(r=>{pend[++id]=r;ws.send(JSON.stringify({id,method,params}))});
+ const ev=async e=>{const r=await c('Runtime.evaluate',{expression:`(async()=>{${e}})()`,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(name+': '+(r.exceptionDetails.exception?.description||r.exceptionDetails.text)+'\n'+e.slice(0,200));return r.result?.value};
+ await c('Runtime.enable');await W(1500);return{name,ev,exc,c,shot:async f=>{const r=await c('Page.captureScreenshot',{format:'jpeg',quality:80});fs.writeFileSync(tmp+'/'+f+'.jpg',Buffer.from(r.data,'base64'))}}}
+const log=(k,v)=>console.log(k.padEnd(26),typeof v=='string'?v:JSON.stringify(v));
+try{
+ const H=await open('host',9341),C=await open('ospite',9342);
+ await H.ev(`O.name='Olmo';O.fps=1;S=newS();S.souls=0;S.f.elk=1;save();hostM(titleMenu)`);await C.ev(`O.name='Collega';O.fps=1;joinM(titleMenu)`);
+ const ta=n=>`document.querySelectorAll('.ext textarea')[${n}]`;
+ let inv;for(let i=0;i<30;i++){await W(300);inv=await H.ev(`return ${ta(0)}.value`);if(inv.startsWith('CENERE'))break}log('invito, caratteri',inv.length);await H.shot('ospita');
+ log('codice sbagliato',await C.ev(`const a=${ta(0)};a.value='CENERE-G-'+'x'.repeat(80);await a.oninput();return document.querySelector('.say').textContent`));
+ await C.ev(`const a=${ta(0)};a.value=${JSON.stringify(inv)};await a.oninput()`);const ans=await C.ev(`return ${ta(1)}.value`);log('risposta, caratteri',ans.length);await C.shot('unisciti');
+ await W(+wait*1000);log('stato ospite dopo attesa',await C.ev(`return NET.pend.pc.iceConnectionState+' '+NET.pend.pc.connectionState`));
+ const t0=Date.now();await H.ev(`const b=${ta(1)};b.value=${JSON.stringify(ans)};b.oninput()`);for(let i=0;i<60;i++){await W(250);if(await C.ev(`return G.mode=='play'&&RPS[0]?.ok`)&&await H.ev(`return G.mode=='play'&&RPS[0]?.ok`))break}
+ log('collegati in ms',Date.now()-t0);const st=`return {mode:G.mode,on:NET.on,cl:NET.cl,nome:NET.peers[0].name,ping:NET.peers[0].ping,nemici:EN.length,x:r2(PL.x),z:r2(PL.z),compagno:[r2(RPS[0].x),r2(RPS[0].z),RPS[0].state],worker:!!NET.wk}`;await W(2500);log('host',await H.ev(st));log('ospite',await C.ev(st));
+ const go=(P,x,z,y)=>P.ev(`PL.x=${x};PL.z=${z};PL.y=hAt(${x},${z});PL.vy=0;G.cy=PL.yaw=${y};G.cp=.2;updEnv(0,1);PL.hp=mHP();PL.inv=0;setSt(PL,'move');return 1`);
+ // stesso nemico visto da entrambi
+ await go(H,-1.2,152,Math.PI);await go(C,1.2,152,Math.PI);await H.ev(`const e=eById(0);e.seen=1`);await W(1200);
+ const en=`const e=eById(0);return e?[r2(e.x),r2(e.z),e.state,Math.round(e.hp),e.clip&&e.clip.name]:0`;log('nemico 0 host',await H.ev(en));log('nemico 0 ospite',await C.ev(en));await H.shot('coop_host');await C.shot('coop_ospite');
+ // l'ospite colpisce e uccide: ceneri a entrambi
+ const s0=[await H.ev('return S.souls'),await C.ev('return S.souls')];await C.ev(`hitEnemy(eById(0),40,5)`);await W(400);log('hp dopo colpo ospite',[await H.ev(`return eById(0).hp`),await C.ev(`return eById(0).hp`)]);await C.ev(`hitEnemy(eById(0),500,5)`);await W(500);
+ log('ucciso, ceneri',{stato:[await H.ev(`return eById(0).state`),await C.ev(`return eById(0).state`)],prima:s0,dopo:[await H.ev('return S.souls'),await C.ev('return S.souls')]});
+ // un nemico puntato sull'ospite lo colpisce davvero
+ await go(H,0,176,0);await go(C,6,134,Math.PI);await H.ev(`const e=eById(1);e.x=6;e.z=132;e.seen=1;e.tg=RPS[0];e.tgT=99`);await W(5000);log('danni subiti da ospite',await C.ev(`return [Math.round(PL.hp),mHP()]`));log('host illeso',await H.ev(`return [Math.round(PL.hp),mHP()]`));
+ // parata dell'ospite
+ await C.ev(`PL.hp=mHP();setSt(PL,'move')`);await H.ev(`const e=eById(1);e.po=26;setSt(e,'chase');e.cd=0`);
+ log('parata ospite',await C.ev(`let r=0;for(let i=0;i<500;i++){await new Promise(q=>setTimeout(q,12));PL.hp=mHP();const e=eById(1);if(!e)break;PL.yaw=Math.atan2(e.x-PL.x,e.z-PL.z);IN.guardM=e.state=='atk'&&e.clip&&e.clip.hit&&e.ct>e.clip.hit[0]-.1&&e.ct<e.clip.hit[1];if(e.state=='stun'){r='stordito';break}}IN.guardM=0;return r`));
+ log('critico ospite',await C.ev(`const e=eById(1);PL.x=e.x;PL.z=e.z+1.5;PL.y=hAt(PL.x,PL.z);const h=e.hp;press('use');await new Promise(q=>setTimeout(q,1500));return [h,Math.round(e.hp),e.state]`));
+ // magia e freccia replicate
+ await C.ev(`PL.fp=60;setSt(PL,'move');press('cast')`);log('magia vista da host',await H.ev(`for(let i=0;i<60;i++){await new Promise(q=>setTimeout(q,20));if(PRJ.some(b=>b.own==2))return true}return false`));
+ // cavalcatura
+ await H.ev(`mountT()`);await W(700);log('cervo visto da ospite',await C.ev('return [RPS[0].mount,RPS[0].ok]'));await H.ev(`dismount()`);
+ // boss: l'ospite entra da solo
+ await go(C,-170,10,-1.7);await go(H,-168,12,-1.7);await W(1500);const bs=`return G.boss?[G.boss.type,Math.round(G.boss.hp),Math.round(G.boss.mhp),G.boss.state,PL.inA]:0`;log('boss host',await H.ev(bs));log('boss ospite',await C.ev(bs));await C.ev(`G.lock=G.boss`);await H.ev('G.lock=G.boss');
+ for(let i=0;i<14;i++){await W(500);await H.ev('PL.hp=mHP()');await C.ev('PL.hp=mHP()');if(i==8){await C.shot('boss_ospite');await H.shot('boss_host')}}
+ log('boss dopo 7s',[await H.ev(bs),await C.ev(bs),await H.ev('return G.boss&&[r2(G.boss.x),r2(G.boss.z)]'),await C.ev('return G.boss&&[r2(G.boss.x),r2(G.boss.z)]')]);
+ // morte dell'ospite durante il boss: il boss continua con host
+ await C.ev(`PL.inv=0;setSt(PL,'move');hurtP(99999,G.boss,{})`);await W(1200);log('host vede caduta',await H.ev('return RPS[0].state'));await H.ev('PL.hp=mHP()');await W(5000);log('ospite rinato',await C.ev('return [PL.state,r2(PL.x),r2(PL.z),S.fire,!!G.boss]'));log('boss ancora attivo',await H.ev('PL.hp=mHP();return !!G.boss'));
+ // muore anche host: il boss si resetta
+ await H.ev(`PL.inv=0;setSt(PL,'move');hurtP(99999,G.boss,{})`);await W(8800);log('boss resettato',[await H.ev('const b=eById(201);return [!!G.boss,b.hp==b.mhp,b.state]'),await C.ev('return !!G.boss')]);
+ // uccisione boss
+ await go(C,-172,9,-1.7);await go(H,-170,11,-1.7);await W(900);await H.ev('hitEnemy(G.boss,1e6,0)');await W(900);log('boss ucciso, flag',[await H.ev('return S.f.beast'),await C.ev('return [S.f.beast,NET.wf.beast,S.stone,G.boss]')]);
+ // cancello aperto dall'ospite
+ await H.ev('S.f.serin=1');await W(300);await go(C,0,-88,Math.PI);await W(300);await C.ev('interact()');await W(600);log('cancello',[await H.ev('return [S.f.gate,GATE.on]'),await C.ev('return [S.f.gate,GATE.on]')]);
+ // menu non ferma il mondo; host nascosto
+ await H.ev('pause()');const a=await H.ev('return G.t');await W(800);log('mondo avanza in pausa',(await H.ev('return G.t'))-a>.4);await H.shot('pausa');await H.ev('closeMenu()');
+ await go(C,0,184,0);await H.ev(`nearTo(0,180)`);await W(800);log('raggiungi',await C.ev('return [r2(RPS[0].x),r2(RPS[0].z)]'));log('traffico',await H.ev(`const s=[...(await NET.peers[0].pc.getStats()).values()].find(x=>x.type=='transport');return s&&Math.round(s.bytesSent/1024)+' KB inviati'`));log('fps',[await H.ev('return Math.round(RS.fps)'),await C.ev('return [Math.round(RS.fps),NET.peers[0].ping]')]);
+ // uscita
+ await H.ev(`netEnd('x')`);await W(1200);log('ospite dopo uscita',await C.ev('return [NET.on,NET.cl,G.mode,EN.length,GATE.on,document.querySelector("#tip").textContent]'));log('host dopo uscita',await H.ev('return [NET.on,G.mode,EN.length]'));
+ log('errori host',H.exc);log('errori ospite',C.exc);
+}catch(e){console.log('ERR',e.message)}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}

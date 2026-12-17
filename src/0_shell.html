@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cenere Antica</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#0b0908;color:#e9dfc9;font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hid{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}
+.bar{position:absolute;left:28px;height:11px;background:#0d0b0acc;border:1px solid #8c7a5566;overflow:hidden}
+.bar i,.bar b{position:absolute;inset:0;transform-origin:0 50%;display:block}
+.bar b{background:#d9b65c}
+#bh{top:26px}#bh i{background:linear-gradient(#b3392f,#7a1c18)}
+#bf{top:41px;height:8px}#bf i{background:linear-gradient(#4a7dc4,#284a83)}
+#bs{top:53px;height:8px}#bs i{background:linear-gradient(#6f9a4a,#41662a)}
+#comp{position:absolute;top:16px;left:50%;transform:translateX(-50%);opacity:.9}
+#equip{position:absolute;left:28px;bottom:26px;font-size:15px;line-height:1.55}
+#equip .k{display:inline-block;min-width:20px;padding:0 5px;margin-right:8px;border:1px solid #8c7a5588;text-align:center;font-size:12px;color:#cbb88c;background:#0008}
+#souls{position:absolute;right:30px;bottom:26px;font-size:23px;letter-spacing:1px;padding:4px 14px;background:linear-gradient(90deg,transparent,#000a)}
+#souls small{font-size:13px;color:#cbb88c;margin-right:10px}
+#fps{position:absolute;right:12px;top:10px;font:12px Consolas,monospace;color:#bda}
+#boss{position:absolute;left:50%;bottom:86px;width:min(680px,72vw);transform:translateX(-50%)}
+#boss span{font-size:18px;letter-spacing:1px}#boss em{float:right;font-style:normal;color:#e8cf8a}
+#boss .bar{position:relative;left:0;margin-top:5px;height:12px}#boss .bar i{background:linear-gradient(#b3392f,#6d1714)}
+#prompt{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);padding:7px 26px;background:linear-gradient(90deg,transparent,#000c 20%,#000c 80%,transparent);font-size:17px;white-space:nowrap}
+#prompt b{color:#e8cf8a;margin-right:8px}
+#tip{position:absolute;left:50%;bottom:205px;width:max-content;transform:translateX(-50%);max-width:min(640px,92vw);text-align:center;padding:10px 40px;background:linear-gradient(90deg,transparent,#000b 20%,#000b 80%,transparent);font-size:17px;line-height:1.45;transition:opacity .4s}
+#big{position:absolute;left:0;right:0;top:40%;text-align:center;padding:20px 0;background:linear-gradient(transparent,#000c 25%,#000c 75%,transparent);font-size:clamp(34px,6vw,68px);letter-spacing:.14em;opacity:0;transition:opacity .9s}
+#big small{display:block;font-size:17px;letter-spacing:.08em;margin-top:6px;color:#cbb88c}
+#zone{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:38px;letter-spacing:.1em;opacity:0;transition:opacity 1.2s}
+#zone:after{content:"";display:block;width:260px;height:1px;margin:8px auto;background:linear-gradient(90deg,transparent,#d9b65c,transparent)}
+.eb{position:absolute;left:0;top:0;width:92px;height:6px;margin-left:-46px;background:#0d0b0acc;border:1px solid #0008;will-change:transform}
+.eb i{position:absolute;inset:0;background:#a8322a;transform-origin:0 50%}.eb s{position:absolute;right:0;bottom:8px;text-decoration:none;font-size:15px}
+#lock{position:absolute;left:-5px;top:-5px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px #ffdf9a;will-change:transform}
+#hurt{position:absolute;inset:0;background:radial-gradient(transparent 45%,#7a0f0acc);opacity:0}
+#fade{position:fixed;inset:0;background:#000;opacity:0;transition:opacity .5s;pointer-events:none}
+#menu{position:fixed;inset:0;display:flex;align-items:center;background:linear-gradient(90deg,#050403ee,#050403b0 55%,#05040340)}
+#menu .in{width:min(560px,94vw);max-height:94vh;overflow:auto;margin-left:max(3vw,10px);padding:18px}
+#menu h1{font-weight:400;letter-spacing:.1em;font-size:32px;color:#e8cf8a}
+#menu p.sub{color:#bfb194;margin:6px 0 16px;line-height:1.5;white-space:pre-line;font-size:16px}
+#menu button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:10px 14px;margin:2px 0;background:transparent;border:1px solid transparent;color:#e9dfc9;font:inherit;font-size:18px;text-align:left;cursor:pointer}
+#menu button span{color:#cbb88c;font-size:15px;text-align:right}
+#menu button.on{background:linear-gradient(90deg,#8c6f3355,transparent);border-color:#d9b65c77}
+#menu button.off{opacity:.42}
+#menu.title{background:linear-gradient(#0503028c,#05030226 40%,#050302d9)}
+#menu.title .in{margin:0 auto;text-align:center;width:min(460px,94vw)}
+#menu.title h1{font-size:clamp(40px,7vw,76px);line-height:1.05;text-shadow:0 0 34px #d9782c99}
+#menu.title button{justify-content:center}
+#mate{position:absolute;left:28px;top:76px;font-size:14px}#mate .mt{margin-bottom:7px}#mate .bar{position:relative;left:0;width:150px;height:7px;margin-top:3px}
+.talk span:after,.mtag.talk:after{content:"  parla";font-size:12px;color:#fff;background:#2f7a34;margin-left:6px;padding:0 6px;border-radius:8px}.mic:not(.talk) span:after{content:"  in voce";font-size:12px;opacity:.75;margin-left:6px}
+#chat{position:fixed;right:30px;bottom:84px;width:min(340px,44vw);text-shadow:0 1px 3px #000;font-size:15px;line-height:1.35;pointer-events:none}
+#clog{max-height:170px;overflow:hidden;display:flex;flex-direction:column;gap:3px}#clog div{background:#0009;padding:4px 10px;overflow-wrap:anywhere;transition:opacity .8s;flex:none}#clog .old{opacity:0}
+#chat.open #clog{max-height:38vh;overflow:auto;pointer-events:auto}#chat.open #clog .old{opacity:1}
+#cin{display:none;width:100%;margin-top:6px;background:#0d0b0af2;color:#fff;border:1px solid #d9b65c;padding:8px 10px;font:15px inherit;font-family:inherit;outline:none;user-select:text}#chat.open #cin{display:block;pointer-events:auto}
+#keys{margin-top:6px;display:flex;gap:14px;justify-content:flex-end;font-size:13px;color:#cbb88c}#keys u{text-decoration:none;border:1px solid #8c7a5588;background:#0008;padding:0 6px;margin-right:5px}#vox.live{color:#9be39f}#chat.open #keys{display:none}
+.mtag{position:absolute;left:0;top:0;font-size:14px;white-space:nowrap;will-change:transform}
+.ext{margin:0 0 12px;text-align:left}.ext label{display:block;margin:10px 0 4px;color:#cbb88c;font-size:15px}.ext .say{min-height:44px;margin-top:8px;color:#e8cf8a;font-size:15px;line-height:1.45}
+.ext textarea,.ext input{width:100%;background:#0d0b0ae6;color:#e9dfc9;border:1px solid #8c7a5588;padding:8px 10px;font:13px Consolas,monospace;resize:none;user-select:text;outline:none;word-break:break-all}.ext input{font:17px inherit;font-family:inherit}.ext :focus{border-color:#d9b65c}
+#menu.wide{background:#050302d9}#menu.wide .in{width:min(560px,94vw)}#menu.wide h1{font-size:clamp(30px,5vw,46px)}
+#map{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050403e6;flex-direction:column;gap:10px}
+#map canvas{height:min(84vh,92vw);width:auto;border:1px solid #8c7a55}
+#load{position:fixed;inset:0;background:#0b0908;display:flex;align-items:center;justify-content:center;font-size:22px;letter-spacing:.1em;color:#cbb88c;text-align:center;padding:20px;line-height:1.6}
+@media(max-height:560px){#equip{font-size:13px;bottom:10px}#boss{bottom:50px}#prompt{bottom:96px}}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="hud" class="hid">
+<div id="hurt"></div>
+<div class="bar" id="bh"><b></b><i></i></div><div class="bar" id="bf"><i></i></div><div class="bar" id="bs"><i></i></div>
+<div id="mate"></div><canvas id="comp" width="420" height="34"></canvas><div id="fps"></div>
+<div id="ebs"></div><div id="lock" class="hid"></div>
+<div id="equip"></div><div id="souls"><small>CENERI</small><span></span></div>
+<div id="boss" class="hid"><span></span><em></em><div class="bar"><b></b><i></i></div></div>
+<div id="prompt" class="hid"></div><div id="tip" style="opacity:0"></div><div id="zone"></div><div id="big"></div>
+</div>
+<div id="chat" class="hid"><div id="clog" aria-live="polite"></div><input id="cin" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Scrivi, poi Invio"><div id="keys"><div id="vox"><u>V</u><span></span></div><div><u>Invio</u>Chat</div></div></div>
+<div id="fade"></div>
+<div id="menu" class="hid"><div class="in"><h1></h1><p class="sub"></p><div class="list"></div></div></div>
+<div id="map" class="hid"><canvas width="768" height="768"></canvas><div>M per chiudere</div></div>
+<div id="load">Le braci si risvegliano…</div>
+<script>
