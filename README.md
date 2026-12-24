@@ -15,7 +15,8 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 
 ## Cosa c'è
 
-- 5 zone collegate, 9 falò, 7 boss, 10 armi
+- 9 zone in superficie, 4 sotterranei, 17 falò, 12 boss, 4 miniboss e 10 armi
+- Nuoto, immersioni e un tesoro sul fondale
 - Combo, colpi caricati, schivata, parata perfetta, colpo critico, magia
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
 - Gioco in gruppo da 2 a 4 persone, con chat scritta e vocale
@@ -24,26 +25,89 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 
 ## Comandi
 
-| Tasto | Azione |
-|---|---|
-| WASD e mouse | Muoversi e guardarsi intorno |
-| Click sinistro | Attacco |
-| Shift + click | Attacco pesante, da tenere premuto per caricare |
-| Click destro | Parata |
-| Spazio | Tocco per schivare, premuto per correre |
-| F | Salto |
-| Q | Aggancia il nemico, la rotella cambia bersaglio |
-| R / C | Fiaschetta / Palla di brace |
-| E | Interagisci, colpo critico |
-| G | Cambia fra le ultime due armi |
-| X / M / Esc | Cervo / mappa / pausa |
-| Invio / V | Chat scritta / microfono, in gruppo |
+Quando il browser rileva un controller, il gioco mostra i suoi pulsanti anche nei tutorial, sulla carta e nella Cronaca. Se serve, premi un pulsante per farlo riconoscere. I suggerimenti seguono l’ultimo dispositivo usato. Se il browser mostra il pad come generico, scegli **Opzioni → Simboli controller → Xbox** o **PlayStation**. La scelta resta salvata.
 
-Il codice prevede anche i controller Xbox e PlayStation, ma non sono stati provati con un pad vero.
+| Azione | Tastiera e mouse | Xbox | PlayStation |
+|---|---|---|---|
+| Muoviti e guarda intorno | WASD e mouse | LS e RS | Levetta sinistra e destra |
+| Attacca | Clic sinistro | RB | R1 |
+| Colpo pesante, tieni premuto per caricarlo | Shift + clic | RT | R2 |
+| Para | Clic destro | LB | L1 |
+| Schiva, tieni premuto per correre | Spazio | B | ○ |
+| Salta o risali in acqua | F | A | ✕ |
+| Immergiti | Shift | LT | L2 |
+| Aggancia e cambia bersaglio | Q e rotella | Premi e sposta RS | R3 e levetta destra |
+| Fiaschetta e Palla di brace | R e C | X e LT | □ e L2 |
+| Interagisci o esegui il colpo critico | E | Y | △ |
+| Cambia fra le ultime due armi | G | → | → |
+| Cervo Pallido | X | ↓ | ↓ |
+| Cronaca delle Ceneri | H | ↑ | ↑ |
+| Mappa | M | View | Share o Create |
+| Pausa | Esc | Menu | Options |
+| Chat scritta e microfono in gruppo | Invio e V | Premi LS e usa ← | L3 e ← |
+
+Le frecce indicano la croce direzionale. Nei menu scorri con la levetta sinistra o con ↑ e ↓, conferma con **A / ✕** e torna indietro con **B / ○**. Nella Cronaca i dorsali cambiano sezione e la levetta destra scorre il testo. La chat scritta richiede una tastiera per digitare.
+
+In acqua alta nuoti automaticamente. Tieni premuto **Shift** per scendere e **F** per risalire. Se finisci il fiato, risali da solo. Dal primo bivio vai a ovest per il Lago delle Voci, oppure a est e poi a nord per le Falesie di Scoria. Sono entrambe zone facoltative.
+
+![Lago delle Voci visto dalla riva](wiki/img/lago.jpg)
+
+## Giorno e notte
+
+Il ciclo dura 18 minuti di gioco. L’ora compare sotto la bussola e sulla carta. Per saltare a una fase precisa, riposa a un falò acceso e scegli **Attendi al falò**. Puoi aspettare l’alba, mezzogiorno, il tramonto o la notte.
+
+Tra le **20:00 e le 06:00** i Segugi d’Ombra e gli Araldi della Notte si aggirano in superficie. A nord-ovest della Porta di Vael, cerca sulla mappa il cerchio viola di **Nivara, Custode dell’Eclissi**. Uno scontro già iniziato può continuare anche dopo l’alba. Nivara lascia la Lacrima di Luna, che di notte aggiunge 20 mana alla cura della Fiaschetta.
+
+![Il Lago delle Voci al chiaro di luna](wiki/img/notte.jpg)
+
+In gruppo vale l’ora di chi ospita. Solo chi ospita può far avanzare il tempo al falò, mentre nessun boss è in combattimento. Quando lasci il gruppo, ritrovi l’ora del tuo mondo.
+
+## Le nuove vie a ovest e a nord
+
+La mappa di superficie misura **672 × 672 metri**. Le due nuove regioni sono facoltative e accessibili anche da una partita già salvata. Il sentiero sul crinale permette di passare dalle Saline alle Alture senza attraversare la Rocca.
+
+### Saline di Mirra
+
+Da **Riva Marcia** segui la strada che costeggia a sud la palude. Accendi il falò del **Molo Bianco** e prosegui verso le navi arenate. Contro **Sàlmar, Ammiraglio dei Relitti**, guarda dove si formano le prime tre pozze di luce. Spostati lungo la fila per uscirne prima che le esplosioni ti raggiungano. Nella seconda fase arriva una seconda bordata dal lato opposto. Il **Nodo del Marinaio** riduce del 20% il costo delle schivate e si combina con il Talismano del Branco.
+
+![Sàlmar tra i velieri in secca](wiki/img/salmar.jpg)
+
+### Alture dell’Aurora
+
+Dalla **Radura Muta** prendi il varco a nord fra le pietre. Segui i bracieri azzurri fino alla **Scala del Cielo**. Puoi salire anche da est, lungo la diramazione che precede il Passo del Titano. Di notte sopra l’osservatorio compare l’aurora.
+
+**Eidra, Tessitrice del Gelo** tende due fili incrociati. Allontanati dall’incrocio e cerca lo spazio fra i raggi. Nella seconda fase i quattro fili si accendono a coppie. Con il **Filo dell’Aurora** la Palla di brace costa 12 mana anziché 15.
+
+![Eidra davanti all’osservatorio boreale](wiki/img/eidra.jpg)
+
+## Sotterranei
+
+Sulla carta **M** cerca i quattro archi turchesi. Avvicinati al portale tra i bracieri e premi **E** per scendere. Il Cervo resta fuori. Accendi il falò dell’atrio per poter tornare con il viaggio rapido.
+
+- **Catacombe del Vespro**. Dalla Cappella del Risveglio vai a nord-ovest. Cerca il mausoleo con i bracieri dorati.
+- **Grotte di Vetro**. Dalla Porta di Vael vai a sud-est fino ai due fuochi azzurri.
+- **Radici del Rogo**. Al bivio a sud della Fornace Spenta prendi la strada verso est. Oltre le radici incandescenti ti attende Malcor.
+- **Ossario del Gelo**. Sali dal sentiero del Titano verso le Alture. Cerca il portale fra le due statue, prima della svolta a ovest verso l’osservatorio. Soren sorveglia l’arena.
+
+Sottoterra **M** mostra i corridoi e i triangoli delle trappole. Salta con **F** quando la grata si illumina oppure aspetta che le punte rientrino. Ogni sotterraneo ha una reliquia nascosta e un miniboss con una ricompensa distinta. Puoi risalire dall’ingresso in qualsiasi momento fuori dal combattimento con il miniboss. Dopo la vittoria compare una seconda uscita al centro dell’arena.
+
+## Mappa del mondo
+
+![La carta con i due Sigilli e le arene facoltative](wiki/img/mappa-gioco.jpg)
+
+Premi **M** per aprire la carta. Con la rotella ingrandisci fino a 5×, trascinando sposti la vista. **Panoramica** torna alla carta intera. I filtri mostrano o nascondono obiettivi, boss facoltativi, falò accesi, nomi delle zone e sotterranei.
+
+Passa su un simbolo per leggerne il nome e la distanza. Fai clic su un luogo per segnare una meta personale, visibile anche sulla bussola in turchese. Il clic destro la cancella. In gruppo le posizioni dei compagni si aggiornano a mappa aperta.
+
+Da tastiera usa **+** e **−** per lo zoom, le frecce per spostarti, **Spazio** per segnare il centro, **Canc** per rimuovere la meta e **0** per la panoramica.
+
+Con il controller sposta il mirino con la levetta sinistra e regola lo zoom con i dorsali. Premi la levetta destra per tornare alla panoramica. **A / ✕** segna una meta, **X / □** la rimuove. Seleziona un filtro con ↑ e ↓, poi premi **Y / △** per attivarlo o disattivarlo.
 
 ## Giocare in gruppo
 
 Tutti devono avere la stessa versione del file.
+
+Per colpire un boss entra nella sua arena e aspetta che inizi lo scontro. Scendi automaticamente dal Cervo all’ingresso, anche alla Veglia. In gruppo i nemici hanno più vita, infliggono più danni e resistono meglio allo stordimento. Ogni volta che spezzi la postura, un solo giocatore può eseguire il critico.
 
 1. Chi ospita sceglie **Gioca con altri → Ospita la partita** e manda l'invito a un collega.
 2. Il collega sceglie **Unisciti al collega**, incolla l'invito e rimanda la risposta.
@@ -68,19 +132,26 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `0_shell.html` | Pagina e stile |
 | `1_core.js` | Motore WebGL, mesh, particelle |
 | `2_world.js` | Terreno, zone, edifici, collisioni |
+| `1c_frontier.js`, `4ac_frontier.js` | Paesaggi, nemici e attacchi delle Saline e delle Alture |
+| `4ab_realms.js` | Avversari e reliquie delle Radici e dell’Ossario |
+| `1b_depths.js`, `2b_depths.js`, `4e_depths.js` | Piante, geometria e interazioni dei sotterranei |
 | `3_actors.js` | Corpi, armi, animazioni |
 | `4a_state.js` | Armi, nemici, boss, oggetti, salvataggio |
 | `4b_play.js` | Giocatore, intelligenza dei nemici, telecamera |
 | `4c_net.js` | Gioco in gruppo |
+| `4f_cycle.js` | Orologio, attesa ai falò e incontri notturni |
 | `4d_chat.js` | Chat scritta e vocale |
 | `5_render.js` | Disegno e qualità automatica |
-| `6_ui.js` | Audio, menu, mappa, comandi |
+| `5b_map.js` | Carta del mondo, filtri, zoom e meta personale |
+| `5c_controls.js` | Controller e suggerimenti per il dispositivo in uso |
+| `6_ui.js` | Audio, menu, bussola e comandi |
+| `7_story.js` | Cronaca, memorie, viandanti e finali |
 
 Se cambi i messaggi di rete, le armi o i boss, aumenta `NVER` in `4c_net.js`: impedisce a versioni diverse di collegarsi fra loro.
 
 ## Prove automatiche
 
-Aprono Edge senza finestra e giocano da sole. Servono Windows, Edge e Node.js 22 o più recente:
+Le prove aprono Edge o Chrome senza finestra e giocano da sole. Servono Windows e Node.js 22 o più recente. Per scegliere l’eseguibile del browser puoi impostare la variabile `CENERE_BROWSER`.
 
 ```
 node test/solo.mjs

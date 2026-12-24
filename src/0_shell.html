@@ -6,14 +6,21 @@
 html,body{height:100%;overflow:hidden;background:#0b0908;color:#e9dfc9;font-family:"Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif;user-select:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .hid{display:none!important}
+#hud::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,transparent 49%,#160c162e 100%)}
 #hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 3px #000}
 .bar{position:absolute;left:28px;height:11px;background:#0d0b0acc;border:1px solid #8c7a5566;overflow:hidden}
 .bar i,.bar b{position:absolute;inset:0;transform-origin:0 50%;display:block}
 .bar b{background:#d9b65c}
+#air{top:65px;width:min(36vw,190px);height:7px}#air i{background:linear-gradient(#a0fff6,#239dbf)}
 #bh{top:26px}#bh i{background:linear-gradient(#b3392f,#7a1c18)}
 #bf{top:41px;height:8px}#bf i{background:linear-gradient(#4a7dc4,#284a83)}
 #bs{top:53px;height:8px}#bs i{background:linear-gradient(#6f9a4a,#41662a)}
 #comp{position:absolute;top:16px;left:50%;transform:translateX(-50%);opacity:.9}
+#skyClock{position:absolute;top:51px;left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:1.3px;color:#fae3aa;padding:4px 26px;background:linear-gradient(90deg,transparent,#120f19aa 21%,#120f19aa 79%,transparent)}
+#skyClock:before{content:'';width:9px;height:9px;border-radius:50%;background:currentColor;box-shadow:0 0 7px currentColor}
+#skyClock.moon{color:#d5deff}
+#skyClock.moon:before{background:none;box-shadow:inset 3px -2px currentColor;width:12px;height:12px}
+@media(max-width:740px){#skyClock{top:72px}#comp{max-width:48vw;top:41px}}
 #equip{position:absolute;left:28px;bottom:26px;font-size:15px;line-height:1.55}
 #equip .k{display:inline-block;min-width:20px;padding:0 5px;margin-right:8px;border:1px solid #8c7a5588;text-align:center;font-size:12px;color:#cbb88c;background:#0008}
 #souls{position:absolute;right:30px;bottom:26px;font-size:23px;letter-spacing:1px;padding:4px 14px;background:linear-gradient(90deg,transparent,#000a)}
@@ -39,7 +46,7 @@ html,body{height:100%;overflow:hidden;background:#0b0908;color:#e9dfc9;font-fami
 #menu h1{font-weight:400;letter-spacing:.1em;font-size:32px;color:#e8cf8a}
 #menu p.sub{color:#bfb194;margin:6px 0 16px;line-height:1.5;white-space:pre-line;font-size:16px}
 #menu button{display:flex;justify-content:space-between;gap:16px;width:100%;padding:10px 14px;margin:2px 0;background:transparent;border:1px solid transparent;color:#e9dfc9;font:inherit;font-size:18px;text-align:left;cursor:pointer}
-#menu button span{color:#cbb88c;font-size:15px;text-align:right}
+#menu button .value{color:#cbb88c;font-size:15px;text-align:right}
 #menu button.on{background:linear-gradient(90deg,#8c6f3355,transparent);border-color:#d9b65c77}
 #menu button.off{opacity:.42}
 #menu.title{background:linear-gradient(#0503028c,#05030226 40%,#050302d9)}
@@ -57,24 +64,107 @@ html,body{height:100%;overflow:hidden;background:#0b0908;color:#e9dfc9;font-fami
 .ext{margin:0 0 12px;text-align:left}.ext label{display:block;margin:10px 0 4px;color:#cbb88c;font-size:15px}.ext .say{min-height:44px;margin-top:8px;color:#e8cf8a;font-size:15px;line-height:1.45}
 .ext textarea,.ext input{width:100%;background:#0d0b0ae6;color:#e9dfc9;border:1px solid #8c7a5588;padding:8px 10px;font:13px Consolas,monospace;resize:none;user-select:text;outline:none;word-break:break-all}.ext input{font:17px inherit;font-family:inherit}.ext :focus{border-color:#d9b65c}
 #menu.wide{background:#050302d9}#menu.wide .in{width:min(560px,94vw)}#menu.wide h1{font-size:clamp(30px,5vw,46px)}
-#map{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#050403e6;flex-direction:column;gap:10px}
-#map canvas{height:min(84vh,92vw);width:auto;border:1px solid #8c7a55}
+#map{--side:min(92vh,calc(100vw - 338px));position:fixed;inset:0;background:radial-gradient(ellipse at 42% 45%,#342a1ded,#0a0908fa 79%);display:flex;align-items:center;justify-content:center;gap:clamp(22px,3vw,54px);color:#e5d6b7}
+#chart{position:relative;width:var(--side);height:var(--side);box-shadow:0 12px 70px #000b;outline:1px solid #af9161;outline-offset:4px;border:2px solid #30251a;background:#453726}
+#chart canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#chart canvas:active{cursor:grabbing}
+#map aside{width:242px;display:flex;flex-direction:column;gap:clamp(13px,3vh,36px);max-height:93vh;overflow:auto;scrollbar-width:thin}
+#map h1{font-size:clamp(29px,4.4vh,46px);font-weight:400;line-height:1.04;letter-spacing:.025em;color:#f2dda7}
+#map small{font:12px Georgia;letter-spacing:.16em;text-transform:uppercase;color:#c5a872}
+#map header small{display:block;margin-bottom:9px}
+#map button{cursor:pointer;background:transparent;border:1px solid #ac925966;color:inherit;font:inherit;padding:5px 9px;min-height:32px}
+#map button:hover,#map button:focus-visible{background:#bd995629;color:#ffe9ac;border-color:#c4a56e}
+#map button:disabled{opacity:.42;cursor:default}
+#map .tools{display:flex;gap:6px;align-items:center}
+#map .tools output{min-width:50px;text-align:center;font-variant-numeric:tabular-nums}
+#map .tools button{font:16px Georgia;min-width:32px}
+#map .tools [data-act="fit"]{margin-left:auto;font-size:14px}
+#legend{display:grid;gap:4px}
+#legend button{display:flex;align-items:center;gap:12px;width:100%;border:0;padding:2px 4px;font-size:16px;text-align:left}
+#legend button[aria-pressed=false]{opacity:.49}
+#legend button:after{content:'✓';margin-left:auto;color:#d4b87b}
+#legend button[aria-pressed=false]:after{content:'–'}
+#legend canvas{width:27px;height:27px}
+#mapInfo{border-block:1px solid #b594535e;padding:13px 0;min-height:94px}
+#mapInfo strong{display:block;font-weight:400;font-size:20px;line-height:1.2;color:#fff0c8;margin:6px 0}
+#mapInfo span,#map footer{color:#c9bba1;font-size:15px;line-height:1.55}
+#map footer button{display:block;margin-top:12px;width:100%}
+#map #unpin{display:block;color:#a1e5dc;margin-top:6px;padding:3px 8px;min-height:26px;font-size:14px}
+#mapInfo span{display:block}
+#mapInfo strong{overflow-wrap:anywhere}
+body:has(#map:not(.hid)) #hud{visibility:hidden}
+@media(min-height:661px) and (min-width:761px){#mapInfo{min-height:145px}#map aside{gap:clamp(12px,2.4vh,30px)}}
+@media(min-width:761px) and (max-height:660px){#map aside{gap:10px}#legend{gap:0}#mapInfo{padding:7px 0;min-height:0}#map footer{font-size:13px}#map header small{margin-bottom:3px}}
+@media(max-width:760px) and (orientation:portrait){
+ #map{--side:min(93vw,65vh);flex-direction:column;gap:15px}
+ #map aside{width:var(--side);max-height:30vh;display:grid;grid-template-columns:1fr auto;gap:7px 10px}
+ #map header,#map footer span{display:none}
+ #map #legend{grid-column:span 2;display:flex;gap:3px;flex-wrap:wrap}
+ #map #legend button{width:auto;gap:3px;font-size:13px}
+ #map #legend button:after{display:none}
+ #mapInfo{grid-column:span 2;padding:4px;min-height:0}#mapInfo strong{font-size:16px;margin:2px 0}
+ #mapInfo span{font-size:14px}#map #unpin{float:right;margin-top:-30px}#map footer button{font-size:14px;margin:0}
+}
+@media(orientation:landscape) and (max-width:760px){#map{--side:min(90vh,calc(100vw - 264px))}#map aside{width:212px;gap:8px}#map header{display:none}}
 #load{position:fixed;inset:0;background:#0b0908;display:flex;align-items:center;justify-content:center;font-size:22px;letter-spacing:.1em;color:#cbb88c;text-align:center;padding:20px;line-height:1.6}
 @media(max-height:560px){#equip{font-size:13px;bottom:10px}#boss{bottom:50px}#prompt{bottom:96px}}
+/* Comandi del dispositivo in uso */
+kbd{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:26px;height:20px;padding:0 5px;border:1px solid #bfab81;border-radius:5px;color:#ffe4ad;background:linear-gradient(#322c23,#15130f);box-shadow:0 1px 2px #000a;font:600 12px/1 "Segoe UI",sans-serif;letter-spacing:0;text-shadow:0 1px #000}
+kbd.face,kbd.stick,kbd.cross{padding:0;min-width:22px;height:22px;border-radius:50%;border-color:currentColor}
+kbd.cross{border-radius:5px;font:700 16px/1 "Segoe UI Symbol",sans-serif}
+kbd.face0{color:#aeeb88}kbd.face1{color:#ff9488}kbd.face2{color:#8fceff}kbd.face3{color:#ffda69}
+[data-pad=ps] kbd.face{font:700 15px/1 "Segoe UI Symbol",sans-serif}
+[data-pad=ps] kbd.face0{color:#93caff}
+[data-pad=ps] kbd.face2{color:#f3abe0}
+[data-pad=ps] kbd.face3{color:#7ee1bd}
+[data-pad] #equip .k,[data-pad] #keys u{border:0;background:none;padding:0;min-width:29px}
+[data-pad] #equip>div{line-height:1.85}
+[data-pad] #prompt b kbd{width:26px;height:26px;font-size:16px}
+#chatActions{display:none}
+#chat.open #chatActions{display:block;color:#ecdcb5;font-size:14px;text-align:right;margin-top:6px}
+#menuPad{display:none}
+[data-pad] #menuPad{display:block;color:#cebf9f;font-size:15px;margin-top:12px;padding:10px 0 0;border-top:1px solid #b6995c55;text-align:center;white-space:pre-wrap}
+[data-pad] #menu button{scroll-margin:20px 0}
+[data-pad] #menu .sub{line-height:1.7}
+#mapHelp{white-space:pre-line}
+[data-pad] #legend .selected{outline:1px solid #d9b65ca8;background:#bd995629;outline-offset:-1px}
+[data-pad] #map aside{gap:clamp(7px,1.7vh,24px)}
+[data-pad] #mapInfo{min-height:0}
+[data-pad] #map .tools{gap:4px}
+[data-pad] #map .tools [data-act="fit"]{padding-inline:5px;white-space:nowrap}
+[data-pad] #map footer{line-height:1.8}
+[data-pad] #map footer button{margin-top:7px}
+@media(min-width:761px) and (max-height:740px){
+ [data-pad] #map aside{gap:8px}
+ [data-pad] #legend{gap:0}
+ [data-pad] #mapInfo{padding:6px 0}
+ [data-pad] #map header small{margin-bottom:3px}
+ [data-pad] #map footer{font-size:14px}
+}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" class="hid">
 <div id="hurt"></div>
 <div class="bar" id="bh"><b></b><i></i></div><div class="bar" id="bf"><i></i></div><div class="bar" id="bs"><i></i></div>
-<div id="mate"></div><canvas id="comp" width="420" height="34"></canvas><div id="fps"></div>
+<div class="bar hid" id="air"><i></i></div>
+<div id="mate"></div><canvas id="comp" width="420" height="34"></canvas><div id="skyClock"></div><div id="fps"></div>
 <div id="ebs"></div><div id="lock" class="hid"></div>
 <div id="equip"></div><div id="souls"><small>CENERI</small><span></span></div>
 <div id="boss" class="hid"><span></span><em></em><div class="bar"><b></b><i></i></div></div>
 <div id="prompt" class="hid"></div><div id="tip" style="opacity:0"></div><div id="zone"></div><div id="big"></div>
 </div>
-<div id="chat" class="hid"><div id="clog" aria-live="polite"></div><input id="cin" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Scrivi, poi Invio"><div id="keys"><div id="vox"><u>V</u><span></span></div><div><u>Invio</u>Chat</div></div></div>
+<div id="chat" class="hid"><div id="clog" aria-live="polite"></div><input id="cin" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Scrivi un messaggio"><div id="chatActions"></div><div id="keys"><div id="vox"><u></u><span></span></div><div><u></u>Chat</div></div></div>
 <div id="fade"></div>
-<div id="menu" class="hid"><div class="in"><h1></h1><p class="sub"></p><div class="list"></div></div></div>
-<div id="map" class="hid"><canvas width="768" height="768"></canvas><div>M per chiudere</div></div>
+<div id="menu" class="hid"><div class="in"><h1></h1><p class="sub"></p><div class="list"></div><footer id="menuPad"></footer></div></div>
+<div id="map" class="hid" role="dialog" aria-label="Mappa del mondo">
+  <div id="chart"><canvas aria-label="Mappa interattiva" aria-describedby="mapHelp"></canvas></div>
+  <aside>
+    <header><small>Cenere Antica</small><h1>Terre di Cenere</h1></header>
+    <div class="tools"><button data-act="out" aria-label="Riduci">−</button><output></output><button data-act="in" aria-label="Ingrandisci">+</button><button data-act="fit">Panoramica</button></div>
+    <div id="legend" aria-label="Filtri della mappa"></div>
+    <div id="mapInfo"><small></small><strong></strong><span></span><button id="unpin" class="hid" data-act="clear">Rimuovi meta</button></div>
+    <footer><span id="mapHelp"></span><button data-act="close"></button></footer>
+  </aside>
+</div>
 <div id="load">Le braci si risvegliano…</div>
 <script>

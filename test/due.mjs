@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';
-const exe=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+const exe=[process.env.CENERE_BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p=>p&&fs.existsSync(p));
 const html=fileURLToPath(new URL('../cenere-antica.html',import.meta.url)),tmp=fs.mkdtempSync(os.tmpdir()+'/cenere-').replaceAll('\\','/'),wait=process.argv[2]||'2',url=pathToFileURL(html).href,W=ms=>new Promise(r=>setTimeout(r,ms)),procs=[];
 async function open(name,port){const p=spawn(exe,['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+tmp+'/prof_'+name+Date.now(),'--window-size=1280,720','--no-first-run',url],{stdio:'ignore'});procs.push(p);let t;for(let i=0;i<50&&!t;i++){await W(400);try{t=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type=='page'&&x.url.startsWith('file'))}catch{}}
  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const pend={},exc=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id)pend[d.id](d.result||d.error);else if(d.method=='Runtime.exceptionThrown')exc.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method=='Runtime.consoleAPICalled')exc.push('console: '+d.params.args.map(a=>a.description||a.value).join(' '))};
@@ -9,7 +9,7 @@ async function open(name,port){const p=spawn(exe,['--headless=new','--remote-deb
 const log=(k,v)=>console.log(k.padEnd(26),typeof v=='string'?v:JSON.stringify(v));
 try{
  const H=await open('host',9341),C=await open('ospite',9342);
- await H.ev(`O.name='Olmo';O.fps=1;S=newS();S.souls=0;S.f.elk=1;save();hostM(titleMenu)`);await C.ev(`O.name='Collega';O.fps=1;joinM(titleMenu)`);
+ await H.ev(`O.name='Olmo';O.fps=1;S=newS();S.hour=22;S.souls=0;S.f.elk=1;save();hostM(titleMenu)`);await C.ev(`O.name='Collega';O.fps=1;joinM(titleMenu)`);
  const ta=n=>`document.querySelectorAll('.ext textarea')[${n}]`;
  let inv;for(let i=0;i<30;i++){await W(300);inv=await H.ev(`return ${ta(0)}.value`);if(inv.startsWith('CENERE'))break}log('invito, caratteri',inv.length);await H.shot('ospita');
  log('codice sbagliato',await C.ev(`const a=${ta(0)};a.value='CENERE-G-'+'x'.repeat(80);await a.oninput();return document.querySelector('.say').textContent`));
@@ -18,6 +18,16 @@ try{
  const t0=Date.now();await H.ev(`const b=${ta(1)};b.value=${JSON.stringify(ans)};b.oninput()`);for(let i=0;i<60;i++){await W(250);if(await C.ev(`return G.mode=='play'&&RPS[0]?.ok`)&&await H.ev(`return G.mode=='play'&&RPS[0]?.ok`))break}
  log('collegati in ms',Date.now()-t0);const st=`return {mode:G.mode,on:NET.on,cl:NET.cl,nome:NET.peers[0].name,ping:NET.peers[0].ping,nemici:EN.length,x:r2(PL.x),z:r2(PL.z),compagno:[r2(RPS[0].x),r2(RPS[0].z),RPS[0].state],worker:!!NET.wk}`;await W(2500);log('host',await H.ev(st));log('ospite',await C.ev(st));
  const go=(P,x,z,y)=>P.ev(`PL.x=${x};PL.z=${z};PL.y=hAt(${x},${z});PL.vy=0;G.cy=PL.yaw=${y};G.cp=.2;updEnv(0,1);PL.hp=mHP();PL.inv=0;setSt(PL,'move');return 1`);
+ // Il mondo segue chi ospita fin dall'ingresso. Un ospite conserva la sua ora.
+ if(!await C.ev(`return isNight()&&worldHour()>=22&&S.hour==10&&EN.some(e=>e.T.night)`))throw Error('Ora iniziale del gruppo');
+ await C.ev(`restAt(FIRES[0]);const it=MI.items.find(q=>q.t=='Attendi al falò');if(!it.off)throw Error('Attesa ospite');closeMenu()`);
+ await W(250);
+ await H.ev(`restAt(FIRES[0]);waitAtFire(6)`);await W(550);
+ if(!await C.ev(`return !isNight()&&worldHour()<6.1&&!EN.some(e=>e.T.night)&&!mapPoints().some(m=>m.night)`))throw Error('Alba in gruppo');
+ await H.ev(`changeHour(19.999)`);await W(650);
+ if(!await C.ev(`return isNight()&&EN.some(e=>e.T.night)&&mapPoints().some(m=>m.night)`))throw Error('Tramonto in gruppo');
+ await H.ev(`changeHour(10)`);await W(350);
+ log('ciclo condiviso','ok');
  // stesso nemico visto da entrambi
  await go(H,-1.2,152,Math.PI);await go(C,1.2,152,Math.PI);await H.ev(`const e=eById(0);e.seen=1`);await W(1200);
  const en=`const e=eById(0);return e?[r2(e.x),r2(e.z),e.state,Math.round(e.hp),e.clip&&e.clip.name]:0`;log('nemico 0 host',await H.ev(en));log('nemico 0 ospite',await C.ev(en));await H.shot('coop_host');await C.shot('coop_ospite');
@@ -34,7 +44,16 @@ try{
  await C.ev(`PL.fp=60;setSt(PL,'move');press('cast')`);log('magia vista da host',await H.ev(`for(let i=0;i<60;i++){await new Promise(q=>setTimeout(q,20));if(PRJ.some(b=>b.own==2))return true}return false`));
  // cavalcatura
  await H.ev(`mountT()`);await W(700);log('cervo visto da ospite',await C.ev('return [RPS[0].mount,RPS[0].ok]'));await H.ev(`dismount()`);
- // boss: l'ospite entra da solo
+ // Il controllo deve funzionare anche su chi ospita, oltre a quello locale.
+ await go(H,-170,10,-1.7);await go(C,-160,5,-1.7);await W(850);
+ await C.ev(`const i=G.boss.id;send({t:'hit',i,d:600,po:400});send({t:'parry',i});send({t:'crit',i})`);
+ await W(450);
+ if(!await H.ev(`const e=G.boss;return e.hp==e.mhp&&e.po==e.maxPo&&!e.critD&&e.tg===PL`))throw Error('Colpo o bersaglio fuori arena');
+ await C.ev('mountT();if(!PL.mount)throw Error("Cervo fuori arena")');
+ await go(C,-170,10,-1.7);await W(500);
+ if(await C.ev('mountT();return !!PL.mount'))throw Error('Cervo in arena attiva');
+ log('controlli arena','ok');
+ // boss con entrambi i giocatori
  await go(C,-170,10,-1.7);await go(H,-168,12,-1.7);await W(1500);const bs=`return G.boss?[G.boss.type,Math.round(G.boss.hp),Math.round(G.boss.mhp),G.boss.state,PL.inA]:0`;log('boss host',await H.ev(bs));log('boss ospite',await C.ev(bs));await C.ev(`G.lock=G.boss`);await H.ev('G.lock=G.boss');
  for(let i=0;i<14;i++){await W(500);await H.ev('PL.hp=mHP()');await C.ev('PL.hp=mHP()');if(i==8){await C.shot('boss_ospite');await H.shot('boss_host')}}
  log('boss dopo 7s',[await H.ev(bs),await C.ev(bs),await H.ev('return G.boss&&[r2(G.boss.x),r2(G.boss.z)]'),await C.ev('return G.boss&&[r2(G.boss.x),r2(G.boss.z)]')]);
@@ -49,7 +68,52 @@ try{
  // menu non ferma il mondo; host nascosto
  await H.ev('pause()');const a=await H.ev('return G.t');await W(800);log('mondo avanza in pausa',(await H.ev('return G.t'))-a>.4);await H.shot('pausa');await H.ev('closeMenu()');
  await go(C,0,184,0);await H.ev(`nearTo(0,180)`);await W(800);log('raggiungi',await C.ev('return [r2(RPS[0].x),r2(RPS[0].z)]'));log('traffico',await H.ev(`const s=[...(await NET.peers[0].pc.getStats()).values()].find(x=>x.type=='transport');return s&&Math.round(s.bytesSent/1024)+' KB inviati'`));log('fps',[await H.ev('return Math.round(RS.fps)'),await C.ev('return [Math.round(RS.fps),NET.peers[0].ping]')]);
+ // L'ospite entra da solo, attiva Oswin e lo sconfigge. Chi ospita resta fuori.
+ await go(C,-24,162.6,Math.PI);
+ await C.ev(`G.near=findNear();interact();if(!depthAt(PL.x))throw Error('Ingresso sotterraneo')`);
+ await W(600);
+ if(!await H.ev(`return !depthAt(PL.x)&&depthAt(RPS[0].x)?.id=='vesper'&&chartTarget(RPS[0]).x==-24`))throw Error('Compagno sotterraneo');
+ await go(C,512,-19,Math.PI);await W(850);
+ if(!await C.ev(`return G.boss?.bid=='oswin'&&PL.inA`))throw Error('Oswin assente');
+ if(!await H.ev(`return !G.boss&&activeBoss()`))throw Error('Arena di un altro piano');
+ await C.ev(`hitEnemy(G.boss,5000,0)`);await W(650);
+ for(const p of [H,C])if(!await p.ev(`return S.f.talBell&&WF('oswin')`))throw Error('Premio di Oswin');
+ await go(C,512,-24,0);
+ if(!await C.ev(`G.near=findNear();interact();return !depthAt(PL.x)`))throw Error('Ritorno in superficie');
+ log('sotterranei in gruppo','ok');
+ // L'alba deve lasciare entrambi nell'arena fino alla fine del tentativo.
+ await H.ev('changeHour(21);PL.inv=10');
+ await go(H,52,-31,Math.PI);await go(C,56,-31,Math.PI);
+ for(const p of [H,C])await p.ev('PL.inv=10');
+ await W(900);await H.ev('changeHour(5.996)');await W(850);
+ for(const p of [H,C])if(!await p.ev(`return !isNight()&&G.boss?.bid=='nivara'&&PL.inA&&arenaAt(PL)===ARENAS.nivara`))throw Error('Eclissi interrotta all’alba');
+ await C.ev('hitEnemy(G.boss,5000,0)');await W(700);
+ for(const p of [H,C])if(!await p.ev(`return !G.boss&&S.f.talMoon&&WF('nivara')&&!arenaAt(PL)`))throw Error('Vittoria su Nivara');
+ log('alba in arena','ok');
+ // Il bersaglio, le zone pericolose e il bottino devono coincidere anche ai nuovi confini.
+ for(const [id,x,z,kind,reward] of [['salmar',-284,19,'pillar','talSalt'],['eidra',0,-275,'thread','talDawn']]){
+   await go(H,x-1,z,Math.PI);await go(C,x+1,z,Math.PI);
+   for(const p of [H,C])await p.ev('PL.inv=12');
+   await W(900);
+   for(const p of [H,C])if(!await p.ev(`return PL.inA&&G.boss?.bid=='${id}'`))throw Error('Arena di '+id);
+   await H.ev(`G.boss.hp=G.boss.mhp*.5;G.boss.cd=3;G.boss.state='chase'`);
+   await W(980);
+   for(const p of [H,C])if(!await p.ev(`return G.boss?.ph2&&HZ.some(h=>h.k=='${kind}')`))throw Error('Attacco di '+id);
+   await C.ev('hitEnemy(G.boss,5500,0)');await W(750);
+   for(const p of [H,C])if(!await p.ev(`return !G.boss&&S.f.${reward}&&WF('${id}')`))throw Error('Ricompensa di '+id)
+ }
+ log('Saline e Alture in gruppo','ok');
+ // Due combattimenti indipendenti, uno per ciascun nuovo sotterraneo.
+ await go(H,1042,-18,Math.PI);await go(C,1280,-18,Math.PI);
+ for(const p of [H,C])await p.ev('PL.inv=12');
+ await W(1200);
+ if(!await H.ev("return PL.inA&&G.boss?.bid=='malcor'")||!await C.ev("return PL.inA&&G.boss?.bid=='soren'"))throw Error('Arene separate');
+ await C.ev("hitEnemy(G.boss,5000,0)");await W(700);
+ if(!await H.ev("return G.boss?.bid=='malcor'&&PL.inA&&S.f.talRime"))throw Error('Combattimento di Malcor interrotto');
+ await H.ev('hitEnemy(G.boss,5000,0)');await W(750);
+ for(const p of [H,C])if(!await p.ev("return !G.boss&&S.f.talRoot&&S.f.talRime&&WF('malcor')&&WF('soren')"))throw Error('Bottino dei due regni');
+ log('Radici e Ossario in parallelo','ok');
  // uscita
  await H.ev(`netEnd('x')`);await W(1200);log('ospite dopo uscita',await C.ev('return [NET.on,NET.cl,G.mode,EN.length,GATE.on,document.querySelector("#tip").textContent]'));log('host dopo uscita',await H.ev('return [NET.on,G.mode,EN.length]'));
  log('errori host',H.exc);log('errori ospite',C.exc);
-}catch(e){console.log('ERR',e.message)}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}
+}catch(e){console.error('ERR',e.message);process.exitCode=1}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}

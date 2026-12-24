@@ -10,20 +10,93 @@ function human(o){const m=new MB(2600,true);m.jit=.07;const B=b=>(m.b=b,m),{clot
   else if(o.helm=='crown'){m.cyl(0,.2,0,.125,.14,.06,8,0xc99b3f);for(let i=0;i<6;i++){const a=i/6*TAU;m.limb([cos(a)*.13,.25,sin(a)*.13],[cos(a)*.17,.42,sin(a)*.17],.025,0,4,0xc99b3f)}m.box(0,.02,.09,.15,.2,.07,0x8d8579,.5);m.box(0,.13,-.1,.2,.34,.08,0x8d8579)}
   else if(o.helm=='hair'){m.box(0,.2,-.03,.21,.16,.22,o.hair,.8);m.box(0,.02,-.11,.2,.4,.07,o.hair,1,.8)}
   else if(o.helm=='horn'){m.cyl(0,.1,0,.14,.1,.18,7,metal);for(const s of[-1,1]){m.limb([s*.12,.2,0],[s*.3,.28,0],.045,.035,5,0xb9a98a);m.limb([s*.3,.28,0],[s*.34,.48,.04],.035,0,5,0xb9a98a)}}
+  if(o.admiral){
+    m.cyl(0,.29,0,.37,.31,.06,8,0x302336);
+    for(const k of [-1,1]){
+      m.limb([0,.31,.15],[k*.44,.45,0],.145,.04,5,0x422239);
+      m.limb([0,.45,.16],[k*.44,.49,0],.018,.012,4,0xe9aa58);
+      m.limb([k*.17,.25,-.02],[k*.27,.66,-.3],.09,.025,5,0xbe342d)
+    }
+    m.em=.7;m.blob(0,.38,.28,.056,0xff9a5c,1.35);m.em=0
+  }
+  if(o.aurora){
+    for(let i=-4;i<=4;i++){
+      const a=i*.39;
+      m.em=.58;m.limb([sin(a)*.37,.16+cos(a)*.37,-.16],
+        [sin(a)*.64,.16+cos(a)*(i%2?.54:.73),-.21],.071,0,5,i%2?0x97afff:0x70ffde)
+    }
+    m.em=0
+  }
+  if(o.eclipse){
+    // Due falci d'argento incorniciano il volto.
+    for(const s of [-1,1])for(let i=0;i<9;i++){
+      const point=j=>[s*(.12+.32*sin(j*PI/10)),.045+j*.072,-.075];
+      m.em=i>5?.95:.48;
+      m.limb(point(i),point(i+1),.061-i*.005,.056-i*.005,6,0xb4cdff)
+    }
+    m.em=1;m.blob(0,.48,-.04,.086,0xd990ff);m.em=0
+  }
+  if(o.halo){
+    for(let i=0;i<16;i++){
+      const a=i/16*TAU,b=a+TAU/16;
+      m.limb([cos(a)*.38,.16+sin(a)*.38,-.16],[cos(b)*.38,.16+sin(b)*.38,-.16],.018,.018,5,metal);
+      m.em=1;m.blob(cos(a)*.38,.16+sin(a)*.38,-.16,.031,o.halo);m.em=0
+    }
+  }
+  if(o.slag){
+    B(1);
+    for(const s of[-1,1])for(let i=0;i<3;i++){
+      m.limb([s*.31,.47,-i*.06],[s*(.42+.08*i),.71+i*.07,-.12*i],.11,.015,5,0x211c28);
+      m.em=1;m.limb([s*.31,.47,.02-i*.06],[s*(.42+.08*i),.71+i*.07,.02-.12*i],.024,.008,4,o.eye);m.em=0
+    }
+    B(2)
+  }
   if(o.eye&&o.helm!='full'){m.em=1;for(const s of[-1,1])m.box(s*.042,.15,.115,.03,.018,.015,o.eye);m.em=0}
   for(const[u,f,s]of[[3,4,-1],[5,6,1]]){B(u);m.limb([0,.02,0],[0,-.29,0],.066*w,.052*w,6,cloth);if(o.pad)m.blob(s*.02,.03,0,o.pad*w,o.plate?metal:armor,.75,.06);B(f);m.limb([0,.01,0],[0,-.25,0],.054*w,.042*w,6,o.plate?metal:armor);m.box(0,-.31,0,.07,.1,.085,o.plate?metal:skin)}
   for(const[u,f]of[[7,8],[9,10]]){B(u);m.limb([0,.03,0],[0,-.43,0],.092*w,.066*w,6,cloth);if(o.plate)m.box(0,-.2,.05,.13*w,.3,.08,metal,.8);B(f);m.limb([0,.02,0],[0,-.4,0],.066*w,.05*w,6,o.boot||armor);if(o.plate)m.box(0,-.02,.05,.1,.12,.06,metal);m.box(0,-.435,.045,.1,.09,.25,o.boot||armor,.9,.85)}
   B(11);weapon(m,o.wp||'sword',o);
+  if(o.halo){
+    const l=WP.spear.len;m.em=.85;
+    for(const s of[-1,1]){
+      m.limb([0,0,l-.38],[s*.14,0,l-.28],.036,.025,5,o.halo);
+      m.limb([s*.14,0,l-.28],[s*.15,0,l-.04],.025,0,5,o.halo)
+    }m.em=0
+  }
+  if(o.slag){m.em=1;m.box(0,0,WP.maul.len-.05,.32,.08,.32,o.eye);m.em=0}
   B(12);if(o.shield){const c=o.shield;m.box(0,0,.05,.44,.5,.05,c,1);m.C=null;m.limb([0,-.25,.05],[0,-.48,.05],.24,.02,4,c);m.blob(0,.02,.08,.1,metal,1,.02);m.box(0,.0,.082,.05,.6,.02,metal);m.box(0,.12,.082,.42,.045,.02,metal)}
   else if(o.wp=='bow'){const p=[[0,-.62,-.12],[0,-.36,.06],[0,0,.12],[0,.36,.06],[0,.62,-.12]];for(let i=0;i<4;i++)m.limb(p[i],p[i+1],.022,.022,4,0x5a4026);m.limb(p[0],p[4],.005,.005,3,0xcfc5ae)}
   if(o.off=='dual')dagger(m);if(o.wp=='bow'&&o.quiver){B(1);m.limb([.13,.12,-.17],[-.09,.56,-.2],.06,.07,6,0x5a3d28);for(let i=0;i<4;i++)m.limb([-.09+i*.025,.54,-.2],[-.12+i*.03,.7,-.21],.008,.02,3,0xd8d0bb);B(12)}
   if(o.off=='dagger'){m.box(0,0,.28,.025,.05,.5,0xb9c6e4,.6,1)}
   if(o.cape){const k=rgb(o.cape),k2=k.map(v=>v*1.5);B(13);m.box(0,-.22,0,.42*w,.5,.035,k,.82,1);B(14);for(const s of[-1,0,1])m.box(s*.155*w,-.2+abs(s)*.02,0,.158*w,.46-abs(s)*.06,.03,k,.9,1);m.box(0,-.015,-.004,.425*w,.025,.04,k2)}
+  if(o.sigil){
+    // Ricamo sul mantello, segue le due parti del tessuto.
+    B(13);m.em=.29;
+    for(const s of[-1,1]){
+      const gold=o.sigil;
+      m.limb([0,-.045,-.025],[s*.105,-.2,-.025],.013,.009,4,gold);
+      m.limb([s*.105,-.2,-.025],[0,-.35,-.025],.009,.013,4,gold);
+      m.limb([s*.11,-.095,-.025],[s*.16,-.16,-.025],.011,.004,4,gold)
+    }
+    m.em=.86;m.blob(0,-.195,-.027,.031,0xff9637,1.9,.04);
+    B(14);m.em=.25;
+    for(const s of[-1,0,1])m.box(s*.155*w,-.37+.047*abs(s),-.017,.145,.018,.009,o.sigil);
+    m.em=0
+  }
   return m.done()}
-function weapon(m,k,o){const L=WP[k].len;m.em=0;
+function weapon(m,k,o){if(k=='none')return;const L=WP[k].len;m.em=0;
   if(k=='sword'||k=='kat'||k=='gs'||k=='king'){const w=k=='gs'?.15:k=='king'?.17:k=='kat'?.045:.065,c=k=='kat'?0xc3d0ea:o.rust||0xb6b3aa;m.limb([0,0,-.14-(L>1.2?.16:0)],[0,0,.08],.02,.022,5,0x3d2a1c);m.box(0,0,.1,k=='kat'?.08:.24+(L>1.2?.12:0),.05,.05,0x8a6f3c);
     m.C=[0,0,L/2];const a=.12,e=L-.16,q=.014,v=rgb(c);for(const s of[-1,1]){m.quad([-w/2,0,a],[0,s*q,a],[0,s*q,e],[-w/2*.8,0,e],v);m.quad([0,s*q,a],[w/2,0,a],[w/2*.8,0,e],[0,s*q,e],v);m.tri([-w/2*.8,0,e],[0,s*q,e],[0,0,L],v);m.tri([0,s*q,e],[w/2*.8,0,e],[0,0,L],v)}m.C=null;
     if(k=='king'){m.em=1;m.box(0,0,L*.5,.05,.04,L*.72,0xff6a1c,1,1);m.em=0}if(k=='kat'){m.em=.6;m.box(-w*.5,0,L*.5,.012,.012,L*.8,0x9fc0ff);m.em=0}}
+  else if(k=='anchor'){
+    m.limb([0,0,-.55],[0,0,L],.045,.082,7,0x39343a);
+    m.box(0,0,.56,.63,.1,.105,0xc89046);
+    for(const s of [-1,1]){
+      m.limb([0,0,L],[s*.46,0,L-.18],.115,.086,6,0x37323c);
+      m.limb([s*.46,0,L-.18],[s*.51,0,L-.54],.092,.045,5,0x4f4a54);
+      m.em=.65;m.limb([s*.51,0,L-.42],[s*.48,0,L-.72],.16,.01,4,0xff8e64);m.em=0
+    }
+    for(let i=0;i<6;i++)m.box(0,0,.65+.12*i,.155,.155,.035,0xaf8142)
+  }
   else if(k=='halb'){m.limb([0,0,-.8],[0,0,L-.35],.025,.025,5,0x4a3522);m.limb([0,0,L-.35],[0,0,L],.05,0,4,0xb6b3aa);m.C=[0,0,L-.5];m.box(-.16,0,L-.5,.28,.03,.34,0xb6b3aa,1,1);m.box(.1,0,L-.5,.16,.03,.1,0xb6b3aa,1,1)}
   else if(k=='club'){m.limb([0,0,-.15],[0,0,L],.05,.15,6,0x55402c);m.blob(0,0,L,.2,0x4a3726,1,.2)}
   else if(k=='staff'||k=='hex'){m.limb([0,0,-.7],[0,0,.75],.022,.028,5,0x4a3a2c);m.em=1;m.blob(0,0,.88,.085,k=='hex'?0xc27aff:o.orb||0x7fb0ff,1,.1);m.em=0}
@@ -32,7 +105,7 @@ function weapon(m,k,o){const L=WP[k].len;m.em=0;
   else if(k=='maul'){m.limb([0,0,-.3],[0,0,L-.1],.03,.036,6,0x4a3522);m.box(0,0,L-.05,.3,.5,.3,0x6f6a66,1,1);for(const s of[-1,1])m.box(0,s*.2,L-.05,.34,.07,.34,0x8a6f3c,1,1);m.limb([0,0,L+.1],[0,0,L+.22],.06,0,5,0x8a6f3c)}
   else if(k=='bow'){m.em=0}}
 function dagger(m){m.limb([0,0,-.09],[0,0,.05],.017,.019,5,0x2c1c18);m.box(0,0,.065,.13,.035,.035,0x8a6f3c);m.C=[0,0,.3];const v=rgb(0xb9b4b0);for(const s of[-1,1]){m.quad([-.032,0,.08],[0,s*.012,.08],[0,s*.012,.46],[-.026,0,.46],v);m.quad([0,s*.012,.08],[.032,0,.08],[.026,0,.46],[0,s*.012,.46],v);m.tri([-.026,0,.46],[0,s*.012,.46],[0,0,.6],v);m.tri([0,s*.012,.46],[.026,0,.46],[0,0,.6],v)}m.C=null;m.em=.8;m.box(0,0,.27,.012,.028,.34,0xc8281e,1,1);m.em=0}
-const WP={sword:{len:1.0},kat:{len:1.22},gs:{len:1.65},king:{len:1.75},halb:{len:1.7},club:{len:1.0},staff:{len:.9},bow:{len:.3},spear:{len:2.05},dual:{len:.6},maul:{len:1.2},hex:{len:.9}};
+const WP={anchor:{len:1.75},sword:{len:1.0},kat:{len:1.22},gs:{len:1.65},king:{len:1.75},halb:{len:1.7},club:{len:1.0},staff:{len:.9},bow:{len:.3},spear:{len:2.05},dual:{len:.6},maul:{len:1.2},hex:{len:.9}};
 
 /* quadrupede: 0 corpo 1 collo 2 testa 3/4 antDx 5/6 antSx 7/8 postDx 9/10 postSx 11 coda 12 mandibola */
 function quad(o){const m=new MB(2200,true);m.jit=.08;const B=b=>(m.b=b,m),c=o.c,d=o.d,k=o.k||1;
@@ -49,10 +122,24 @@ function quad(o){const m=new MB(2200,true);m.jit=.08;const B=b=>(m.b=b,m),c=o.c,
   return m.done()}
 
 /* ---------- mesh ---------- */
-const PLR={cloth:0x3b3a44,armor:0x5f4a38,metal:0x8f8d92,skin:0xc79a78,helm:'hood',hood:0x343846,skirt:0x343846,plate:0,pad:.1,cape:0x34405c,shield:0x5b4330,boot:0x3a2c21};
+const PLR={sigil:0xdfb467,cloth:0x3b3a44,armor:0x5f4a38,metal:0x8f8d92,skin:0xc79a78,helm:'hood',hood:0x343846,skirt:0x343846,plate:0,pad:.1,cape:0x34405c,shield:0x5b4330,boot:0x3a2c21};
 const MATE=[[0x46352f,0x6b5237,0x7a2d22,0x8c3324],[0x33402f,0x5d5a3a,0x2f5a34,0x3a7040],[0x3a3344,0x564a66,0x553a78,0x6a4a94],[0x47402e,0x6b5a34,0x8a6a22,0xa88230]].map(c=>({cloth:c[0],armor:c[1],metal:0xb39a5c,hood:c[2],skirt:c[2],cape:c[3],shield:0x6b4a2c}));
 const MESH={
  ...Object.fromEntries(['sword','gs','kat','spear','dual','maul','halb','king','bow','hex'].flatMap(w=>[['p_',{}],...MATE.map((c,i)=>['rgvo'[i]+'_',c])].map(([p,c])=>[p+w,human({...PLR,...c,wp:w,...(['sword','kat','spear'].includes(w)?{}:{shield:0}),...(w=='dual'?{off:'dual'}:{}),quiver:1})]))),
+ ...Object.fromEntries([['',{}],...MATE.map((c,i)=>['rgvo'[i]+'_',c])].map(([p,c])=>[p+'swimmer',human({...PLR,...c,wp:'none',shield:0})])),
+ drowned:human({cloth:0x1e3843,armor:0x376869,metal:0x759999,skin:0x659393,helm:'full',wp:'spear',skirt:0x184748,eye:0x61ffdc,pad:.14}),
+ cinder:human({cloth:0x401623,armor:0x743335,metal:0xcb7333,skin:0x422329,helm:'hood',hood:0x75291b,wp:'staff',orb:0xff6828,eye:0xffb345,cape:0x411927}),
+ shade:human({cloth:0x15152e,armor:0x282442,metal:0x8077af,skin:0x1c1730,helm:'hood',hood:0x393259,skirt:0x392952,cape:0x29233e,wp:'staff',orb:0x9b78ff,eye:0xc9aeff}),
+ duskHound:quad({c:0x272b4d,d:0x55628a,eye:0x94f8ff,horn:1,mane:1}),
+ nivara:human({cloth:0x1d1b3e,armor:0x3c326b,metal:0xaba8d8,skin:0x5e5389,helm:'full',plate:1,wp:'spear',cape:0x4c2982,skirt:0x312554,eye:0xd9caff,eclipse:1,pad:.16}),
+ oswin:human({cloth:0x471925,armor:0x463c43,metal:0xc19857,skin:0x726856,helm:'full',plate:1,wp:'halb',cape:0x922638,eye:0xffbc57,halo:0xffad48,skirt:0x712536,pad:.16}),
+ iriel:human({cloth:0x223e60,armor:0x407786,metal:0xaad7da,skin:0x97e2e8,helm:'horn',plate:1,wp:'kat',off:'dagger',cape:0x196981,eye:0xa0fffd,plume:0x68eeee,pad:.12}),
+ salmar:human({cloth:0x591e28,armor:0x253040,metal:0xb78d57,skin:0x694e4d,helm:'full',admiral:1,w:1.27,plate:1,wp:'anchor',eye:0xff7c4c,skirt:0x702433,cape:0x8c2524,pad:.17,sigil:0xffad6c}),
+ salter:human({cloth:0xb66947,armor:0x704132,metal:0xd19c69,skin:0x844535,helm:'hood',hood:0xe6b188,wp:'spear',eye:0xff9556,skirt:0x742f2a}),
+ seer:human({cloth:0x34406a,armor:0x486486,metal:0x7ca9b9,skin:0x27516e,helm:'hood',hood:0xb7d2ef,wp:'staff',orb:0x63ffe1,skirt:0x40527b,eye:0x90ffd8}),
+ eidra:human({cloth:0x163154,armor:0x386588,metal:0xbddeff,skin:0x769fc8,helm:'hair',hair:0xf5edff,aurora:1,halo:0x73ffe6,plate:1,wp:'staff',orb:0x5ffadb,eye:0xaffffd,skirt:0x3e57a0,cape:0x16465b,pad:.11,sigil:0x76ffeb}),
+ neride:human({cloth:0x12475a,armor:0x1e7579,metal:0xd9b266,skin:0x8bc4ce,helm:'full',plate:1,wp:'spear',cape:0x1b8494,eye:0x71fff4,halo:0x53ffed,plume:0x60bfb9,pad:.14}),
+ vark:human({cloth:0x301f2a,armor:0x443746,metal:0x88503d,skin:0x664234,helm:'horn',w:1.3,plate:1,wp:'maul',eye:0xff6221,slag:1,skirt:0x8b331e,pad:.17}),
  hollow:human({cloth:0x5d5043,armor:0x6b5a48,metal:0x6d6357,skin:0x8b7a66,helm:'cap',wp:'sword',rust:0x85705c,eye:0xffa040}),
  archer:human({cloth:0x54503f,armor:0x5e5442,metal:0x6d6357,skin:0x8b7a66,helm:'hood',hood:0x4d4a38,wp:'bow',eye:0xffa040}),
  guard:human({cloth:0x4d2f2b,armor:0x57504c,metal:0x7d7876,skin:0x8b7a66,helm:'full',plate:1,pad:.12,wp:'sword',shield:0x6b2c26,skirt:0x6b2c26}),

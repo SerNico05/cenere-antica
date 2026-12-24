@@ -1,14 +1,48 @@
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=6,MAXP=4;
+const NVER=11,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];
 const NGV=()=>NET.cl?NET.ng:S.ng;
 const live=()=>G.mode=='play'||NET.on&&G.mode!='title';
+const activeBoss=()=>EN.some(e=>e.bid&&e.act&&e.state!='dead');
 const inFight=()=>!!G.boss&&(NET.on?!!PL.inA:true);
-const coopM=T=>1+(T.boss?.7:.3)*RPS.length;
+const coopM=T=>1+(T.boss?.95:.45)*RPS.length;
+const maxPoise=T=>T.poise*(1+(T.boss?.85:.5)*RPS.length);
+const enemyDamage=T=>(1+.35*NGV())*(1+(T.boss?.08:.05)*RPS.length);
+// Posizione ricevuta, prima della previsione del movimento per il rendering.
+const inside=(a,p,pad=0)=>hyp((p.rx??p.x)-a.x,(p.rz??p.z)-a.z)<a.r+pad;
+const arenaList=Object.values(ARENAS);
+const arenaAt=p=>arenaList.find(a=>inside(a,p)&&(!a.night||nightArenaOpen()));
+const arenaOf=e=>e.bid&&ARENAS[BOSS[e.bid].a];
+function canHit(e,p=PL,origin){
+  if(e.state=='dead')return false;
+  if(depthAt(e.x)!==depthAt(p.x))return false;
+  if(!e.T.boss)return true;
+  const a=arenaOf(e);
+  return !!a&&!!e.act&&p.state!='dead'&&!p.mount&&inside(a,p)&&(origin===undefined||origin===a)
+}
+// Se il gruppo si divide, la barriera segue lo scontro del giocatore locale.
+function focusBoss(){
+  if(G.boss&&G.boss.act&&G.boss.state!='dead'&&PL.inA)return;
+  let next=null;
+  for(const e of EN)if(e.bid&&e.act&&e.state!='dead'&&depthAt(e.x)===depthAt(PL.x)){
+    next=e;if(inside(arenaOf(e),PL))break
+  }
+  if(G.boss!==next){
+    PL.inA=0;G.boss=next;
+    if(next)showBoss(next)
+  }
+}
+const inRange=(e,p)=>hyp(e.x-p.x,e.z-p.z)<1.9+e.T.r*1.5;
+function claimCrit(e,p){
+  if(e.state!='stun'||e.critD||!canHit(e,p)||p.mount||!inRange(e,p))return false;
+  e.critD=1;e.critBy=p;
+  e.ct=min(e.ct,RPS.length?e.clip.dur-.8:.5);
+  return true
+}
 const tgOf=e=>e.tg&&e.tg!==PL&&e.tg.ok?e.tg:PL;
 const byPid=i=>i===NET.me?PL:RPS.find(r=>r.pid===i&&r.ok)||PL;
 const eById=i=>EN.find(e=>e.id===i);
@@ -16,9 +50,14 @@ const fin=(...a)=>a.every(v=>typeof v=='number'&&isFinite(v));
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 const put=(c,m)=>{if(c&&c.readyState=='open'&&c.bufferedAmount<2e5)try{c.send(JSON.stringify(m))}catch(e){}};
 const send=(m,not)=>{if(NET.on)for(const L of NET.peers)if(L!==not)put(L.ev,m)};
-const BID=Object.keys(BOSS),WKEYS=['veglia','beast','serin','king','gate','fenra','gorm','morwen'];
+const BID=Object.keys(BOSS),WKEYS=[...BID,'gate'];
 const typeOf=i=>i>=300?'wolf':i>=200?BID[i-200]:SP[i]&&SP[i][0];
-function rescale(){for(const e of EN){const c=coopM(e.T),k=c/(e.cm||1);e.hp*=k;e.mhp*=k;e.cm=c}}
+function rescale(){
+  for(const e of EN){
+    const c=coopM(e.T),k=c/e.cm,po=maxPoise(e.T);
+    e.hp*=k;e.mhp*=k;e.cm=c;e.po*=po/e.maxPo;e.maxPo=po;e.dm=enemyDamage(e.T)
+  }
+}
 const cleanN=(n,i)=>String(n||'').trim().slice(0,16)||(i?'Compagno '+i:'Compagno');
 
 /* ---------- elenco dei compagni ---------- */
@@ -72,10 +111,10 @@ function gotHi(m,L){L.name=cleanN(m.n);if(m.v!==NVER){const t='Avete versioni di
   let pid=1;while(RPS.some(r=>r.pid===pid))pid++;if(pid>=MAXP){put(L.ev,{t:'full'});NET.pend=null;setTimeout(()=>shut(L),400);return}
   NET.pend=null;L.pid=pid;L.r=addR(pid,L.name);L.name=L.r.name;if(!NET.on)netStart();NET.peers.push(L);
   if(G.mode=='title'){if(!loadS())S=newS();begin()}else{rescale();closeMenu()}
-  put(L.ev,{t:'world',me:pid,pl:[[0,O.name||''],...RPS.filter(r=>r.pid!==pid).map(r=>[r.pid,r.name])],ng:S.ng,f:S.fire,x:PL.x,z:PL.z,w:WKEYS.filter(k=>S.f[k])});if(S.f.elk)put(L.ev,{t:'elk'});send({t:'join',i:pid,n:L.name},L);put(L.ev,{t:'mic',i:0,s:micS()});for(const r of RPS)if(r!==L.r)put(L.ev,{t:'mic',i:r.pid,s:r.mic||0});voxOffer(L);
-  tip(L.name+' è in partita.'+(RPS.length<MAXP-1?' Per aggiungere un altro: Esc, poi Invita un altro.':''),6)}
+  put(L.ev,{t:'world',me:pid,hour:S.hour,pl:[[0,O.name||''],...RPS.filter(r=>r.pid!==pid).map(r=>[r.pid,r.name])],ng:S.ng,f:S.fire,x:PL.x,z:PL.z,w:WKEYS.filter(k=>S.f[k])});if(S.f.elk)put(L.ev,{t:'elk'});send({t:'join',i:pid,n:L.name},L);put(L.ev,{t:'mic',i:0,s:micS()});for(const r of RPS)if(r!==L.r)put(L.ev,{t:'mic',i:r.pid,s:r.mic||0});voxOffer(L);
+  tip(L.name+' è in partita.'+(RPS.length<MAXP-1?' Premi {pause} e scegli Invita un altro.':''),6)}
 function gotWorld(m,L){if(!NET.cl||NET.on||!(m.me>0&&m.me<MAXP))return;NET.pend=null;NET.peers=[L];NET.me=m.me;netStart();for(const[i,n]of m.pl)if(i!==m.me&&RPRE[i])addR(i,n);L.name=(RPS.find(r=>r.pid===0)||L).name;
-  NET.ng=m.ng|0;NET.wf={};for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;if(!loadS())S=newS();const f=FIRES.find(a=>a.id==m.f)||FIRES[0];S.fires[f.id]=1;S.fire=f.id;begin();if(fin(m.x,m.z))nearTo(m.x,m.z);tip('Sei entrato nel mondo di '+L.name+'.',5);if(S.f.elk)send({t:'elk'})}
+  NET.ng=m.ng|0;NET.hour=m.hour;NET.wf={};for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;if(!loadS())S=newS();const f=FIRES.find(a=>a.id==m.f)||FIRES[0];S.fires[f.id]=1;S.fire=f.id;begin();if(fin(m.x,m.z))nearTo(m.x,m.z);tip('Sei entrato nel mondo di '+L.name+'.',5);if(S.f.elk)send({t:'elk'})}
 function netMsg(m,L){
   if(m.t=='hi')return gotHi(m,L);if(m.t=='world')return gotWorld(m,L);
   if(m.t=='full'){L.status('La partita è al completo: il massimo è '+MAXP+' giocatori.');NET.pend=null;NET.cl=0;shut(L);return}
@@ -87,16 +126,18 @@ function netMsg(m,L){
    case'sdp':voxSdp(m,L);return;
    case'vmap':if(NET.cl&&Array.isArray(m.m)){L.vm=m.m;voxMap(L)}return;
    case'mic':return gotMic(m,L);
-   case'join':if(NET.cl&&m.i!==NET.me&&RPRE[m.i]){const r=addR(m.i,m.n);tip(r.name+' è in partita.',4)}return;
-   case'left':if(NET.cl){const r=remR(m.i);if(r)tip(r.name+' ha lasciato la partita.',4)}return;
+   case'join':if(NET.cl&&m.i!==NET.me&&RPRE[m.i]){const r=addR(m.i,m.n);rescale();tip(r.name+' è in partita.',4)}return;
+   case'left':if(NET.cl){const r=remR(m.i);rescale();if(r)tip(r.name+' ha lasciato la partita.',4)}return;
    case'bye':return lost(L,'ha lasciato la partita');
    case'ping':return put(L.ev,{t:'pong',a:m.a});
    case'pong':L.ping=Math.round(performance.now()-m.a);return;
    case'shot':{const a=m.a;if(!Array.isArray(a)||!(a[0]in PCL)||!fin(...a.slice(1)))return;if(!NET.cl){a[8]=2;send(m,L)}NET.rx=1;const o=m.o;shot(...a,{life:+o.life||3,hom:+o.hom||0,g:+o.g||0,dl:+o.dl||0,src:eById(o.src),tg:m.g|0});NET.rx=0;if(a[0]=='fire')snd('fire',{x:a[1],z:a[3]});return}
    case'fx':if(!fin(m.x,m.z,m.dl)||!['quake','er'].includes(m.k))return;pfx(m.k,m.x,m.z,0,0,clamp(m.dl,0,2),0);if(!NET.cl)send(m,L);return;
-   case'elk':if(!S.f.elk){S.f.elk=1;save();snd('mount');tip('Cervo Pallido condiviso dal gruppo. Premi X per cavalcare.',6);if(!NET.cl)send(m,L)}return}
+   case'elk':if(!S.f.elk){S.f.elk=1;save();snd('mount');tip('Cervo Pallido condiviso dal gruppo. Premi {mount} per cavalcare.',6);if(!NET.cl)send(m,L)}return}
   if(NET.cl)switch(m.t){// ordini di chi ospita
-   case'haz':{const h=m.h;if(!fin(h.x,h.z,h.R,h.d)||!['ring','pillar','pool'].includes(h.k))return;NET.rx=1;haz(h);NET.rx=0;return}
+   case'haz':{const h=m.h;if(!fin(h.x,h.z,h.R,h.d)||!['ring','pillar','pool','thread'].includes(h.k))return;
+     if(h.k=='thread'&&(!fin(h.angle,h.dl,h.width)||h.R>25||h.R<=0||h.width<=0||h.width>2))return;
+     NET.rx=1;haz(h);NET.rx=0;return}
    case'ev':if(Object.hasOwn(EV,m.n)){const e=eById(m.i);if(e){NET.sup=1;try{EV[m.n](e,e.atk||{d:0})}finally{NET.sup=0}}}return;
    case'kill':{const e=eById(m.i),ty=typeOf(m.i);if(!ty)return;if(e){e.hp=0;setSt(e,'dead',CL[e.T.q?'qdie':'die']);e.lift=0}if(ty in BOSS)NET.wf[ty]=1;reward(e||{T:ET[ty],type:ty,bid:ty in BOSS?ty:0,x:9e3,z:9e3,y:0});return}
    case'gateok':NET.wf.gate=1;S.f.gate=1;gateFx();return;
@@ -104,17 +145,26 @@ function netMsg(m,L){
    default:return}
   const e=eById(m.i);// richieste a chi ospita
   switch(m.t){
-   case'hit':if(e&&fin(m.d,m.po)){if(rnd()<.6)e.tg=from;hitEnemy(e,clamp(m.d,0,6000),clamp(m.po,0,400),{by:from,heavy:m.h,mag:m.m})}return;
-   case'parry':if(e)parryE(e);return;
-   case'crit':if(e&&e.state=='stun'){e.critD=1;e.ct=min(e.ct,.5)}return;
-   case'rest':if(!G.boss){respawnAll();const x=L.name+' riposa al falò: i nemici sono tornati.';tip(x,3);send({t:'note',x},L)}return;
+   case'hit':if(e&&from.ok&&fin(m.d,m.po)&&canHit(e,from)){
+     if(m.crit&&e.critBy!==from)return;
+     if(rnd()<.6)e.tg=from;
+     hitEnemy(e,clamp(m.d,0,6000),clamp(m.po,0,400),{by:from,heavy:m.h,mag:m.m,crit:m.crit})
+   }return;
+   case'parry':if(e&&from.ok)parryE(e,from);return;
+   case'crit':if(e&&from.ok)claimCrit(e,from);return;
+   case'rest':if(!activeBoss()){respawnAll();const x=L.name+' riposa al falò: i nemici sono tornati.';tip(x,3);send({t:'note',x},L)}return;
    case'gate':openGate();return}}
 function nearTo(x,z){for(let i=0;i<10;i++){const a=i*2.4+NET.me,e={x:x+cos(a)*1.8,z:z+sin(a)*1.8,y:hAt(x,z)};collide(e,.5);if(abs(hAt(e.x,e.z)-hAt(x,z))<1.2&&hyp(e.x-x,e.z-z)<3){x=e.x;z=e.z;break}}PL.x=x;PL.z=z;PL.y=hAt(x,z);PL.vy=0;PL.kx=PL.kz=0;CAM.ty=PL.y+1.5;updEnv(0,1);G.zone=-1}
-function parryE(e){e.po-=e.T.boss?55:999;if(e.po<=0){stunE(e);return 1}return 0}
+function parryE(e,p=PL){
+  if(!canHit(e,p)||e.state!='atk'||!e.clip?.hit||e.atk?.nb||e.parried===e.an)return 0;
+  if(hyp(e.x-p.x,e.z-p.z)>e.clip.hit[2]*e.T.scale*(e.T.reach||1)+1.5)return 0;
+  e.parried=e.an;
+  return breakPoise(e,e.T.boss?55:999)
+}
 
 /* ---------- posizione e posa dei compagni ---------- */
-function sendP(){const p=PL,m={t:'p',i:NET.me,q:++NET.q,a:[p.x,p.y,p.z,p.yaw,p.spd||0,p.hp/mHP(),p.rp||0,p.sp||0,p.gA||0,p.lvx||0,p.lvz||0,p.ct||0,p.as||1].map(r3),s:p.state,m:p.mount?1:0,w:S.wp,c:p.clip?p.clip.name:0,o:Array.from(p.pose,r2)};for(const L of NET.peers)put(L.st,m)}
-function gotP(m,r){if(!r||!(m.q>r.q)||!Array.isArray(m.a)||m.a.length!=13||!fin(...m.a)||!Array.isArray(m.o)||m.o.length!=NP||!fin(...m.o)||!Object.hasOwn(WPN,m.w))return 0;r.q=m.q;const a=m.a,d0=r.state;r.net={x:a[0],y:a[1],z:a[2],yaw:a[3],rp:a[6],sp:a[7],gA:a[8],vx:a[9],vz:a[10],o:m.o,t:0};r.spd=a[4];r.hp=clamp(a[5],0,1);r.lvx=a[9];r.lvz=a[10];if(r.wp!=m.w){r.wp=m.w;setT(r.T,m.w)}r.mesh=RPRE[r.pid]+WPN[m.w].mesh.slice(2);r.as=a[12];
+function sendP(){const p=PL,m={t:'p',i:NET.me,q:++NET.q,a:[p.x,p.y,p.z,p.yaw,p.spd||0,p.hp/mHP(),p.rp||0,p.sp||0,p.gA||0,p.lvx||0,p.lvz||0,p.ct||0,p.as||1].map(r3),s:p.state,sw:p.swim,m:p.mount?1:0,w:S.wp,c:p.clip?p.clip.name:0,o:Array.from(p.pose,r2)};for(const L of NET.peers)put(L.st,m)}
+function gotP(m,r){if(!r||!(m.q>r.q)||!Array.isArray(m.a)||m.a.length!=13||!fin(...m.a)||!Array.isArray(m.o)||m.o.length!=NP||!fin(...m.o)||!Object.hasOwn(WPN,m.w))return 0;r.q=m.q;const a=m.a,d0=r.state;r.rx=a[0];r.rz=a[2];if(m.m&&(depthAt(r.rx)||arenaAt(r)))m.m=0;r.net={x:a[0],y:a[1],z:a[2],yaw:a[3],rp:a[6],sp:a[7],gA:a[8],vx:a[9],vz:a[10],o:m.o,t:0};r.spd=a[4];r.hp=clamp(a[5],0,1);r.lvx=a[9];r.lvz=a[10];if(r.wp!=m.w){r.wp=m.w;setT(r.T,m.w)}r.mesh=RPRE[r.pid]+(m.sw?'swimmer':WPN[m.w].mesh.slice(2));r.as=a[12];
   const c=Object.hasOwn(CL,m.c)?CL[m.c]:null;if(c!==r.clip||a[11]<r.ct-.2){r.clip=c;r.ct=a[11];r.sn=0;r.tr=[]}else r.ct=lerp(r.ct,a[11],.4);
   if(m.m&&!r.mount){r.elk.pose.set(QST);burst(a[0],a[1]+1,a[2],26,3,.8,.3,FXD.moon,0)}r.mount=m.m;r.ride=m.m?.5:0;r.state=String(m.s);if(r.state=='dead'&&d0!='dead'&&r.ok)tip(r.name+' è a terra. Tornerà dall\'ultimo falò.',4);
   if(!r.ok||hyp(r.x-a[0],r.z-a[2])>6){r.x=a[0];r.y=a[1];r.z=a[2];r.yaw=a[3];r.pose.set(m.o);r.ok=1}return 1}
@@ -125,32 +175,35 @@ function updRP(r,dt){const n=r.net;if(!r.ok||!n)return;n.t+=dt;r.time+=dt;if(n.t
 /* ---------- nemici: chi ospita manda, l'altro segue ---------- */
 const SNM=['idle','home','chase','wait','atk','stag','stun','dead'];
 function sendS(to){const RP=to.r,L=[];for(const e of EN){if(e.far&&!e.act)continue;const d=hyp(e.x-RP.x,e.z-RP.z);if(d>105&&!e.act)continue;L.push([e.act?-1:d,e])}L.sort((a,b)=>a[0]-b[0]);
-  put(to.st,{t:'s',q:++NET.q,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)])})}
-function gotS(m){if(m.q<=NET.rq||!Array.isArray(m.e))return;NET.rq=m.q;const now=performance.now();for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;GATE.on=!NET.wf.gate;
+  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)])})}
+function gotS(m){if(m.q<=NET.rq||!Array.isArray(m.e))return;NET.rq=m.q;if(fin(m.hour)&&m.hour>=0&&m.hour<24)changeHour(m.hour);if(fin(m.clock))NET.clockOffset=m.clock-S.time;const now=performance.now();for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;GATE.on=!NET.wf.gate;
   for(const a of m.e){const id=a[0],ty=typeOf(id),st=SNM[a[7]];if(!ty||!st||!fin(...a.slice(1,8),...a.slice(9)))continue;let e=NET.em.get(id);
     if(e&&e.state=='dead'&&st!='dead'){EN.splice(EN.indexOf(e),1);NET.em.delete(id);e=null}
     if(st=='dead'){if(e)e.sT=now;continue}
     if(!e){e=spawnE(ty,a[1],a[3]);e.id=id;if(ty in BOSS)e.bid=ty;e.x=a[1];e.y=a[2];e.z=a[3];e.yaw=a[4];e.hp=a[5];EN.push(e);NET.em.set(id,e)}
     e.sT=now;e.n=[a[1],a[2],a[3],a[4]];if(a[5]<e.hp-1&&!(now-(e.mine||0)<450)){e.flash=.16;e.barT=5;burst(e.x,e.y+1.1*min(e.T.scale,2),e.z,8,3.4,.5,.16,FXD.blood,9,.8);snd('hit',e)}e.hp=a[5];e.mhp=a[6];
-    const c=Object.hasOwn(CL,a[8])?CL[a[8]]:null,f=a[16],was=e.state;if(st!=was||c!==e.clip||a[15]!==e.an){e.state=st;e.clip=c;e.ct=a[9];if(a[15]!==e.an){e.an=a[15];e.hit=0;e.sn=0}if(st=='stun'&&was!='stun'){snd('break',e);burst(e.x,e.y+1.2*e.T.scale,e.z,24,5,.6,.18,FXD.spark);if(hyp(e.x-PL.x,e.z-PL.z)<5+e.T.r)toast('Postura spezzata: premi E per il colpo critico',2.2)}}
+    const c=Object.hasOwn(CL,a[8])?CL[a[8]]:null,f=a[16],was=e.state;if(st!=was||c!==e.clip||a[15]!==e.an){e.state=st;e.clip=c;e.ct=a[9];if(a[15]!==e.an){e.an=a[15];e.hit=0;e.sn=0}if(st=='stun'&&was!='stun'){snd('break',e);burst(e.x,e.y+1.2*e.T.scale,e.z,24,5,.6,.18,FXD.spark);if(hyp(e.x-PL.x,e.z-PL.z)<5+e.T.r)toast('Postura spezzata! Premi {use} per il colpo critico',2.2)}}
     else if(abs(a[9]-e.ct)>.14)e.ct=a[9];else e.ct=lerp(e.ct,a[9],.15);
     e.as=a[10];e.spd=a[11];e.mf=a[12];e.ms=a[13];e.atk=e.T.A[a[14]]||null;if(f&1&&!e.seen&&!e.T.boss)snd(e.T.q?'growl':'alert',e);e.seen=f&1;e.critD=f&8;
-    if(f&4&&!e.ph2){snd('roar',e);shake(.7);burst(e.x,e.y+1.3*e.T.scale,e.z,70,9,1.1,.5,e.T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss),0);const A=Math.atan2(PL.x-e.x,PL.z-e.z);if(hyp(PL.x-e.x,PL.z-e.z)<5){PL.kx+=sin(A)*14;PL.kz+=cos(A)*14}}e.ph2=f&4;
-    if(e.bid){if(f&2&&!e.act){G.boss=e;showBoss(e);snd('roar',e);const z=ARENAS[BOSS[e.bid].a];if(!z.open&&hyp(PL.x-z.x,PL.z-z.z)<z.r)dismount()}else if(!(f&2)&&G.boss===e)G.boss=null}e.act=f&2}
+    if(f&4&&!e.ph2){snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);burst(e.x,e.y+1.3*e.T.scale,e.z,70,9,1.1,.5,e.T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss),0);const A=Math.atan2(PL.x-e.x,PL.z-e.z);if(hyp(PL.x-e.x,PL.z-e.z)<5){PL.kx+=sin(A)*14;PL.kz+=cos(A)*14}}e.ph2=f&4;
+    if(e.bid&&e.T.night&&!(f&2)&&!isNight()){dismissNight(e);continue}
+    if(e.bid&&f&2&&!e.act){snd('roar',e);if(inside(arenaOf(e),PL))dismount()}e.act=f&2}
+  focusBoss();
   for(const[id,e]of NET.em)if(now-e.sT>1800&&e.state!='dead'){NET.em.delete(id);const i=EN.indexOf(e);if(i>=0)EN.splice(i,1);if(G.boss===e)G.boss=null;if(G.lock===e)G.lock=null}}
 function cliE(e,dt){const T=e.T;if(e.state=='dead')return deadE(e,dt);e.far=0;e.time+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);if(e.barT>0)e.barT-=dt;if(e.barT2>0)e.barT2-=dt;const n=e.n;if(n){const k=1-Math.exp(-13*dt);if(hyp(n[0]-e.x,n[2]-e.z)>7){e.x=n[0];e.z=n[2]}e.x=lerp(e.x,n[0],k);e.y=lerp(e.y,n[1],k);e.z=lerp(e.z,n[2],k);e.yaw+=angDiff(e.yaw,n[3])*k}
   if(e.clip){e.ct=min(e.ct+dt*(e.state=='atk'?e.as:1),e.clip.dur);const L=e.clip.leap;if(L&&e.ct>L[0]&&e.ct<L[1]){const u=(e.ct-L[0])/(L[1]-L[0]);e.lift=4*L[2]*u*(1-u)*Math.sqrt(T.scale)}else e.lift=0}else e.lift=0;
   if(e.state=='atk'&&e.clip&&e.clip.hit&&e.atk&&e.atk.d&&!e.sn&&e.ct>=e.clip.hit[0]){e.sn=1;snd(T.scale>1.2?'swingH':'swing',e)}eHit(e);phFx(e);pushP(e,PL);bodyFx(e,hyp(e.x-PL.x,e.z-PL.z));if(e.vis||T.boss||hyp(e.x-PL.x,e.z-PL.z)<30)animate(e,dt)}
 
 /* ---------- logica comune ---------- */
-function pickTg(e,dt){if(!RPS.length)return PL;e.tgT=(e.tgT||0)-dt;if(!e.tg||e.state!='atk'&&(e.tgT<=0||e.tg.state=='dead')){const s=q=>hyp(q.x-e.x,q.z-e.z)*(q===e.tg?.75:1)+(q.state=='dead'?1e4:q.state=='sit'?60:0);let b=PL,v=s(PL);for(const r of RPS)if(r.ok){const w=s(r);if(w<v){v=w;b=r}}
+function pickTg(e,dt){if(!RPS.length)return PL;e.tgT=(e.tgT||0)-dt;const a=arenaOf(e),eligible=q=>!a||inside(a,q,e.act?0:-(a.open?8:2.5));
+  if(!e.tg||!eligible(e.tg)||e.tg.state=='dead'||e.state!='atk'&&e.tgT<=0){const s=q=>hyp(q.x-e.x,q.z-e.z)*(q===e.tg?.75:1)+(q.state=='dead'?1e4:!eligible(q)?5000:q.state=='sit'?60:0);let b=PL,v=s(PL);for(const r of RPS)if(r.ok){const w=s(r);if(w<v){v=w;b=r}}
   // i boss ogni tanto cambiano bersaglio, cosi nessuno resta al sicuro
-  if(e.T.boss&&rnd()<.3){const L=[PL,...RPS].filter(q=>(q===PL||q.ok)&&q.state!='dead'&&hyp(q.x-e.x,q.z-e.z)<26);if(L.length)b=L[rnd(L.length)|0]}e.tg=b;e.tgT=e.T.boss?rnd(2,5):1.3}return e.tg}
-function anyIn(a,pad){const q=p=>p.state!='dead'&&hyp(p.x-a.x,p.z-a.z)<a.r+pad;return q(PL)||RPS.some(r=>r.ok&&q(r))}
-function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=0;e.hp=e.mhp;e.po=e.T.poise;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;HZ.length=0}
+  if(e.T.boss&&rnd()<.3){const L=[PL,...RPS].filter(q=>(q===PL||q.ok)&&q.state!='dead'&&eligible(q)&&hyp(q.x-e.x,q.z-e.z)<26);if(L.length)b=L[rnd(L.length)|0]}e.tg=b;e.tgT=e.T.boss?rnd(2,5):1.3}return e.tg}
+function anyIn(a,pad){const q=p=>p.state!='dead'&&inside(a,p,pad);return q(PL)||RPS.some(r=>r.ok&&q(r))}
+function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
 function eHit(e){const a=e.atk,c=e.clip,p=PL,T=e.T;if(e.state!='atk'||!a||!a.d||!c||!c.hit||e.hit||e.ct<c.hit[0]||e.ct>c.hit[1])return;const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);
-  if(d<c.hit[2]*T.scale*(T.reach||1)+p.T.r&&abs(p.y-e.y-(e.lift||0)*.6)<1.5*T.scale+.5&&(d<T.r+.5||abs(angDiff(e.yaw,Math.atan2(dx,dz)))<c.hit[3])&&hurtP(a.d*e.dm*rnd(.94,1.06),e,{kb:a.kb,nb:a.nb}))e.hit=1}
-function pushP(e,p){if(p.state=='roll'||p.state=='dead'||e.lift>.4)return;const T=e.T,big=T.boss||T.scale>2,dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz),m=T.r*.9+p.T.r;if(d>=m||d<.01||p.y>=e.y+1.5*T.scale)return;const q=m-d;let k=NET.cl||big?1:.3;if(p!==PL){if(big)return;k=0}e.x-=dx/d*q*(1-k);e.z-=dz/d*q*(1-k);if(p===PL){p.x+=dx/d*q*k;p.z+=dz/d*q*k}}
+  if(d<c.hit[2]*T.scale*(T.reach||1)+p.T.r&&(!depthAt(p.x)||losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z))&&abs(p.y-e.y-(e.lift||0)*.6)<1.5*T.scale+.5&&(d<T.r+.5||abs(angDiff(e.yaw,Math.atan2(dx,dz)))<c.hit[3])&&hurtP(a.d*e.dm*rnd(.94,1.06),e,{kb:a.kb,nb:a.nb}))e.hit=1}
+function pushP(e,p){if(p.state=='roll'||p.state=='dead'||e.lift>.4||e.bid&&!inside(arenaOf(e),p))return;const T=e.T,big=T.boss||T.scale>2,dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz),m=T.r*.9+p.T.r;if(d>=m||d<.01||p.y>=e.y+1.5*T.scale)return;const q=m-d;let k=NET.cl||big?1:.3;if(p!==PL){if(big)return;k=0}e.x-=dx/d*q*(1-k);e.z-=dz/d*q*(1-k);if(p===PL){p.x+=dx/d*q*k;p.z+=dz/d*q*k}}
 function phFx(e){if(!e.ph2||rnd()>.5)return;const T=e.T,g=T.col||(e.type=='serin'?PCL.moon:e.type=='king'?PCL.fire:FXD.moss);emit(e.x+rnd(-.5,.5)*T.scale,e.y+rnd(.3,1.6)*T.scale,e.z+rnd(-.5,.5)*T.scale,0,rnd(.5,1.5),0,.7,.35,...g)}
 function bodyFx(e,d){const T=e.T;if(T.q){const k=.6*T.scale,s=sin(e.yaw)*k,c=cos(e.yaw)*k;e.tilt=lerp(e.tilt||0,clamp((hAt(e.x-s,e.z-c)-hAt(e.x+s,e.z+c))/(2*k),-.5,.5),.12)}if(T.shield){e.gA=lerp(e.gA||0,(e.state=='wait'||e.state=='chase')&&d<7?1:0,.12);e.poseFx=poseG}}
 function deadE(e,dt){const T=e.T;e.t+=dt;e.ct+=dt;if(e.t>1.5){e.dis=min(1,(e.t-1.5)/1.4);if(rnd()<.6)emit(e.x+rnd(-.6,.6)*T.scale,e.y+rnd(.1,.5)*T.scale,e.z+rnd(-.6,.6)*T.scale,0,rnd(.5,1.8),0,1,.2,1,.45,.12)}if(e.dis>=1){e.gone=1;NET.em.delete(e.id)}else animate(e,dt);e.flash=0}

@@ -1,0 +1,107 @@
+/* ===== Incontri lungo la via del sale e il passo boreale ===== */
+ET.salter={
+  n:'Salinaro',hp:190,sp:2.1,run:4.7,sight:20,poise:37,xp:185,scale:1.08,r:.4,turn:5.2,
+  rest:[1,1.8],col:[1,.5,.34],
+  A:[{c:'poke',s:.96,d:52,g:1.9,w:3},{c:'thrust',s:.85,d:62,m:3,r:9,g:5,w:2},
+     {c:'invoke',s:.92,d:46,m:5,r:18,w:2,ev:[[.65,'broadside']]}]
+};
+ET.seer={
+  n:'Veggente Boreale',hp:165,sp:2.1,run:4.2,sight:23,poise:33,xp:200,scale:1.1,r:.39,
+  turn:5,keep:8,rest:[1.15,2.1],col:[.38,.8,1],
+  A:[{c:'invoke',s:.88,d:53,m:4,r:22,w:2,ev:[[.7,'weave']]},
+     {c:'invoke',s:.92,d:46,m:4,r:21,w:2,ev:[[.58,'bolt']]},{c:'spin',s:.88,d:50,r:5,g:1.2,w:2}]
+};
+ET.salmar={
+  n:'Sàlmar, Ammiraglio dei Relitti',hp:2180,xp:4800,sp:2.5,run:5.7,poise:195,
+  scale:1.91,r:.83,w:1.27,turn:3.64,rest:[.65,1.44],two:1,hyper:1,boss:1,col:[1,.43,.28],
+  A:[{c:'gs1',s:.78,d:80,g:2.5,w:3,ch:1,cp:.71},
+     {c:'gs2',s:.77,d:86,g:2.1,w:1.5,kb:1},
+     {c:'slam',s:.77,d:105,g:2.6,kb:1,w:3,ev:[[.64,'shock']]},
+     {c:'leap',s:.83,d:93,m:6,r:17,kb:1,w:2.2},
+     {c:'invoke',s:.94,d:66,m:4,r:36,w:3,ev:[[.66,'broadside']]},
+     {c:'invoke',s:.91,d:68,r:44,w:2.5,ph:1,ev:[[.6,'broadside']]}]
+};
+ET.eidra={
+  n:'Eidra, Tessitrice del Gelo',hp:2420,xp:5400,sp:2.35,run:5.3,poise:148,scale:1.57,
+  r:.58,turn:5.3,rest:[.67,1.48],hyper:1,boss:1,hov:.29,keep:8,blink:1,col:[.24,1,.92],
+  A:[{c:'invoke',s:.99,d:49,m:5,r:29,w:2.3,ev:[[.58,'bolt'],[.93,'bolt']]},
+     {c:'spin',s:.89,d:68,r:6,w:3,g:2.4},
+     {c:'invoke',s:.9,d:74,r:44,w:3.1,ev:[[.73,'weave']]},
+     {c:'invoke',s:.96,d:78,r:48,w:2.4,ph:1,ev:[[.66,'weave']]},
+     {c:'stomp',s:1.1,d:67,r:8,w:1.8,ev:[[.58,'crescent']]}]
+};
+BOSS.salmar={a:'salmar',x:-288,z:6,tal:'talSalt'};
+BOSS.eidra={a:'eidra',x:0,z:-289,tal:'talDawn'};
+INAME.talSalt=['Nodo del Marinaio','Le schivate consumano il 20% di vigore in meno'];
+INAME.talDawn=['Filo dell’Aurora','La Palla di brace costa 12 mana anziché 15'];
+ITEMS.push({id:'stSalt',k:'stone',x:-287,z:-37},{id:'stDawn',k:'stone',x:65,z:-266});
+SP.push(
+  ['salter',-174,91],['salter',-182,97],['salter',-213,87],['salter',-266,39],
+  ['salter',-280,-53],['salter',-274,-78],['wolf',-235,-137],['wolf',-238,-133],
+  ['seer',-218,-199],['seer',-146,-236],['seer',-119,-265],['seer',-45,-280],
+  ['seer',124,-209],['seer',86,-260],['seer',43,-280],['salter',192,144]
+);
+
+// La prima bordata avanza di traverso fino al punto mirato. La seconda arriva dal lato opposto.
+EV.broadside=function(e,a){
+  if(NET.sup)return;
+  const p=tgOf(e),dir=Math.atan2(p.x-e.x,p.z-e.z),dx=sin(dir),dz=cos(dir);
+  const rows=e.bid?4:2;
+  for(const side of e.ph2?[1,-1]:[1]){
+    for(let i=0;i<rows;i++)for(let j=-1;j<=1;j++){
+      const u=side*(rows-1-i)*3.1,v=j*3.1;
+      const x=p.x+u*dz+v*dx,z=p.z-u*dx+v*dz;
+      if(e.bid&&!inside(ARENAS.salmar,{x,z}))continue;
+      haz({k:'pillar',x,z,y:hAt(x,z),R:1.62,dl:.76+i*.19+(side<0?.94:0),d:e.dm*a.d,c:e.T.col})
+    }
+  }
+};
+// Ogni filo è una corda del cerchio dell'arena. La tessitura prende la mira una volta sola.
+EV.weave=function(e,a){
+  snd('cast',e);if(NET.sup)return;
+  const p=tgOf(e),base=Math.atan2(p.z-e.z,p.x-e.x);
+  const count=e.bid?(e.ph2?4:2):3;
+  for(let i=0;i<count;i++){
+    const angle=base+PI*i/count,dx=cos(angle),dz=sin(angle);
+    let {x,z}=p,R=4.5;
+    if(e.bid){
+      const arena=ARENAS.eidra,off=(x-arena.x)*dz-(z-arena.z)*dx;
+      R=Math.sqrt(max(0,arena.r**2-off**2));
+      if(!R)continue;
+      x=arena.x+off*dz;z=arena.z-off*dx
+    }
+    haz({k:'thread',x,z,R,angle,width:e.bid?.94:.64,dl:1.26+(e.ph2?i%2*.6:0),d:e.dm*a.d,c:e.T.col})
+  }
+};
+function updateFrostThread(h,p,air){
+  if(h.t<h.dl)return;
+  if(!h.hit){
+    h.hit=1;
+    const dx=cos(h.angle),dz=sin(h.angle),x=p.x-h.x,z=p.z-h.z;
+    if(abs(x*dx+z*dz)<h.R+.25&&abs(x*dz-z*dx)<h.width+.18&&air<1.6)
+      hurtP(h.d,null,{x:h.x,z:h.z,nb:1});
+    for(let i=-h.R;i<h.R;i+=1.2){
+      const X=h.x+i*dx,Z=h.z+i*dz;
+      emit(X,hAt(X,Z),Z,0,6,0,.4,.7,...h.c)
+    }
+  }
+  if(h.t>h.dl+.32)h.end=1
+}
+function drawFrostThread(h){
+  const u=h.t/h.dl,dx=cos(h.angle),dz=sin(h.angle),w=h.width;
+  const alpha=h.hit?max(0,1-(h.t-h.dl)/.32):.28+.5*u;
+  const vertex=(t,q,y,v)=>{
+    const x=h.x+dx*t+dz*q,z=h.z+dz*t-dx*q,k=v*alpha;
+    dv(x,hAt(x,z)+y,z,h.c[0]*k,h.c[1]*k,h.c[2]*k,k*.55)
+  };
+  for(let t=-h.R;t<h.R;t+=2){
+    const end=min(h.R,t+2);
+    for(const side of [-w,w]){
+      vertex(t,side,.09,1);vertex(t,0,.1,.38);vertex(end,0,.1,.38);
+      vertex(t,side,.09,1);vertex(end,0,.1,.38);vertex(end,side,.09,1);
+      if(h.hit){
+        vertex(t,side,.12,1);vertex(end,side,.12,1);vertex((t+end)*.5,0,2.2*alpha,.8)
+      }
+    }
+  }
+}

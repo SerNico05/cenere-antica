@@ -1,5 +1,5 @@
 import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import {pathToFileURL,fileURLToPath} from 'node:url';
-const exe=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(fs.existsSync);
+const exe=[process.env.CENERE_BROWSER,'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p=>p&&fs.existsSync(p));
 const html=fileURLToPath(new URL('../cenere-antica.html',import.meta.url)),tmp=fs.mkdtempSync(os.tmpdir()+'/cenere-').replaceAll('\\','/'),wait=process.argv[2]||'2',URL0=pathToFileURL(html).href,W=ms=>new Promise(r=>setTimeout(r,ms)),procs=[];
 async function open(name,port,url=URL0){const p=spawn(exe,['--headless=new','--remote-debugging-port='+port,'--user-data-dir='+tmp+'/prof_'+name+Date.now(),'--window-size=1280,720','--no-first-run',url],{stdio:'ignore'});procs.push(p);let t;for(let i=0;i<50&&!t;i++){await W(400);try{t=(await(await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x=>x.type=='page'&&x.url.startsWith('file'))}catch{}}
  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const pend={},exc=[];ws.onmessage=m=>{const d=JSON.parse(m.data);if(d.id)pend[d.id](d.result||d.error);else if(d.method=='Runtime.exceptionThrown')exc.push(d.params.exceptionDetails.exception?.description||d.params.exceptionDetails.text);else if(d.method=='Runtime.consoleAPICalled')exc.push('console: '+d.params.args.map(a=>a.description||a.value).join(' '))};
@@ -18,7 +18,14 @@ try{
  const A=[H,...C],all=async q=>{const r=[];for(const p of A)r.push(await p.ev(q));return r};await W(1500);
  log('chi vede chi',await all(`return RPS.map(r=>r.pid+r.name+(r.ok?'':'!')).join(' ')+' | io '+NET.me`));log('cervo condiviso',await all('return S.f.elk'));
  log('boss vita x4',await H.ev(`return [eById(203).mhp/2700,eById(0).mhp/95]`));
+ await H.ev('mapT()');
  const pos=[[0,160],[2,158],[-2,158],[1,155]];for(let i=0;i<4;i++)await A[i].ev(`PL.x=${pos[i][0]};PL.z=${pos[i][1]};PL.y=hAt(PL.x,PL.z);G.cy=PL.yaw=Math.PI;G.cp=.22;updEnv(0,1)`);await C[0].ev(`S.wps.push('gs');S.wp='gs'`);await C[2].ev(`mountT()`);await W(1500);
+ const mapOk=await H.ev(`
+   const group=mapView.markers.filter(m=>m.type=='mate'||m.type=='player');
+   const ok=group.length==4&&group.every(q=>q.z<165&&group.every(m=>q===m||hyp(q.u-m.u,q.v-m.v)>22));
+   mapT();return ok`);
+ if(!mapOk)throw Error('Posizioni o icone dei compagni sulla carta');
+ log('mappa in quattro','ok');
  log('posizioni coerenti',await all(`return [PL,...RPS].sort((a,b)=>(a.pid??NET.me)-(b.pid??NET.me)).map(p=>[Math.round(p.x),Math.round(p.z),p.mount?1:0].join()).join(' ')`));await H.shot('quattro_host');
  await C[1].ev(`PL.fp=60;press('cast')`);const seen=q=>q.ev(`for(let i=0;i<80;i++){await new Promise(r=>setTimeout(r,15));if(PRJ.some(b=>b.own==2))return true}return false`);log('magia di Beppe vista da',await Promise.all([seen(H),seen(C[0]),seen(C[2])]));
  await C[1].ev(`hitEnemy(eById(0),9999,5)`);await W(600);log('uccisione, ceneri',await all('return S.souls'));
@@ -30,4 +37,4 @@ try{
  // uno esce, gli altri restano
  await C[1].ev(`netEnd('x')`);await W(1200);log('esce Beppe',await all(`return NET.on+' '+RPS.map(r=>r.name).join(',')`));await W(500);await unisci(H,C[1],'Beppe');await W(800);log('Beppe rientra',await all(`return RPS.filter(r=>r.ok).map(r=>r.name).join(',')`));
  await H.ev(`closeMenu();netEnd('x')`);await W(1200);log('host scioglie',await all(`return [NET.on,NET.cl,G.mode,RPS.length,EN.length].join()`));log('errori',A.map(p=>p.exc));
-}catch(e){console.log('ERR',e.message)}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}
+}catch(e){console.error('ERR',e.message);process.exitCode=1}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}

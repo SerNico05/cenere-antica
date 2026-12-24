@@ -33,7 +33,7 @@ function music(){if(!AC||AC.state!='running'||O.mus<=0)return;const t=AC.current
 /* ===== HUD ===== */
 let toastQ=0,tipT=0,bigT=0,zoneTm=0;
 const tipEl=$('#tip'),bigEl=$('#big'),zoneEl=$('#zone');
-function tip(t,s=4){tipEl.textContent=t;tipEl.style.opacity=1;tipT=s}
+function tip(t,s=4){bindHint(tipEl,t);tipEl.style.opacity=1;tipT=s}
 const toast=(t,s=2)=>tip(t,s);
 function big(t,sub='',s=3,c='#e8cf8a'){bigEl.style.color=c;bigEl.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;bigEl.append(e)}bigEl.style.opacity=1;bigT=s}
 function zoneT(t){zoneEl.textContent=t;zoneEl.style.opacity=1;zoneTm=3}
@@ -42,52 +42,95 @@ const bossEl=$('#boss');function showBoss(e){bossEl.classList.remove('hid');boss
 const EBS=[];for(let i=0;i<8;i++){const d=document.createElement('div');d.className='eb hid';d.innerHTML='<i></i><s></s>';$('#ebs').append(d);EBS.push(d)}
 const HB={h:$('#bh i'),hb:$('#bh b'),f:$('#bf i'),s:$('#bs i'),d:1,bd:1};const lockEl=$('#lock'),prEl=$('#prompt'),cc=$('#comp').getContext('2d');let barW=0,eqS='',soS='',prS='',soV=0;
 const sx=(e,v)=>{v=clamp(v,0,1).toFixed(3);if(e._v!==v){e._v=v;e.style.transform=`scaleX(${v})`}};
-function hud(dt){const p=PL;if(tipT>0&&(tipT-=dt)<=0)tipEl.style.opacity=0;if(bigT>0&&(bigT-=dt)<=0)bigEl.style.opacity=0;if(p.state=='dead'&&p.deadAt&&bigEl.lastElementChild){const n=max(1,Math.ceil((5000-performance.now()+p.deadAt)/1000)),t='Torni al falò tra '+n;if(bigEl._c!=t)bigEl.lastElementChild.textContent=bigEl._c=t}if(zoneTm>0&&(zoneTm-=dt)<=0)zoneEl.style.opacity=0;
+const skyClock=$('#skyClock');
+function hud(dt){const p=PL;
+  const hNow=worldHour(),clock=dayPhase(hNow)+'  ·  '+hourLabel(hNow);
+  if(skyClock.textContent!=clock){
+    skyClock.textContent=clock;skyClock.classList.toggle('moon',isNight(hNow))
+  }
+  if(tipT>0&&(tipT-=dt)<=0)tipEl.style.opacity=0;if(bigT>0&&(bigT-=dt)<=0)bigEl.style.opacity=0;if(p.state=='dead'&&p.deadAt&&bigEl.lastElementChild){const n=max(1,Math.ceil((5000-performance.now()+p.deadAt)/1000)),t='Torni al falò tra '+n;if(bigEl._c!=t)bigEl.lastElementChild.textContent=bigEl._c=t}if(zoneTm>0&&(zoneTm-=dt)<=0)zoneEl.style.opacity=0;
   const r=p.hp/mHP();HB.d=HB.d<r?r:max(r,HB.d-dt*.35);sx(HB.h,r);sx(HB.hb,HB.d);sx(HB.f,p.fp/mFP());sx(HB.s,p.st/mST());
   if(frameN%30==1||barW!=mHP()){barW=mHP();$('#bh').style.width=min(innerWidth*.42,90+mHP()*.62)+'px';$('#bf').style.width=min(innerWidth*.3,80+mFP()*1.3)+'px';$('#bs').style.width=min(innerWidth*.36,90+mST()*1.5)+'px'}
   const h=p.hurtT>0?p.hurtT*1.3:r<.25&&p.state!='dead'?.28+.12*sin(G.t*4):0;sx.h!==h&&($('#hurt').style.opacity=sx.h=h);
-  const eq=`<div><span class="k">R</span>Fiaschetta × ${p.fl}</div><div><span class="k">C</span>Palla di brace</div><div><span class="k">G</span>${WPN[S.wp].n}${S.up?' +'+S.up:''}${S.wp2?`<span style="opacity:.6"> / ${WPN[S.wp2].n}</span>`:''}</div>`;if(eq!=eqS)$('#equip').innerHTML=eqS=eq;
+  const air=$('#air');air.classList.toggle('hid',!p.swim);if(p.swim)sx(air.firstElementChild,p.air);
+  const eq=p.swim?`<div><span class="k" data-action="dive"></span>Immergiti</div><div><span class="k" data-action="jump"></span>Risali</div><div>Fiato · ${Math.ceil(p.air*100)}%</div>`:`<div><span class="k" data-action="heal"></span>Fiaschetta × ${p.fl}</div><div><span class="k" data-action="cast"></span>Palla di brace</div><div><span class="k" data-action="swap"></span>${WPN[S.wp].n}${S.up?' +'+S.up:''}${S.wp2?`<span style="opacity:.6"> / ${WPN[S.wp2].n}</span>`:''}</div>`;if(eq!=eqS){
+    $('#equip').innerHTML=eqS=eq;
+    for(const k of $('#equip').querySelectorAll('.k'))bindHint(k,'{'+k.dataset.action+'}')
+  }
   soV+=(S.souls-soV)*min(1,dt*7);if(abs(soV-S.souls)<1)soV=S.souls;const so=Math.round(soV).toLocaleString('it');if(so!=soS)$('#souls span').textContent=soS=so;
-  const pr=G.near&&!G.lockPrompt?G.near.t:'';if(pr!=prS){prS=pr;prEl.classList.toggle('hid',!pr);prEl.innerHTML='<b>E</b>';prEl.append(pr)}
+  const pr=G.near&&!G.lockPrompt?G.near.t:'';if(pr!=prS){prS=pr;prEl.classList.toggle('hid',!pr);prEl.innerHTML='<b></b>';bindHint(prEl.firstChild,'{use}');prEl.append(pr)}
   const b=G.boss;if(b){const q=b.hp/b.mhp;HB.bd=HB.bd<q?q:max(q,HB.bd-dt*.25);sx(bossEl.querySelector('i'),q);sx(bossEl.querySelector('.bar b'),HB.bd);const n=b.barT2>0?b.dmgN:'';if(bossEl._n!==n)bossEl.children[1].textContent=bossEl._n=n}else if(!bossEl.classList.contains('hid')){bossEl.classList.add('hid');HB.bd=1}
   let k=0;for(const e of EN){if(k>=8)break;if(e===b||e.state=='dead'&&!(e.barT2>0)||!(e.barT>0||e===G.lock)||!e.vis)continue;const s=project(e.x,e.y+(e.lift||0)+(e.T.q?1.35:1.95)*e.T.scale,e.z);if(!s)continue;const d=EBS[k++];d.classList.remove('hid');d.style.transform=`translate(${s[0]|0}px,${s[1]|0}px)`;sx(d.children[0],e.hp/e.mhp);const n=e.barT2>0?e.dmgN:'';if(d._n!==n)d.children[1].textContent=d._n=n}for(;k<8;k++)EBS[k].classList.add('hid');
   mateHud();
   const L=G.lock,s=L&&project(L.x,L.y+(L.lift||0)+(L.T.q?.8:1.15)*L.T.scale,L.z);lockEl.classList.toggle('hid',!s);if(s)lockEl.style.transform=`translate(${s[0]|0}px,${s[1]|0}px)`;
   if(frameN%3==0){cc.clearRect(0,0,420,34);cc.textAlign='center';const put=(a,f)=>{const o=-angDiff(G.cy,a);if(abs(o)<1.25){cc.globalAlpha=1-abs(o)/1.35;f(210+o*160)}};cc.fillStyle='#0009';cc.globalAlpha=1;cc.fillRect(20,23,380,1);cc.fillStyle='#e9dfc9';cc.font='17px Georgia';for(const[n,a]of[['N',PI],['E',PI/2],['S',0],['O',-PI/2]])put(a,x=>cc.fillText(n,x,18));
-    const mk=(x,z,c,r)=>put(Math.atan2(x-p.x,z-p.z),X=>{cc.fillStyle=c;cc.beginPath();cc.moveTo(X,23-r);cc.lineTo(X+r,23);cc.lineTo(X,23+r);cc.lineTo(X-r,23);cc.fill()});for(const f of FIRES)if(S.fires[f.id]&&hyp(f.x-p.x,f.z-p.z)<120)mk(f.x,f.z,'#e8a53c',4);for(const g of goals())mk(g[0],g[1],'#d0453a',6);if(S.drop)mk(S.drop.x,S.drop.z,'#9fe070',5);for(const r of RPS)if(r.ok)mk(r.x,r.z,RCOL[r.pid],6);cc.globalAlpha=1}
+    const mk=(x,z,c,r)=>put(Math.atan2(x-p.x,z-p.z),X=>{cc.fillStyle=c;cc.beginPath();cc.moveTo(X,23-r);cc.lineTo(X+r,23);cc.lineTo(X,23+r);cc.lineTo(X-r,23);cc.fill()});for(const f of FIRES)if(S.fires[f.id]&&hyp(f.x-p.x,f.z-p.z)<120)mk(f.x,f.z,'#e8a53c',4);for(const g of goals())mk(g[0],g[1],'#d0453a',6);const mark=(a,c,r)=>{const m=chartTarget(a);if(m)mk(m.x,m.z,c,r)};
+    mark(S.pin,mapMint,7);mark(S.drop,'#9fe070',5);for(const r of RPS)if(r.ok)mark(r,RCOL[r.pid],6);cc.globalAlpha=1}
   if(O.fps&&frameN%20==0)$('#fps').textContent=`${Math.round(RS.fps)} fps  ${cv.width}×${cv.height}`}
-const goals=()=>{const g=[];if(!WF('beast'))g.push([ARENAS.beast.x,ARENAS.beast.z,'Bestia del Muschio']);if(!WF('serin'))g.push([ARENAS.serin.x,ARENAS.serin.z,'Lama della Luna']);if(!g.length&&!WF('king'))g.push(WF('gate')?[0,-182,'Re di Cenere']:[0,-90,'Cancello della Rocca']);return g};
+const goals=()=>{
+  const room=depthAt(PL.x);
+  if(room){
+    if(WF(room.boss))return [[room.arena.x,room.arena.z,'Ritorno in superficie']];
+    return S.fires[room.id]?[]:[[room.hearth.x,room.hearth.z,'Accendi il falò']]
+  }
+  const g=[];if(!WF('beast'))g.push([ARENAS.beast.x,ARENAS.beast.z,'Bestia del Muschio']);if(!WF('serin'))g.push([ARENAS.serin.x,ARENAS.serin.z,'Lama della Luna']);if(!g.length&&!WF('king'))g.push(WF('gate')?[0,-182,'Re di Cenere']:[0,-90,'Cancello della Rocca']);return g};
 
 /* ===== MENU ===== */
 const mEl=$('#menu'),mList=mEl.querySelector('.list');let MI=null;
-function menu(title,sub,items,o={}){mEl.querySelectorAll('.ext').forEach(e=>e.remove());if(o.ext)mList.before(o.ext);const keep=MI&&MI.title==title?MI.i:0;MI={title,items,i:0,back:o.back,cls:o.cls||''};mEl.className=o.cls||'';mEl.querySelector('h1').innerHTML=title;mEl.querySelector('.sub').textContent=sub||'';mList.innerHTML='';
-  items.forEach((it,i)=>{const b=document.createElement('button');b.append(it.t);const s=document.createElement('span');s.textContent=it.r||'';if(it.r)b.append(s);if(it.off)b.classList.add('off');b.onmouseenter=()=>sel(i);b.onclick=()=>{sel(i);act()};mList.append(b)});sel(min(keep,items.length-1));$('#hud').style.opacity=0;if(G.mode=='play'){G.mode='menu';unlock()}}
+function menu(title,sub,items,o={}){mEl.querySelectorAll('.ext').forEach(e=>e.remove());if(o.ext)mList.before(o.ext);const keep=MI&&MI.title==title?MI.i:0;MI={title,items,i:0,back:o.back,cls:o.cls||''};mEl.className=o.cls||'';mEl.querySelector('h1').innerHTML=title;bindHint(mEl.querySelector('.sub'),sub||'');mList.innerHTML='';
+  const single=items.length==1;
+  const nav=(single?'':'{filters} Scegli   ·   ')+'{accept} Conferma';
+  bindHint($('#menuPad'),['',nav+(o.back&&!(single&&o.back===items[0].f)?'   ·   {back} Indietro':'')]);
+  items.forEach((it,i)=>{const b=document.createElement('button');const name=document.createElement('span');bindHint(name,it.t);b.append(name);
+    if(it.r){const s=document.createElement('span');s.className='value';bindHint(s,it.r);b.append(s)}if(it.off)b.classList.add('off');b.onmouseenter=()=>{if(!GP.layout)sel(i)};b.onclick=()=>{sel(i);act()};mList.append(b)});sel(min(keep,items.length-1));$('#hud').style.opacity=0;if(G.mode=='play'){G.mode='menu';unlock()}}
 function sel(i){if(!MI)return;const n=MI.items.length;MI.i=(i+n)%n;[...mList.children].forEach((b,k)=>b.classList.toggle('on',k==MI.i));const b=mList.children[MI.i];b&&b.scrollIntoView({block:'nearest'})}
 function act(){const it=MI&&MI.items[MI.i];if(!it)return;if(it.off){snd('block');return}snd('ok');it.f()}
 function closeMenu(){$('#hud').style.opacity=1;mEl.className='hid';MI=null;if(G.mode!='play'){G.mode='play';lockP()}IN.buf=null;IN.guard=IN.sprint=IN.heavyHeld=0;IN.k={};if(PL.state=='sit')setSt(PL,'move')}
-const CTRL='WASD muoviti · Mouse o frecce visuale\nSpazio schiva, tenuto corre · F salta\nClick sinistro (J) attacco · Shift+click (K) pesante, tienilo per caricare\nClick destro (L) para, all\'ultimo istante contrattacca\nQ aggancia, rotella cambia bersaglio\nR Fiaschetta · C Palla di brace · X cavalcatura · G cambia arma\nE interagisci e colpo critico · M mappa · Esc pausa\nIn gruppo: Invio chat scritta · V microfono\n\nFunziona anche con un controller Xbox o PlayStation.';
+const CTRL=[`{move} muoviti · Mouse o frecce per la visuale
+{roll} schiva, tieni premuto per correre · {jump} salta
+In acqua · {dive} scendi · {jump} risali · {use} raccogli
+{light} (J) attacca · {heavy} (K) carica il colpo
+{guard} (L) para · {lock} aggancia · Rotella cambia bersaglio
+{heal} Fiaschetta · {cast} Palla di brace · {mount} Cervo · {swap} cambia arma
+{use} interagisci o colpo critico · {map} mappa · {book} Cronaca · {pause} pausa
+Mappa · rotella per lo zoom, trascina, clic per segnare una meta
+In gruppo · {chat} chat scritta · {voice} microfono`,
+`{move} muoviti · {look} visuale o cambio bersaglio
+{roll} schiva, tieni premuto per correre · {jump} salta
+In acqua · {dive} scendi · {jump} risali · {use} raccogli
+{light} attacca · {heavy} colpo pesante, tieni premuto per caricarlo
+{guard} para · Premi {lock} per agganciare il bersaglio
+{use} interagisci o colpo critico · {heal} Fiaschetta · {cast} Palla di brace
+{mount} Cervo · {swap} cambia arma · {book} Cronaca
+{map} mappa · {pause} pausa · {filters} scorri i menu
+In gruppo · Premi {chat} per la chat scritta · {voice} microfono`];
 function titleMenu(){G.mode='title';$('#hud').classList.add('hid');const it=[];if(hasSave())it.push({t:'Continua',f:()=>{loadS();begin()}});it.push({t:'Nuova partita',f:()=>{if(hasSave())menu('Ricominciare?','La partita salvata verrà cancellata.',[{t:'No, torna indietro',f:titleMenu},{t:'Sì, nuova partita',f:()=>{S=newS();begin()}}],{cls:'title'});else{S=newS();begin()}}},{t:'Gioca con altri',f:()=>coopM_(titleMenu)},{t:'Opzioni',f:()=>options(titleMenu)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:titleMenu}],{back:titleMenu})});menu('CENERE<br>ANTICA','Due Sigilli. Un cancello. Un re che non vuole spegnersi.',it,{cls:'title'})}
 function begin(){LIFE++;initAudio();G.zone=-1;G.mode='play';G.boss=null;PL.dis=0;for(const k in BOSS)if(S.f[k]&&BOSS[k].wp)addWp(BOSS[k].wp);toFire(S.fire,!NET.cl);updEnv(0,1);$('#hud').classList.remove('hid');HB.d=1;soV=S.souls;GATE.on=!WF('gate');if(NET.cl){EN=[];NET.em.clear();PRJ.length=HZ.length=0;G.boss=G.lock=null}closeMenu();lockP();save()}
 function pause(){if(G.mode!='play')return;menu('Pausa',NET.on?`Siete in ${RPS.length+1}: il mondo non si ferma.`+(NET.cl?' Solo chi ospita può invitare altri.':''):'',[{t:'Riprendi',f:closeMenu},...(NET.on?[...RPS.map(r=>({t:'Raggiungi '+r.name,off:inFight()||!r.ok||r.state=='dead'||PL.state=='dead',f:()=>{dismount();closeMenu();nearTo(r.x,r.z)}})),...(NET.cl?[]:[{t:'Invita un altro',r:`${RPS.length+1} di ${MAXP}`,off:RPS.length>=MAXP-1,f:()=>hostM(pauseM)}]),{t:'Chat vocale',r:['non attiva','spento','acceso'][micS()],f:()=>voiceM(pauseM)},{t:NET.cl?'Lascia il gruppo':'Sciogli il gruppo',f:()=>{closeMenu();netEnd('Collegamento chiuso.')}}]:[{t:'Invita un collega',off:!!G.boss,f:()=>hostM(pauseM)}]),{t:'Opzioni',f:()=>options(pauseM)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:pauseM}],{back:pauseM})},{t:document.fullscreenElement?'Esci da schermo intero':'Schermo intero',f:()=>{fullS();closeMenu()}},{t:'Salva e torna al titolo',off:inFight(),f:()=>{save();netEnd();titleMenu()}}],{back:closeMenu})}
 const pauseM=()=>{G.mode='play';pause()};
 const fullS=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 function options(back){const r=()=>options(back),pc=v=>Math.round(v*100)+'%',cyc=(v,s,m)=>{v=Math.round((v+s)*100)/100;return v>m+.001?0:v};
-  menu('Opzioni','Se il gioco va a scatti scegli "Patata" e lascia attivo l\'adattamento.',[{t:'Grafica',r:QL[O.q].n,f:()=>{setQ((O.q+1)%4);r()}},{t:'Adatta da sola per restare fluida',r:O.auto?'Sì':'No',f:()=>{O.auto=O.auto?0:1;setQ(O.q);r()}},{t:'Volume effetti',r:pc(O.vol),f:()=>{O.vol=cyc(O.vol,.1,1);setVol();saveO();r()}},{t:'Volume musica',r:pc(O.mus),f:()=>{O.mus=cyc(O.mus,.1,1);setVol();saveO();r()}},{t:'Sensibilità visuale',r:pc(O.sens),f:()=>{O.sens=O.sens>=2?.4:Math.round((O.sens+.2)*10)/10;saveO();r()}},{t:'Inverti asse verticale',r:O.inv?'Sì':'No',f:()=>{O.inv=O.inv?0:1;saveO();r()}},{t:'Mostra FPS',r:O.fps?'Sì':'No',f:()=>{O.fps=O.fps?0:1;$('#fps').textContent='';saveO();r()}},{t:'Schermo intero',r:document.fullscreenElement?'Sì':'No',f:()=>{fullS();setTimeout(r,250)}},{t:'Indietro',f:back}],{back})}
-function restAt(f){S.fire=f.id;toFire(f.id);if(NET.cl)send({t:'rest'});else if(NET.on&&!G.boss){respawnAll();send({t:'note',x:cleanN(O.name)+' riposa al falò: i nemici sono tornati.'})}PL.yaw=Math.atan2(f.x-PL.x,f.z-PL.z);setSt(PL,'sit',CL.sit);save();snd('fire');fireMenu(f)}
-function fireMenu(f){const b=()=>fireMenu(f),c=xpCost();menu(f.n,`Livello ${lvl()}   Ceneri ${S.souls.toLocaleString('it')}`,[{t:'Sali di livello',r:`costo ${c}`,f:()=>levelM(b)},{t:'Potenzia l\'arma',r:`pietre ${S.stone}`,f:()=>forgeM(b)},{t:'Cambia arma',r:WPN[S.wp].n,f:()=>weapM(b)},{t:'Viaggia',f:()=>travelM(b)},{t:'Alzati',f:closeMenu}],{back:closeMenu})}
+  menu('Opzioni','Se il gioco va a scatti scegli "Patata" e lascia attivo l\'adattamento.',[{t:'Grafica',r:QL[O.q].n,f:()=>{setQ((O.q+1)%4);r()}},{t:'Adatta da sola per restare fluida',r:O.auto?'Sì':'No',f:()=>{O.auto=O.auto?0:1;setQ(O.q);r()}},{t:'Volume effetti',r:pc(O.vol),f:()=>{O.vol=cyc(O.vol,.1,1);setVol();saveO();r()}},{t:'Volume musica',r:pc(O.mus),f:()=>{O.mus=cyc(O.mus,.1,1);setVol();saveO();r()}},{t:'Sensibilità visuale',r:pc(O.sens),f:()=>{O.sens=O.sens>=2?.4:Math.round((O.sens+.2)*10)/10;saveO();r()}},{t:'Inverti asse verticale',r:O.inv?'Sì':'No',f:()=>{O.inv=O.inv?0:1;saveO();r()}},{t:'Simboli controller',r:O.padStyle=='ps'?'PlayStation':O.padStyle=='xbox'?'Xbox':'Automatici',f:()=>{
+    O.padStyle=O.padStyle=='xbox'?'ps':O.padStyle=='ps'?'auto':'xbox';saveO();
+    if(GP.layout)setLayout(padLayout());r()
+  }},{t:'Mostra FPS',r:O.fps?'Sì':'No',f:()=>{O.fps=O.fps?0:1;$('#fps').textContent='';saveO();r()}},{t:'Schermo intero',r:document.fullscreenElement?'Sì':'No',f:()=>{fullS();setTimeout(r,250)}},{t:'Indietro',f:back}],{back})}
+function restAt(f){S.fire=f.id;toFire(f.id);if(NET.cl)send({t:'rest'});else if(NET.on&&!activeBoss()){respawnAll();send({t:'note',x:cleanN(O.name)+' riposa al falò: i nemici sono tornati.'})}PL.yaw=Math.atan2(f.x-PL.x,f.z-PL.z);setSt(PL,'sit',CL.sit);save();snd('fire');fireMenu(f)}
+function fireMenu(f){const b=()=>fireMenu(f),c=xpCost();menu(f.n,`Livello ${lvl()}   Ceneri ${S.souls.toLocaleString('it')}`,[{t:'Sali di livello',r:`costo ${c}`,f:()=>levelM(b)},{t:'Potenzia l\'arma',r:`pietre ${S.stone}`,f:()=>forgeM(b)},{t:'Cambia arma',r:WPN[S.wp].n,f:()=>weapM(b)},{t:'Viaggia',f:()=>travelM(b)},
+  {t:'Attendi al falò',r:NET.cl?'Solo chi ospita':activeBoss()?'Scontro in corso':hourLabel(),off:NET.cl||activeBoss(),f:()=>timeMenu(b)},
+  {t:'Alzati',f:closeMenu}],{back:closeMenu})}
 function levelM(b){const c=xpCost(),no=S.souls<c,up=k=>()=>{S.souls-=c;S.lv[k]++;PL.hp=mHP();PL.st=mST();PL.fp=mFP();save();levelM(b)};menu('Sali di livello',`Livello ${lvl()}   Ceneri ${S.souls.toLocaleString('it')}   Prossimo livello: ${c}`,[{t:`Vigore  ${S.lv.vig}`,r:`Vita ${mHP()}`,off:no,f:up('vig')},{t:`Tempra  ${S.lv.tem}`,r:`Vigore fisico ${mST()}`,off:no,f:up('tem')},{t:`Forza  ${S.lv.frz}`,r:`Danno ${Math.round(pDmg())}`,off:no,f:up('frz')},{t:`Arcano  ${S.lv.arc}`,r:`Mana ${mFP()}, brace ${Math.round(pSp())}`,off:no,f:up('arc')},{t:'Indietro',f:b}],{back:b})}
 function forgeM(b){const n=S.up+1,mx=S.up>=8;menu('Forgia',mx?'L\'arma ha raggiunto il suo apice.':`Da +${S.up} a +${n}: danno da ${Math.round(pDmg())} a ${Math.round(pDmg()/(1+.13*S.up)*(1+.13*n))}. Vale per tutte le armi.\nPietre possedute: ${S.stone}`,[{t:'Potenzia',r:mx?'':`${n} ${n>1?'pietre':'pietra'}`,off:mx||S.stone<n,f:()=>{S.stone-=n;S.up++;snd('parry');save();forgeM(b)}},{t:'Indietro',f:b}],{back:b})}
-function weapM(b){menu('Armi','Con G passi al volo fra le ultime due. Il danno tiene conto di Forza e forgia.',S.wps.map(k=>({t:WPN[k].n+(k==S.wp?'  (in uso)':k==S.wp2?'  (tasto G)':''),r:`Danno ${wDmg(k)}. ${WPN[k].d}`,f:()=>{if(k!=S.wp){S.wp2=S.wp;S.wp=k}PL.mesh=WPN[k].mesh;save();weapM(b)}})).concat({t:'Indietro',f:b}),{back:b})}
+function weapM(b){menu('Armi','Con {swap} passi al volo fra le ultime due. Il danno tiene conto di Forza e forgia.',S.wps.map(k=>({t:WPN[k].n+(k==S.wp?'  (in uso)':k==S.wp2?'  ({swap})':''),r:`Danno ${wDmg(k)}. ${WPN[k].d}`,f:()=>{if(k!=S.wp){S.wp2=S.wp;S.wp=k}PL.mesh=WPN[k].mesh;save();weapM(b)}})).concat({t:'Indietro',f:b}),{back:b})}
 function travelM(b){menu('Viaggia','Scegli un falò già acceso.',FIRES.filter(f=>S.fires[f.id]).map(f=>({t:f.n,r:f.id==S.fire?'sei qui':'',off:f.id==S.fire,f:()=>{fade(1);mEl.className='hid';MI=null;setTimeout(()=>{toFire(f.id);updEnv(0,1);G.zone=-1;save();closeMenu();fade(0)},600)}})).concat({t:'Indietro',f:b}),{back:b})}
-function talk(){const L=WF('king')?['Il re è cenere, finalmente. Il fuoco ora può scegliere da sé dove ardere.']:WF('beast')&&WF('serin')?['Hai entrambi i Sigilli. Il cancello della Rocca Cinerea ti aspetta, a nord.','Aldren brucia da secoli. Quando la sua lama prende fuoco, non restargli vicino.']:S.f.elk?['La Bestia del Muschio dorme nella palude, a ovest. Serin danza fra le rovine, a est. Il bagliore rosso sulla bussola ti guida.','Se un nemico è troppo forte, cerca i Semi di Brace e le Pietre da Forgia. Splendono nell\'erba.']:['Ti sei alzato, dunque. Pochi lo fanno ancora.','L\'Albero brucia da quando re Aldren ha rifiutato di morire. Il suo cancello è chiuso da due Sigilli.','Uno è nella palude, a ovest. L\'altro fra le rovine, a est. Prendili, e metti fine al suo rogo.','Porta con te il Cervo Pallido. Chiamalo con X: corre più veloce del rimorso.'];let i=0;const nx=()=>{if(i<L.length)menu('Nera, custode delle braci',L[i++],[{t:'Continua',f:nx}],{back:nx});else{const n=!S.f.elk;S.f.elk=1;save();send({t:'elk'});closeMenu();if(n){snd('mount');tip('Ottenuto: Cervo Pallido. Premi X per cavalcare.',5)}}};nx()}
+function talk(){const L=WF('king')?['Il re è cenere, finalmente. Il fuoco ora può scegliere da sé dove ardere.']:WF('beast')&&WF('serin')?['Hai entrambi i Sigilli. Il cancello della Rocca Cinerea ti aspetta, a nord.','Aldren brucia da secoli. Quando la sua lama prende fuoco, non restargli vicino.']:S.f.elk?['La Bestia del Muschio dorme nella palude, a ovest. Serin danza fra le rovine, a est. Il bagliore rosso sulla bussola ti guida.','Se un nemico è troppo forte, cerca i Semi di Brace e le Pietre da Forgia. Splendono nell\'erba.']:['Ti sei alzato, dunque. Pochi lo fanno ancora.','L\'Albero brucia da quando re Aldren ha rifiutato di morire. Il suo cancello è chiuso da due Sigilli.','Uno è nella palude, a ovest. L\'altro fra le rovine, a est. Prendili, e metti fine al suo rogo.','Porta con te il Cervo Pallido. Chiamalo con {mount}, corre più veloce del rimorso.'];let i=0;const nx=()=>{if(i<L.length)menu('Nera, custode delle braci',L[i++],[{t:'Continua',f:nx}],{back:nx});else{const n=!S.f.elk;S.f.elk=1;save();send({t:'elk'});closeMenu();if(n){snd('mount');tip('Ottenuto: Cervo Pallido. Premi {mount} per cavalcare.',5)}}};nx()}
 function ending(){if(G.mode!='play')return;const m=Math.floor(S.time/60);menu('La cenere si posa','Aldren è caduto e l\'Albero, per la prima volta da secoli, tace.\nTu resti in piedi davanti al trono vuoto.\n\nTempo '+Math.floor(m/60)+' h '+m%60+' min   Morti '+S.deaths+'   Livello '+lvl(),[{t:'Continua a esplorare',f:closeMenu},{t:'Nuovo ciclo, nemici più forti',r:NET.on?'solo da soli':'',off:!!NET.on,f:()=>{S.ng++;for(const k in BOSS)delete S.f[k];delete S.f.gate;S.fire='start';S.drop=null;begin()}}],{back:closeMenu})}
 
 /* ===== MENU CO-OP ===== */
 function mateHud(){for(const r of RPS){r.hud.classList.toggle('hid',!r.ok);let s=null;if(r.ok){if(frameN%10==0){const L=NET.cl?NET.peers[0]:NET.peers.find(l=>l.r===r),t=`${r.name}  ${r.state=='dead'?'a terra':Math.round(hyp(r.x-PL.x,r.z-PL.z))+' m'}${O.fps&&L?'  '+L.ping+' ms':''}`;if(r.hud._t!=t)r.hud.children[0].textContent=r.hud._t=t}sx(r.hud.querySelector('i'),r.hp);s=project(r.x,r.y+(r.mount?3.1:2.1),r.z);if(s&&s[2]>90)s=null}r.tag.classList.toggle('hid',!s);if(s)r.tag.style.transform=`translate(${s[0]|0}px,${s[1]|0}px) translate(-50%,-100%)`}}
 function voiceM(back){const r=()=>voiceM(back),x=el('div',{className:'ext'}),s=el('p',{className:'say'}),n=micS();x.append(s);s.textContent=n?'':'Il microfono parte sempre spento finché non lo attivi tu. Il browser ti chiederà il permesso.';const L=[];
-  if(!n)L.push({t:'Attiva il microfono',f:async()=>{if(VX.busy)return;VX.busy=1;s.textContent='Rispondi alla richiesta del browser…';const e=await micAsk();VX.busy=0;if(!MI||MI.title!='Chat vocale')return;if(e)s.textContent=e;else{closeMenu();toast(O.ptt?'Voce attiva: tieni premuto V per parlare':'Microfono acceso: premi V per spegnerlo',4)}}});
+  if(!n)L.push({t:'Attiva il microfono',f:async()=>{if(VX.busy)return;VX.busy=1;s.textContent='Rispondi alla richiesta del browser…';const e=await micAsk();VX.busy=0;if(!MI||MI.title!='Chat vocale')return;if(e)s.textContent=e;else{closeMenu();toast(O.ptt?'Voce attiva, tieni premuto {voice} per parlare':'Microfono acceso, premi {voice} per spegnerlo',4)}}});
   else L.push(...(O.ptt?[]:[{t:'Microfono',r:n==2?'Acceso':'Spento',f:()=>{micSet(!VX.on);r()}}]),{t:'Scollega il microfono',f:()=>{micStop();r()}});
-  L.push({t:'Tasto V',r:O.ptt?'Tieni premuto per parlare':'Accende e spegne',f:()=>{O.ptt=O.ptt?0:1;saveO();if(VX.mic)micSet(!O.ptt);r()}},{t:'Volume delle voci',r:Math.round((O.voc===undefined?1:O.voc)*100)+'%',f:()=>{const v=O.voc===undefined?1:O.voc;O.voc=v>=1?0:Math.round((v+.2)*10)/10;saveO();voxVol();r()}},...RPS.map(q=>({t:'Voce di '+q.name,r:VX.mute[q.pid]?'Silenziata':'Attiva',f:()=>{VX.mute[q.pid]=!VX.mute[q.pid];voxVol();r()}})),{t:'Indietro',f:back});menu('Chat vocale','',L,{back,ext:x})}
+  L.push({t:'Tasto {voice}',r:O.ptt?'Tieni premuto per parlare':'Accende e spegne',f:()=>{O.ptt=O.ptt?0:1;saveO();if(VX.mic)micSet(!O.ptt);r()}},{t:'Volume delle voci',r:Math.round((O.voc===undefined?1:O.voc)*100)+'%',f:()=>{const v=O.voc===undefined?1:O.voc;O.voc=v>=1?0:Math.round((v+.2)*10)/10;saveO();voxVol();r()}},...RPS.map(q=>({t:'Voce di '+q.name,r:VX.mute[q.pid]?'Silenziata':'Attiva',f:()=>{VX.mute[q.pid]=!VX.mute[q.pid];voxVol();r()}})),{t:'Indietro',f:back});menu('Chat vocale','',L,{back,ext:x})}
 const el=(t,p={})=>Object.assign(document.createElement(t),p);
 async function copyT(a,say){let ok=0;try{await navigator.clipboard.writeText(a.value);ok=1}catch(e){a.focus();a.select();try{ok=document.execCommand('copy')}catch(_){}}say(ok?'Copiato. Incollalo nella chat con il collega: ha tutto il tempo che vuole per rispondere.':'Seleziona il codice e copialo con Ctrl+C.')}
 const ttl=b=>({back:b,cls:G.mode=='title'?'title wide':''});
@@ -102,17 +145,16 @@ function joinM(back){const x=el('div',{className:'ext'}),a=el('textarea',{rows:3
   a.oninput=async()=>{if(busy||a.value.trim().length<60)return;busy=1;say('Preparo la risposta…');try{b.value=await netJoin(a.value,say);say('Copia la risposta e mandala al collega. La partita parte da sola appena la incolla: lascia aperta questa finestra.')}catch(e){b.value='';say(e.message)}busy=0};
   const ex=()=>{netClose();back()};menu('Unisciti','',[{t:'Copia la risposta',f:()=>b.value?copyT(b,say):say('Incolla prima l\'invito del collega.')},{t:'Annulla',f:ex}],{...ttl(ex),ext:x})}
 
-/* ===== MAPPA ===== */
-const mapEl=$('#map');function mapT(){if(G.mode=='map'){mapEl.classList.add('hid');G.mode='play';lockP();return}if(G.mode!='play')return;G.mode='map';unlock();mapEl.classList.remove('hid');const g=mapEl.querySelector('canvas').getContext('2d'),s=768/512,X=x=>(x+256)*s;g.imageSmoothingEnabled=true;g.drawImage(MAPC,0,0,768,768);g.textAlign='center';g.lineJoin='round';
-  const tx=(t,x,y,f,c)=>{g.font=f;g.lineWidth=4;g.strokeStyle='#1a120acc';g.strokeText(t,x,y);g.fillStyle=c;g.fillText(t,x,y)};for(const[n,x,z]of[[ZN[0],30,112],[ZN[1],-150,92],[ZN[2],150,56],[ZN[3],0,-228],[ZN[4],-140,-165]])tx(n,X(x),X(z),'italic 20px Georgia','#f0e4c8');
-  for(const f of FIRES)if(S.fires[f.id]){g.fillStyle='#ffb040';g.strokeStyle='#2a1a08';g.lineWidth=2;g.beginPath();g.arc(X(f.x),X(f.z),7,0,TAU);g.fill();g.stroke();tx(f.n,X(f.x),X(f.z)+22,'13px Georgia','#ffe2ac')}
-  for(const q of goals()){g.fillStyle='#d0453a';g.beginPath();g.moveTo(X(q[0]),X(q[1])-9);g.lineTo(X(q[0])+9,X(q[1]));g.lineTo(X(q[0]),X(q[1])+9);g.lineTo(X(q[0])-9,X(q[1]));g.fill();tx(q[2],X(q[0]),X(q[1])-14,'14px Georgia','#ffc0b4')}
-  if(S.drop){g.fillStyle='#9fe070';g.beginPath();g.arc(X(S.drop.x),X(S.drop.z),6,0,TAU);g.fill()}
-  for(const[k,n]of[['veglia','Cavaliere della Veglia'],['fenra','Fenra'],['gorm','Gorm'],['morwen','Morwen']])if(!WF(k)){const a=ARENAS[k];g.fillStyle='#d98a2b';g.strokeStyle='#2a1a08';g.lineWidth=1.5;g.beginPath();g.moveTo(X(a.x),X(a.z)-7);g.lineTo(X(a.x)+7,X(a.z));g.lineTo(X(a.x),X(a.z)+7);g.lineTo(X(a.x)-7,X(a.z));g.closePath();g.fill();g.stroke();tx(n,X(a.x),X(a.z)-12,'13px Georgia','#ffd9a0')}
-  for(const r of RPS)if(r.ok){g.fillStyle=RCOL[r.pid];g.strokeStyle='#14100a';g.lineWidth=2;g.beginPath();g.arc(X(r.x),X(r.z),7,0,TAU);g.fill();g.stroke();tx(r.name,X(r.x),X(r.z)-13,'14px Georgia',RCOL[r.pid])}
-  g.save();g.translate(X(PL.x),X(PL.z));g.rotate(PI-PL.yaw);g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=2;g.beginPath();g.moveTo(0,-12);g.lineTo(8,9);g.lineTo(0,4);g.lineTo(-8,9);g.closePath();g.fill();g.stroke();g.restore()}
-
 /* ===== INPUT ===== */
+bindHint($('#mapHelp'),[
+  'Rotella per lo zoom\nTrascina per spostarti\nClic per segnare una meta',
+  '{move} Mirino   ·   {guard} {light} Zoom\n{accept} Segna meta   ·   {heal} Rimuovi\n{filters} Filtro   ·   {use} Mostra/nascondi'
+]);
+bindHint($('#map [data-act="close"]'),['{map}  ·  Chiudi','{back} Chiudi']);
+bindHint($('#map [data-act="fit"]'),['Panoramica','{lock} Panoramica']);
+bindHint($('#chatActions'),'{accept} Invia  ·  {back} Chiudi');
+bindHint($('#vox u'),'{voice}');
+bindHint($('#keys > div:last-child u'),'{chat}');
 let wantLock=0,lockErr=0;
 function lockP(){wantLock=1;if(document.pointerLockElement!==cv)try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{lockErr=1})}catch(e){lockErr=1}}
 function unlock(){wantLock=0;if(document.pointerLockElement)document.exitPointerLock()}
@@ -122,21 +164,17 @@ addEventListener('mousemove',e=>{if(G.mode!='play'||!(locked()||lockErr))return;
 addEventListener('mousedown',e=>{initAudio();if(G.mode!='play')return;if(!locked()){const ok=lockErr;lockP();if(!ok)return}if(e.button==0){if(e.shiftKey){press('heavy');IN.heavyHeld=1}else press('light')}else if(e.button==2)IN.guardM=1;else if(e.button==1){e.preventDefault();togLock()}});
 addEventListener('mouseup',e=>{if(e.button==0)IN.heavyHeld=0;if(e.button==2)IN.guardM=0});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(G.mode=='play'&&G.lock)cycleLock(e.deltaY>0?-1:1)},{passive:true});
-function togLock(){if(G.lock)G.lock=null;else{G.lock=findLock();if(!G.lock){G.cy=PL.yaw;G.cp=.22}}}
+function togLock(){if(PL.swim)return;if(G.lock)G.lock=null;else{G.lock=findLock();if(!G.lock){G.cy=PL.yaw;G.cp=.22}}}
 function mKey(c){if(!MI)return;if(c=='ArrowUp'||c=='KeyW'){sel(MI.i-1);snd('ui')}else if(c=='ArrowDown'||c=='KeyS'){sel(MI.i+1);snd('ui')}else if(c=='Enter'||c=='KeyE'||c=='Space')act();else if((c=='Escape'||c=='Backspace')&&MI.back)MI.back()}
-addEventListener('keydown',e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName||'')){if(e.code=='Escape')e.target.blur();return}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat&&!MI)return;initAudio();const c=e.code;
-  if(MI){if(e.repeat&&!c.startsWith('Arrow'))return;e.preventDefault();return mKey(c)}if(G.mode=='map'){if(c=='KeyM'||c=='Escape'||c=='KeyE')mapT();return}if(G.mode!='play')return;IN.k[c]=performance.now();
+addEventListener('keydown',e=>{
+  if(G.mode=='map'&&(e.code=='Tab'||e.target.tagName=='BUTTON'&&['Enter','Space'].includes(e.code)))return;
+  if(/INPUT|TEXTAREA/.test(e.target.tagName||'')){if(e.code=='Escape')e.target.blur();return}if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code))e.preventDefault();if(e.repeat&&!MI&&!(G.mode=='map'&&e.code.startsWith('Arrow')))return;initAudio();const c=e.code;
+  if(MI){if(e.repeat&&!c.startsWith('Arrow'))return;e.preventDefault();return mKey(c)}if(G.mode=='map'){e.preventDefault();return mapKey(c,e.key)}if(G.mode!='play')return;IN.k[c]=performance.now();
   switch(c){case'KeyJ':press('light');break;case'KeyK':press('heavy');IN.heavyHeld=1;break;case'KeyQ':togLock();break;case'KeyE':press('use');break;case'KeyR':press('heal');break;case'KeyC':press('cast');break;case'KeyF':press('jump');break;case'KeyX':press('mount');break;case'KeyM':mapT();break;case'KeyV':voxKey(1);break;case'KeyG':press('swap');break;case'Enter':case'NumpadEnter':e.preventDefault();chatOpen();break;case'Escape':pause()}});
 addEventListener('keyup',e=>{const c=e.code,t=IN.k[c];if(c=='Space'&&t&&performance.now()-t<230&&G.mode=='play')press('roll');if(c=='KeyK')IN.heavyHeld=0;if(c=='KeyV'&&O.ptt&&VX.mic)micSet(0);delete IN.k[c]});
 addEventListener('blur',()=>{if(O.ptt&&VX.on)micSet(0);IN.k={};IN.guardM=0;if(G.mode=='play'&&G.started&&!NET.on)pause()});addEventListener('beforeunload',()=>{send({t:'bye'});if(G.mode!='title')save()});
-const GP={b:[],t:0,rs:0};
-function pad(dt){const g=navigator.getGamepads&&[...navigator.getGamepads()].find(p=>p&&p.connected&&p.mapping=='standard');IN.gx=IN.gz=0;IN.gGuard=IN.gSpr=0;if(!g)return;const b=g.buttons.map(x=>x.pressed),dn=i=>b[i]&&!GP.b[i],dz=v=>abs(v)<.18?0:(v-.18*Math.sign(v))/.82;
-  if(MI){GP.r=(GP.r||0)-dt;const y=b[12]?-1:b[13]?1:abs(g.axes[1])>.5?Math.sign(g.axes[1]):0;if(y&&GP.r<=0){mKey(y<0?'ArrowUp':'ArrowDown');GP.r=.2}if(!y)GP.r=0;if(dn(0))act();else if(dn(1)&&MI.back)MI.back()}
-  else if(G.mode=='map'){if(dn(8)||dn(1))mapT()}
-  else if(G.mode=='play'){IN.gx=dz(g.axes[0]);IN.gz=-dz(g.axes[1]);const rx=dz(g.axes[2]),ry=dz(g.axes[3]);if(!G.lock){G.cy-=rx*abs(rx)*3.6*O.sens*dt;G.cp+=ry*abs(ry)*2.4*O.sens*dt*(O.inv?-1:1)}else{if(abs(rx)>.7&&!GP.rs){cycleLock(rx>0?-1:1);GP.rs=1}if(abs(rx)<.3)GP.rs=0}
-    if(dn(5))press('light');if(dn(7)){press('heavy');GP.h=1;IN.heavyHeld=1}if(!b[7]&&GP.h){GP.h=0;IN.heavyHeld=0}IN.gGuard=b[4];if(dn(6))press('cast');if(dn(2))press('heal');if(dn(3))press('use');if(dn(0))press(G.near?'use':'jump');if(dn(11))togLock();if(dn(13))press('mount');if(dn(15))press('swap');if(dn(8))mapT();if(dn(9))pause();
-    if(b[1])GP.t+=dt;else{if(GP.b[1]&&GP.t<.23)press('roll');GP.t=0}IN.gSpr=GP.t>.23}GP.b=b}
-function readIn(dt){pad(dt);const k=IN.k;let x=(k.KeyD?1:0)-(k.KeyA?1:0),z=(k.KeyW?1:0)-(k.KeyS?1:0);const l=hyp(x,z);if(l>1){x/=l;z/=l}IN.mx=x||IN.gx;IN.mz=z||IN.gz;IN.guard=IN.guardM||k.KeyL||IN.gGuard;IN.sprint=(k.Space&&performance.now()-k.Space>220)||IN.gSpr;if(G.mode!='play'){IN.mx=IN.mz=IN.guard=IN.sprint=0;return}
+function readIn(dt){pad(dt);const k=IN.k;let x=(k.KeyD?1:0)-(k.KeyA?1:0),z=(k.KeyW?1:0)-(k.KeyS?1:0);const l=hyp(x,z);if(l>1){x/=l;z/=l}IN.mx=x||IN.gx;IN.mz=z||IN.gz;IN.guard=IN.guardM||k.KeyL||IN.gGuard;IN.sprint=(k.Space&&performance.now()-k.Space>220)||IN.gSpr;if(G.mode!='play'){IN.mx=IN.mz=IN.guard=IN.sprint=IN.dive=IN.rise=0;return}
+  IN.dive=!!(k.ShiftLeft||k.ShiftRight||IN.dive);IN.rise=!!(k.KeyF||IN.rise);
   if(!G.lock){G.cy+=((k.ArrowLeft?1:0)-(k.ArrowRight?1:0))*2.4*O.sens*dt;G.cp+=((k.ArrowDown?1:0)-(k.ArrowUp?1:0))*1.5*O.sens*dt}}
 
 /* ===== CICLO PRINCIPALE ===== */
@@ -146,7 +184,7 @@ function frame(t){requestAnimationFrame(frame);loop(t,1)}
 function loop(t,draw){const ms=t-last;last=t;const dt=clamp(ms/1000,.001,.1);if(draw)governor(ms);
   if(live()){step(dt);svT+=dt;if(svT>25){svT=0;if(PL.state!='dead')save()}}
   else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}NPC.time+=dt;animate(NPC,dt)}
-  netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt)}music()}
+  netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt);if(G.mode=='map'&&NET.on&&performance.now()-mapView.last>100)drawMap()}music()}
 PL.mesh='p_sword';PL.x=1.2;PL.z=181.5;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;respawnAll();updEnv(0,1);resize();
 $('#load').remove();titleMenu();requestAnimationFrame(t=>{last=t;frame(t)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();save();location.reload()});

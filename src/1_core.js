@@ -11,6 +11,7 @@ const rnd=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
 const rgb=h=>[(h>>16&255)/255,(h>>8&255)/255,(h&255)/255];
 const mix3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
 
+const WATER=-2.3;
 const cv=$('#c');
 const gl=cv.getContext('webgl',{antialias:false,alpha:false,stencil:false,powerPreference:'high-performance'});
 if(!gl){$('#load').innerHTML='WebGL non disponibile.<br>Apri il file con Chrome o Edge e attiva "Accelerazione hardware" nelle impostazioni del browser.';throw new Error('no webgl')}
@@ -48,10 +49,16 @@ function project(x,y,z){const w=VP[3]*x+VP[7]*y+VP[11]*z+VP[15];if(w<.1)return n
 
 /* ---------- shader: luce e nebbia per-vertice, frammento quasi gratis ---------- */
 const GC=`precision highp float;
+const float water=${WATER};
 uniform mat4 uVP;uniform vec3 uCam,uSun,uSunC,uSky,uGnd,uFog,uGlow;uniform vec4 uFP;uniform vec4 uLP[4];uniform vec3 uLC[4];
 vec3 lit(vec3 w,vec3 n,vec3 c,float em){
  vec3 L=uSunC*max(dot(n,uSun),0.)+mix(uGnd,uSky,n.y*.5+.5);
  for(int i=0;i<4;i++){vec3 v=uLP[i].xyz-w;float q=dot(v,v);float a=max(0.,1.-q*uLP[i].w);L+=uLC[i]*a*a*(.4+.6*max(0.,dot(n,v)*inversesqrt(q+.01)));}
+ if(w.y<water){
+   float t=uFP.z;
+   float f=sin(w.x*2.7+w.z*1.2+t)+sin(w.z*2.4-w.x-t*.78)+sin(w.x*1.5+w.z*2.1+t*.54);
+   L*=vec3(.62,.95,1.08)+vec3(.26,.65,.64)*smoothstep(1.6,2.9,f)*max(n.y,0.);
+ }
  return mix(c*L,c*1.5,em);}
 vec4 fogc(vec3 w){vec3 v=w-uCam;float d=length(v);vec3 r=v/max(d,.001);
  float f=max(1.-exp(-pow(d*uFP.x,1.7)*uFP.w),smoothstep(uFP.y*.7,uFP.y,d));
@@ -71,32 +78,110 @@ void main(){vec3 w=p;float k=max(n.w,0.);
  if(k>0.){float t=uFP.z;vec2 o=vec2(sin(t*1.7+w.x*.35+w.z*.2),cos(t*1.3+w.z*.4))*.35+vec2(sin(t*4.1+w.x*1.3),0.)*.08;
   if(uGr.x>0.){float d=distance(w.xz,uCam.xz);w.y-=k*1.2*smoothstep(uGr.x*.6,uGr.x,d);vec2 q=w.xz-uGr.yz;float m=max(0.,1.-dot(q,q)*.8);w.xz+=q*m*.6*k;w.y-=m*.35*k;}
   w.xz+=o*k;}
- vec3 col=lit(w,n.xyz,c.rgb,max(-n.w,0.));vec4 f=fogc(w);v=mix(col,f.rgb,f.a);gl_Position=uVP*vec4(w,1.);}`,FS);
+ vec3 col=lit(w,n.xyz,c.rgb,max(-n.w,0.));
+ float grazing=1.-clamp(dot(n.xyz,normalize(uCam-w)),0.,1.);
+ col+=uSunC*max(dot(n.xyz,uSun),0.)*grazing*grazing*.105;
+ vec4 f=fogc(w);v=mix(col,f.rgb,f.a);gl_Position=uVP*vec4(w,1.);}`,FS);
 // personaggi (c.a = osso)
 const PK=prog(GC+`attribute vec3 p;attribute vec4 n;attribute vec4 c;uniform vec4 uB[48];uniform vec4 uTint;varying vec3 v;varying vec3 q;
 void main(){int i=int(c.a*255.+.5)*3;vec4 P=vec4(p,1.),N=vec4(n.xyz,0.);
  vec3 w=vec3(dot(uB[i],P),dot(uB[i+1],P),dot(uB[i+2],P));
  vec3 m=normalize(vec3(dot(uB[i],N),dot(uB[i+1],N),dot(uB[i+2],N)));
  vec3 e=normalize(uCam-w);float rim=pow(1.-max(dot(m,e),0.),3.);
- vec3 col=lit(w,m,c.rgb,max(-n.w,0.))+rim*uSky*.45;col=mix(col,uTint.rgb,uTint.a);
+ vec3 col=lit(w,m,c.rgb,max(-n.w,0.))+rim*uSky*.34;
+ col+=uSunC*(.23*pow(max(dot(m,normalize(uSun+e)),0.),19.)+rim*.22*max(dot(-e,uSun),0.));col=mix(col,uTint.rgb,uTint.a);
  vec4 f=fogc(w);v=mix(col,f.rgb,f.a);q=p*9.;gl_Position=uVP*vec4(w,1.);}`,
 `precision mediump float;varying vec3 v;varying vec3 q;uniform float uDis;void main(){
  if(uDis>0.){vec3 f=floor(q*1.5);float h=fract(sin(dot(f,vec3(12.98,78.23,37.71)))*437.5);if(h<uDis)discard;if(h<uDis+.12){gl_FragColor=vec4(1.,.5,.15,1.);return;}}
  gl_FragColor=vec4(v,1.);}`);
-// colore premoltiplicato (ombre, scie, acqua, nebbie)
+// Superficie a due facce, riflesso del cielo e schiuma lungo la riva.
+const PW=prog(GC+`attribute vec3 p;attribute vec4 c;
+varying vec3 pos;varying vec3 bed;varying vec4 haze;
+void main(){
+ vec3 w=p;
+ w.y+=.045*sin(p.x*1.45+p.z*.8+uFP.z*1.6)+.025*sin(p.z*2.2-uFP.z);
+ pos=w-uCam;bed=vec3(c.r*12.-2.,c.gb);
+ haze=fogc(w);gl_Position=uVP*vec4(w,1.);}`,
+ `precision highp float;
+ varying vec3 pos;varying vec3 bed;varying vec4 haze;
+ uniform vec3 uSun,uSunC,uSky,uCam;uniform vec4 uFP;
+ void main(){
+   vec2 p=pos.xz+uCam.xz;
+   float t=uFP.z;
+   p+=vec2(sin(p.y*.54+t*.34),cos(p.x*.72+t*.45))*.73;
+   float a=sin(dot(p,vec2(1.4,.9))+t*1.7),b=sin(dot(p,vec2(-.8,2.7))-t*1.45+a*.75);
+   float rip=sin(dot(p,vec2(3.1,5.6))+a*2.+t*2.);
+   vec3 N=normalize(vec3(a*.09+b*.035,1.,b*.07+rip*.045));
+   vec3 V=normalize(-pos);
+   float edge=pow(1.-min(1.,abs(dot(V,N))),3.);
+   float glint=pow(max(0.,dot(reflect(-V,N),uSun)),62.);
+   float deep=smoothstep(.15,5.5,bed.x);
+   float foam=(1.-smoothstep(.0,.32,bed.x+.1*a+.09*rip))*(.48+.25*b);
+   vec3 base=mix(vec3(.12,.22,.15),mix(vec3(.11,.58,.56),vec3(.025,.19,.28),deep),bed.y);
+   base=mix(base,mix(vec3(.99,.48,.41),vec3(.57,.11,.25),deep),bed.z);
+   float brightness=clamp(uSky.g*1.65,.43,1.);
+   vec3 col=mix(base*brightness,uSky,.12+edge*.72)+uSunC*glint*.93+foam*vec3(.57,.68,.65)*brightness;
+   float alpha=.42+.31*deep+.19*edge+.025*b;
+   if(V.y<0.){col=mix(vec3(.13,.46,.54),uSky,.42+.14*a);alpha=.72;}
+   gl_FragColor=vec4(mix(col,haze.rgb,haze.a)*alpha,alpha);
+ }`);
+// colore premoltiplicato (ombre, scie, nebbie)
 const PC=prog(GC+`attribute vec3 p;attribute vec4 c;varying vec4 v;void main(){vec4 f=fogc(p);v=vec4(mix(c.rgb,f.rgb*c.a,f.a),c.a);gl_Position=uVP*vec4(p,1.);}`,
  'precision mediump float;varying vec4 v;void main(){gl_FragColor=v;}');
 const PP=prog(GC+`attribute vec3 p;attribute vec4 n;attribute vec4 c;uniform float uPx;varying vec4 v;void main(){vec4 f=fogc(p);v=c*(1.-f.a);gl_Position=uVP*vec4(p,1.);gl_PointSize=clamp(n.x*uPx/gl_Position.w,1.,uPx*.4);}`,
  'precision mediump float;varying vec4 v;void main(){vec2 q=gl_PointCoord*2.-1.;float a=1.-dot(q,q);if(a<0.)discard;gl_FragColor=v*a*a;}');
 const PY=prog(`attribute vec3 p;uniform vec3 uR,uU,uD;varying vec3 r;void main(){r=uD+uR*p.x+uU*p.y;gl_Position=vec4(p.xy,.99999,1.);}`,
-`precision mediump float;varying vec3 r;uniform vec3 uSun,uSunC,uFog,uGlow,uTop;uniform vec2 uT;
+`precision highp float;
+varying vec3 r;
+uniform vec3 uSun,uSunC,uFog,uGlow,uTop,uMoon;
+uniform vec2 uT;
+uniform float uNight,uAurora;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.7,31.1)))*437.5);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-void main(){vec3 d=normalize(r);float y=max(d.y,0.),s=max(dot(d,uSun),0.);
- vec3 c=mix(uFog,uTop,1.-exp(-y*3.4));float s5=s*s*s*s*s;c=mix(c,uGlow,s5*.65);
- if(uT.y>0.&&y>.02){vec2 q=d.xz/(y+.22)*1.6+uT.x*.006;float k=n(q)*.6+n(q*2.3)*.3+n(q*5.1)*.1;k=smoothstep(.46,.82,k)*smoothstep(.02,.3,y);c=mix(c,mix(uFog*1.12,uGlow,s*s*.7),k*.62);}
- c+=uSunC*(smoothstep(.9992,.9996,s)*1.2+pow(s,90.)*.28);
- gl_FragColor=vec4(c,1.);}`);
+void main(){
+ vec3 d=normalize(r);float y=max(d.y,0.);
+ float s=max(dot(d,uSun),0.),m=max(dot(d,uMoon),0.);
+ float light=smoothstep(-.12,.06,uSun.y),moon=smoothstep(-.03,.095,uMoon.y)*uNight;
+ vec3 c=mix(uFog,uTop,1.-exp(-y*3.4));
+ c=mix(c,uGlow,pow(s,5.)*.65*light);
+ c+=uGlow*(exp(-y*12.)*pow(s,3.)*.25+pow(s,16.)*.14)*light;
+ c+=uSunC*(smoothstep(.9988,.9992,s)*1.5+pow(s,90.)*.28)*light;
+ if(uAurora>.01&&y>.01){
+   // La cortina scorre lungo l'orizzonte con pieghe e filamenti verticali.
+   vec2 dir=d.xz/max(length(d.xz),.001);
+   float arc=.45+.11*sin(dir.x*4.+dir.y*3.+uT.x*.18)+.035*sin(dir.x*11.+uT.x*.38);
+   float ray=.45+.55*n(dir*72.+uT.x*.16);
+   float ribbon=exp(-abs(y-arc)*mix(49.,8.,step(arc,y)));
+   c+=mix(vec3(.04,.91,.69),vec3(.51,.29,.88),smoothstep(arc,arc+.19,y))*uAurora*ray*ribbon*.84;
+ }
+ if(uNight>.01&&y>0.){
+   // La proiezione della volta non dipende dalla posizione della telecamera.
+   vec2 p=d.xz/(1.+y)*182.;
+   vec2 cell=floor(p);
+   float star=h(cell);
+   if(star>.957){
+     vec2 offset=vec2(h(cell+3.),h(cell-7.))*.66+.17;
+     float point=1.-smoothstep(.015,.09+star*.052,length(fract(p)-offset));
+     c+=mix(vec3(.69,.81,1.),vec3(1.,.88,.75),h(cell+19.))*point*uNight*smoothstep(.02,.24,y)*(.77+.21*sin(uT.x*1.6+star*780.));
+   }
+   vec3 tint=vec3(.49,.67,1.);
+   c+=tint*moon*(pow(m,18.)*.13+pow(m,128.)*.37);
+   float radius=length(d-uMoon)*17.;
+   if(radius<1.02){
+     vec2 uv=vec2(dot(d,cross(uMoon,vec3(0.,1.,0.))),d.y-uMoon.y)*17.;
+     float marks=n(uv*5.)*.17+n(uv*11.)*.08;
+     vec3 face=mix(vec3(.54,.65,.87),vec3(1.,.98,.83),smoothstep(-.8,.18,uv.x+.48))*(1.15-marks);
+     c=mix(c,face,moon*(1.-smoothstep(.965,1.015,radius)));
+   }
+ }
+ if(uT.y>0.&&y>.02){
+   vec2 q=d.xz/(y+.22)*1.6+uT.x*.006;
+   float k=n(q)*.6+n(q*2.3)*.3+n(q*5.1)*.1;
+   k=smoothstep(.46,.82,k)*smoothstep(.02,.3,y);
+   c=mix(c,mix(uFog*1.12,uGlow,s*s*.7*light+pow(m,5.)*.56*moon),k*.62);
+ }
+ gl_FragColor=vec4(c,1.);
+}`);
 
 /* ---------- costruttore di mesh low-poly (20 byte per vertice) ---------- */
 class MB{
