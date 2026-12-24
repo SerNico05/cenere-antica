@@ -15,7 +15,7 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 
 ## Cosa c'è
 
-- 9 zone in superficie, 4 sotterranei, 17 falò, 12 boss, 4 miniboss e 10 armi
+- 9 zone in superficie, 4 sotterranei, 17 falò, 13 boss, 4 miniboss e 10 armi
 - Nuoto, immersioni e un tesoro sul fondale
 - Combo, colpi caricati, schivata, parata perfetta, colpo critico, magia
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
@@ -112,9 +112,19 @@ Sulla carta **M** cerca i quattro archi turchesi. Avvicinati al portale tra i br
 
 Sottoterra **M** mostra i corridoi e i triangoli delle trappole. Salta con **F** quando la grata si illumina oppure aspetta che le punte rientrino. Ogni sotterraneo ha una reliquia nascosta e un miniboss con una ricompensa distinta. Puoi risalire dall’ingresso in qualsiasi momento fuori dal combattimento con il miniboss. Dopo la vittoria compare una seconda uscita al centro dell’arena.
 
+## I Tre Giurati e il terzo Sigillo
+
+Per aprire la Rocca Cinerea servono i Sigilli di Ulmarg, di Serin e dei Tre Giurati. Cerca il **Sigillo del Giuramento** nel **Chiostro del Giuramento**, a ovest della strada che sale verso il ponte della Rocca. Il falò più vicino è **Soglia della Rocca**.
+
+**Varen** (alabarda), **Kael** (katana e pugnale) e **Liora** (scettro-campana) condividono un’unica barra vita. Prima si alternano in prima linea (*Il Coro dei Tre*), poi Liora si sacrifica potenziando i due compagni (*Il Primo Sacrificio*), infine Kael si fonde in Varen dando vita a un’unica entità che combina gli attacchi di tutti e tre (*Il Giurato Unico*).
+
+Se avevi già aperto la Rocca in un vecchio salvataggio, il cancello resta aperto. Puoi comunque affrontare i Giurati. Per giocare in gruppo, tutti devono usare la versione aggiornata del gioco.
+
+![I Tre Giurati nel Chiostro del Giuramento](wiki/img/triad.jpg)
+
 ## Mappa del mondo
 
-![La carta con i due Sigilli e le arene facoltative](wiki/img/mappa-gioco.jpg)
+![La carta con i tre Sigilli e le arene facoltative](wiki/img/mappa-gioco.jpg)
 
 Premi **M** per aprire la carta. Con la rotella ingrandisci fino a 5×, trascinando sposti la vista. **Panoramica** torna alla carta intera. I filtri mostrano o nascondono obiettivi, boss facoltativi, falò accesi, nomi delle zone e sotterranei.
 
@@ -153,6 +163,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `0_shell.html` | Pagina e stile |
 | `1_core.js` | Motore WebGL, mesh, particelle |
 | `2_world.js` | Terreno, zone, edifici, collisioni |
+| `2e_oath.js`, `4ad_oath.js` | Chiostro del Giuramento e scontro con i Tre Giurati |
 | `2c_fortress.js`, `2d_hamlets.js` | Rocca, rovine, santuari, villaggi e accampamenti |
 | `1c_frontier.js`, `4ac_frontier.js` | Paesaggi, nemici e attacchi delle Saline e delle Alture |
 | `4ab_realms.js` | Avversari e reliquie delle Radici e dell’Ossario |

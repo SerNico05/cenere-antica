@@ -1,7 +1,7 @@
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=11,MAXP=4;
+const NVER=12,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];
@@ -28,7 +28,7 @@ function canHit(e,p=PL,origin){
 function focusBoss(){
   if(G.boss&&G.boss.act&&G.boss.state!='dead'&&PL.inA)return;
   let next=null;
-  for(const e of EN)if(e.bid&&e.act&&e.state!='dead'&&depthAt(e.x)===depthAt(PL.x)){
+  for(const e of EN)if(e.bid&&!e.T.oathGuard&&e.act&&e.state!='dead'&&depthAt(e.x)===depthAt(PL.x)){
     next=e;if(inside(arenaOf(e),PL))break
   }
   if(G.boss!==next){
@@ -51,7 +51,8 @@ const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 const put=(c,m)=>{if(c&&c.readyState=='open'&&c.bufferedAmount<2e5)try{c.send(JSON.stringify(m))}catch(e){}};
 const send=(m,not)=>{if(NET.on)for(const L of NET.peers)if(L!==not)put(L.ev,m)};
 const BID=Object.keys(BOSS),WKEYS=[...BID,'gate'];
-const typeOf=i=>i>=300?'wolf':i>=200?BID[i-200]:SP[i]&&SP[i][0];
+const oathTypes=new Map(oathRoles.slice(1).map(q=>[q.id,q.type]));
+const typeOf=i=>i>=300?'wolf':i>=200?oathTypes.get(i)||BID[i-200]:SP[i]&&SP[i][0];
 function rescale(){
   for(const e of EN){
     const c=coopM(e.T),k=c/e.cm,po=maxPoise(e.T);
@@ -175,19 +176,22 @@ function updRP(r,dt){const n=r.net;if(!r.ok||!n)return;n.t+=dt;r.time+=dt;if(n.t
 /* ---------- nemici: chi ospita manda, l'altro segue ---------- */
 const SNM=['idle','home','chase','wait','atk','stag','stun','dead'];
 function sendS(to){const RP=to.r,L=[];for(const e of EN){if(e.far&&!e.act)continue;const d=hyp(e.x-RP.x,e.z-RP.z);if(d>105&&!e.act)continue;L.push([e.act?-1:d,e])}L.sort((a,b)=>a[0]-b[0]);
-  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)])})}
+  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)|(e.ph3?16:0)|(e.lit?32:0)])})}
 function gotS(m){if(m.q<=NET.rq||!Array.isArray(m.e))return;NET.rq=m.q;if(fin(m.hour)&&m.hour>=0&&m.hour<24)changeHour(m.hour);if(fin(m.clock))NET.clockOffset=m.clock-S.time;const now=performance.now();for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;GATE.on=!NET.wf.gate;
   for(const a of m.e){const id=a[0],ty=typeOf(id),st=SNM[a[7]];if(!ty||!st||!fin(...a.slice(1,8),...a.slice(9)))continue;let e=NET.em.get(id);
     if(e&&e.state=='dead'&&st!='dead'){EN.splice(EN.indexOf(e),1);NET.em.delete(id);e=null}
     if(st=='dead'){if(e)e.sT=now;continue}
-    if(!e){e=spawnE(ty,a[1],a[3]);e.id=id;if(ty in BOSS)e.bid=ty;e.x=a[1];e.y=a[2];e.z=a[3];e.yaw=a[4];e.hp=a[5];EN.push(e);NET.em.set(id,e)}
+    if(!e){e=spawnE(ty,a[1],a[3]);e.id=id;if(ty in BOSS)e.bid=ty;else if(ET[ty].oathGuard)e.bid='triad';e.x=a[1];e.y=a[2];e.z=a[3];e.yaw=a[4];e.hp=a[5];EN.push(e);NET.em.set(id,e)}
     e.sT=now;e.n=[a[1],a[2],a[3],a[4]];if(a[5]<e.hp-1&&!(now-(e.mine||0)<450)){e.flash=.16;e.barT=5;burst(e.x,e.y+1.1*min(e.T.scale,2),e.z,8,3.4,.5,.16,FXD.blood,9,.8);snd('hit',e)}e.hp=a[5];e.mhp=a[6];
     const c=Object.hasOwn(CL,a[8])?CL[a[8]]:null,f=a[16],was=e.state;if(st!=was||c!==e.clip||a[15]!==e.an){e.state=st;e.clip=c;e.ct=a[9];if(a[15]!==e.an){e.an=a[15];e.hit=0;e.sn=0}if(st=='stun'&&was!='stun'){snd('break',e);burst(e.x,e.y+1.2*e.T.scale,e.z,24,5,.6,.18,FXD.spark);if(hyp(e.x-PL.x,e.z-PL.z)<5+e.T.r)toast('Postura spezzata! Premi {use} per il colpo critico',2.2)}}
     else if(abs(a[9]-e.ct)>.14)e.ct=a[9];else e.ct=lerp(e.ct,a[9],.15);
     e.as=a[10];e.spd=a[11];e.mf=a[12];e.ms=a[13];e.atk=e.T.A[a[14]]||null;if(f&1&&!e.seen&&!e.T.boss)snd(e.T.q?'growl':'alert',e);e.seen=f&1;e.critD=f&8;
-    if(f&4&&!e.ph2){snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);burst(e.x,e.y+1.3*e.T.scale,e.z,70,9,1.1,.5,e.T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss),0);const A=Math.atan2(PL.x-e.x,PL.z-e.z);if(hyp(PL.x-e.x,PL.z-e.z)<5){PL.kx+=sin(A)*14;PL.kz+=cos(A)*14}}e.ph2=f&4;
+    if(e.bid=='triad'){
+      if(ty=='triad')bindOath(e,f&16?3:f&4?2:1);
+      e.lit=f&32
+    }else if(f&4&&!e.ph2){snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);burst(e.x,e.y+1.3*e.T.scale,e.z,70,9,1.1,.5,e.T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss),0);const A=Math.atan2(PL.x-e.x,PL.z-e.z);if(hyp(PL.x-e.x,PL.z-e.z)<5){PL.kx+=sin(A)*14;PL.kz+=cos(A)*14}}e.ph2=f&4;
     if(e.bid&&e.T.night&&!(f&2)&&!isNight()){dismissNight(e);continue}
-    if(e.bid&&f&2&&!e.act){snd('roar',e);if(inside(arenaOf(e),PL))dismount()}e.act=f&2}
+    if(e.bid&&!e.T.oathGuard&&f&2&&!e.act){snd('roar',e);if(inside(arenaOf(e),PL))dismount()}e.act=f&2}
   focusBoss();
   for(const[id,e]of NET.em)if(now-e.sT>1800&&e.state!='dead'){NET.em.delete(id);const i=EN.indexOf(e);if(i>=0)EN.splice(i,1);if(G.boss===e)G.boss=null;if(G.lock===e)G.lock=null}}
 function cliE(e,dt){const T=e.T;if(e.state=='dead')return deadE(e,dt);e.far=0;e.time+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);if(e.barT>0)e.barT-=dt;if(e.barT2>0)e.barT2-=dt;const n=e.n;if(n){const k=1-Math.exp(-13*dt);if(hyp(n[0]-e.x,n[2]-e.z)>7){e.x=n[0];e.z=n[2]}e.x=lerp(e.x,n[0],k);e.y=lerp(e.y,n[1],k);e.z=lerp(e.z,n[2],k);e.yaw+=angDiff(e.yaw,n[3])*k}
@@ -200,7 +204,7 @@ function pickTg(e,dt){if(!RPS.length)return PL;e.tgT=(e.tgT||0)-dt;const a=arena
   // i boss ogni tanto cambiano bersaglio, cosi nessuno resta al sicuro
   if(e.T.boss&&rnd()<.3){const L=[PL,...RPS].filter(q=>(q===PL||q.ok)&&q.state!='dead'&&eligible(q)&&hyp(q.x-e.x,q.z-e.z)<26);if(L.length)b=L[rnd(L.length)|0]}e.tg=b;e.tgT=e.T.boss?rnd(2,5):1.3}return e.tg}
 function anyIn(a,pad){const q=p=>p.state!='dead'&&inside(a,p,pad);return q(PL)||RPS.some(r=>r.ok&&q(r))}
-function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
+function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;if(e.type=='triad')restoreOath(e);clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
 function eHit(e){const a=e.atk,c=e.clip,p=PL,T=e.T;if(e.state!='atk'||!a||!a.d||!c||!c.hit||e.hit||e.ct<c.hit[0]||e.ct>c.hit[1])return;const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);
   if(d<c.hit[2]*T.scale*(T.reach||1)+p.T.r&&(!depthAt(p.x)||losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z))&&abs(p.y-e.y-(e.lift||0)*.6)<1.5*T.scale+.5&&(d<T.r+.5||abs(angDiff(e.yaw,Math.atan2(dx,dz)))<c.hit[3])&&hurtP(a.d*e.dm*rnd(.94,1.06),e,{kb:a.kb,nb:a.nb}))e.hit=1}
 function pushP(e,p){if(p.state=='roll'||p.state=='dead'||e.lift>.4||e.bid&&!inside(arenaOf(e),p))return;const T=e.T,big=T.boss||T.scale>2,dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz),m=T.r*.9+p.T.r;if(d>=m||d<.01||p.y>=e.y+1.5*T.scale)return;const q=m-d;let k=NET.cl||big?1:.3;if(p!==PL){if(big)return;k=0}e.x-=dx/d*q*(1-k);e.z-=dz/d*q*(1-k);if(p===PL){p.x+=dx/d*q*k;p.z+=dz/d*q*k}}
@@ -209,7 +213,7 @@ function bodyFx(e,d){const T=e.T;if(T.q){const k=.6*T.scale,s=sin(e.yaw)*k,c=cos
 function deadE(e,dt){const T=e.T;e.t+=dt;e.ct+=dt;if(e.t>1.5){e.dis=min(1,(e.t-1.5)/1.4);if(rnd()<.6)emit(e.x+rnd(-.6,.6)*T.scale,e.y+rnd(.1,.5)*T.scale,e.z+rnd(-.6,.6)*T.scale,0,rnd(.5,1.8),0,1,.2,1,.45,.12)}if(e.dis>=1){e.gone=1;NET.em.delete(e.id)}else animate(e,dt);e.flash=0}
 const runEV=(n,e,a)=>{send({t:'ev',n,i:e.id});EV[n](e,a)};
 function gateFx(){GATE.on=false;snd('break');snd('win');shake(.6);for(let i=0;i<90;i++)emit(rnd(-6,6),14+rnd(9),-92,rnd(-1,1),rnd(0,3),rnd(1,5),rnd(.8,2),.5,1,.6,.2);big('IL CANCELLO CEDE','Rocca Cinerea',3,'#e8b45a');save()}
-function openGate(){if(S.f.gate||!(S.f.beast&&S.f.serin))return;S.f.gate=1;send({t:'gateok'});gateFx()}
+function openGate(){if(NET.cl||S.f.gate||!hasSeals())return;S.f.gate=1;send({t:'gateok'});gateFx()}
 
 function netTick(dt){if(!NET.on)return;const now=performance.now();for(const L of NET.peers.slice())if(now-L.last>12000)lost(L,'ha perso la connessione');if(!NET.on)return;for(const r of RPS)updRP(r,dt);if(G.mode=='title')return;
   NET.tP+=dt;if(NET.tP>.033){NET.tP=0;sendP()}if(!NET.cl){NET.tS+=dt;if(NET.tS>.05){NET.tS=0;for(const L of NET.peers)if(L.r.ok)sendS(L)}}NET.tG+=dt;if(NET.tG>2){NET.tG=0;send({t:'ping',a:now})}}

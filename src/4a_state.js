@@ -133,7 +133,8 @@ function populate(night){
   for(const id of BID)if(!S.f[id]&&!!ET[id].night===night&&!EN.some(e=>e.bid===id&&e.state!='dead')){
     const b=BOSS[id],e=spawnE(id,b.x,b.z),a=ARENAS[b.a];
     e.bid=id;e.id=200+BID.indexOf(id);
-    e.yaw=id=='king'?0:Math.atan2(a.x-b.x,a.z-b.z);EN.push(e)
+    e.yaw=id=='king'?0:Math.atan2(a.x-b.x,a.z-b.z);EN.push(e);
+    if(id=='triad'){e.yaw=PI/2;spawnOathGuard()}
   }
 }
 function respawnAll(){
@@ -161,7 +162,12 @@ function hitEnemy(e,d,po,o={}){const by=o.by||PL,d0=d,po0=po;
   if(e.T.shield&&!['atk','stun','stag'].includes(e.state)&&!o.mag&&!o.heavy&&abs(angDiff(e.yaw,Math.atan2(by.x-e.x,by.z-e.z)))<1&&e.seen){d*=.22;po*=.8;snd('block',e);burst(e.x+sin(e.yaw)*.5,e.y+1.2,e.z+cos(e.yaw)*.5,8,4,.35,.12,FXD.spark);e.gA=1}
   else{const k=.25*min(1,1/e.T.scale);burst(lerp(e.x,by.x,k),e.y+1.1*min(e.T.scale,2),lerp(e.z,by.z,k),10,3.4,.5,.16,FXD.blood,9,.8);snd(o.mag?'boom':'hit',e)}
   if(!e.seen&&!e.T.boss){d*=1.8;if(!o.by)toast('Colpo alle spalle',1)}
-  d=Math.round(d);e.flash=.16;e.barT=5;e.dmgN=(e.barT2>0?e.dmgN||0:0)+d;e.barT2=1.4;if(NET.cl){e.mine=performance.now();return send({t:'hit',i:e.id,d:d0,po:po0,h:o.heavy?1:0,m:o.mag?1:0,crit:o.crit})}e.hp-=d;e.seen=1;
+  d=Math.round(d);e.flash=.16;e.barT=5;
+  const bar=e.bid=='triad'?EN.find(q=>q.type=='triad')||e:e;
+  bar.dmgN=(bar.barT2>0?bar.dmgN||0:0)+d;bar.barT2=1.4;
+  if(NET.cl){e.mine=performance.now();return send({t:'hit',i:e.id,d:d0,po:po0,h:o.heavy?1:0,m:o.mag?1:0,crit:o.crit})}
+  if(e.bid=='triad'){if(woundOath(bar,d))return}else e.hp-=d;
+  e.seen=1;
   for(const q of EN)if(q!==e&&!q.T.boss&&hyp(q.x-e.x,q.z-e.z)<11)q.seen=1;
   const a=Math.atan2(e.x-by.x,e.z-by.z),k=e.T.hyper?.6:2.6;e.kx+=sin(a)*k;e.kz+=cos(a)*k;
   if(e.hp<=0)return killE(e);
@@ -193,7 +199,7 @@ function reward(e){if(G.lock===e)G.lock=e.bid?null:findLock(1);S.souls+=Math.rou
       if(depthAt(PL.x)?.boss==e.bid)tip('Il cerchio al centro della sala ti riporta in superficie.',6)
     }else big(e.bid=='king'?'LA CENERE È TUA':'NEMICO ABBATTUTO',got?'Ottenuto: '+got:e.T.n,4.5);
     save();
-    if(e.bid=='king')setTimeout(ending,6500);else if(b.seal&&WF('beast')&&WF('serin'))setTimeout(()=>tip('I due Sigilli ardono insieme. Il cancello della Rocca Cinerea, a nord, ora può aprirsi.',8),5200)}}
+    if(e.bid=='king')setTimeout(ending,6500);else if(b.seal&&hasSeals()&&!WF('gate'))setTimeout(()=>tip('I tre Sigilli ardono insieme. Il cancello della Rocca Cinerea, a nord, ora può aprirsi.',8),5200)}}
 
 /* 0 mancato, 1 colpito, 2 parato */
 function hurtP(d,src,o={}){const p=PL;if(p.state=='dead'||!live()||p.inv>0||p.state=='crit'||p.state=='sit')return 0;const sx=o.x===undefined?src.x:o.x,sz=o.z===undefined?src.z:o.z,a=Math.atan2(sx-p.x,sz-p.z);

@@ -18,7 +18,18 @@ function phaseModel(id){
   }
   for(const s of [-1,1]){
     m.b=1;
-    if(id=='beast'||id=='fenra'){
+    if(id=='triad'||id=='triadBlade'||id=='triadFinal'){
+      const last=id=='triadFinal',color=id=='triadBlade'?0xff6834:0xffe493;
+      for(let j=0;j<5;j++){
+        const a=.31+.296*j;
+        shard([s*.15,.42,-.14],[s*sin(a)*.95,.36+cos(a)*1.17,-.41],.068,0xc89041,color);
+        if(last)shard([s*.21,.26,-.16],[s*(1.42-.15*j),.34-.28*j,-.58],.128,0x7b1822,0xff4332)
+      }
+      if(last){
+        m.b=2;shard([s*.09,.17,-.06],[s*.37,.85,-.16],.079,0xac6329,0xffca4e);
+        m.b=11;branch([0,0,.32],[s*.08,0,1.84],.039,.014,0xff5322,.86)
+      }
+    }else if(id=='beast'||id=='fenra'){
       // Ramificazione del muschio e criniera di ghiaccio.
       const ice=id=='fenra',root=ice?0x658abb:0x54462a,tip=ice?0x90f4ff:0xb8ed43;
       m.b=0;
@@ -110,6 +121,7 @@ function updateForm(e,dt){
 function drawBody(u,e){
   gl.uniform4fv(u.uB,e.B);drawMesh(MESH[e.mesh]);
   if(!e.bid||!e.ph2||!e.growth)return;
-  const form=phaseForms[e.bid]??=phaseModel(e.bid);
+  const id=e.ph3?'triadFinal':e.type;
+  const form=phaseForms[id]??=phaseModel(id);
   gl.uniform4fv(u.uB,e.formBones);drawMesh(form)
 }

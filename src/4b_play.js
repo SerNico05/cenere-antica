@@ -143,12 +143,14 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
   if(d>95&&!e.act){e.far=1;return}e.far=0;
   e.time+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);e.cd-=dt;if(e.barT>0)e.barT-=dt;if(e.barT2>0)e.barT2-=dt;if(e.poLock>0)e.poLock-=dt;if(e.stagLock>0)e.stagLock-=dt;if(e.poT>0)e.poT-=dt;else e.po=min(e.maxPo,e.po+dt*e.maxPo*.15);e.spd=0;e.mvx=e.mvz=0;e.want=0;
   const bz=boss&&ARENAS[BOSS[e.bid].a];
-  if(boss&&!e.act){if(inside(bz,p,-(bz.open?8:2.5))&&p.state!='dead'){e.act=1;e.seen=1;snd('roar',e);if(inside(bz,PL))dismount();e.outT=0;e.state='chase';e.cd=1.2;if(T.q)startA(e,{c:'roar',s:1,d:0})}}
-  else if(boss&&e.act){
+  // Solo Varen apre o ripristina lo scontro dei Giurati.
+  if(boss&&!T.oathGuard&&!e.act){if(inside(bz,p,-(bz.open?8:2.5))&&p.state!='dead'){e.act=1;e.seen=1;snd('roar',e);if(inside(bz,PL))dismount();e.outT=0;e.state='chase';e.cd=1.2;if(T.q)startA(e,{c:'roar',s:1,d:0})}}
+  else if(boss&&!T.oathGuard&&e.act){
     if(anyIn(bz,0))e.outT=0;
     else if((e.outT+=dt)>3)return resetBoss(e)
   }
-  if(boss&&e.act&&!e.ph2&&e.hp<e.mhp*.55&&e.state!='atk'&&e.state!='stun'){e.ph2=1;snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);const c=T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss);burst(e.x,e.y+1.3*T.scale,e.z,70,9,1.1,.5,c,0);if(d<5&&p===PL){p.kx+=sin(ang)*14;p.kz+=cos(ang)*14}const u=T.A.find(a=>a.ph);if(u)startA(e,u)}
+  if(e.type=='triad'&&e.act)conductOath(e,dt);
+  if(boss&&e.bid!='triad'&&e.act&&!e.ph2&&e.hp<e.mhp*.55&&e.state!='atk'&&e.state!='stun'){e.ph2=1;snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);const c=T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss);burst(e.x,e.y+1.3*T.scale,e.z,70,9,1.1,.5,c,0);if(d<5&&p===PL){p.kx+=sin(ang)*14;p.kz+=cos(ang)*14}const u=T.A.find(a=>a.ph);if(u)startA(e,u)}
   phFx(e);
   if(T.blink&&e.act&&e.state!='atk'&&e.state!='stun'){e.blT=(e.blT===undefined?6:e.blT)-dt;if(e.blH===undefined||e.blH<e.hp)e.blH=e.hp;if(e.blT<0&&d<5||e.blH-e.hp>e.mhp*.17){e.blH=e.hp;runEV('blink',e);e.blT=rnd(6.5,10)*(e.ph2?.75:1);e.cd=min(e.cd,.5);return}}
   e.ai-=dt;if(e.ai<=0){e.ai=.3;e.los=d<45&&losClear(e.x,e.y+1.4*T.scale,e.z,p.x,p.y+1.3,p.z);
@@ -161,7 +163,8 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
     if(!e.seen&&!boss&&p.state!='dead'&&d<T.sight*(p.mount?1.25:1)&&e.los&&(abs(angDiff(e.yaw,ang))<1.15||d<3.5||(p.spd>6&&d<10))){e.seen=1;for(const q of EN)if(q!==e&&!q.T.boss&&hyp(q.x-e.x,q.z-e.z)<7)q.seen=1;snd(T.q?'growl':'alert',e)}}
   if(p.state=='dead'&&e.state!='atk'&&!boss){e.seen=0;if(e.state!='idle'&&e.state!='home')setSt(e,'home')}
   const hd=hyp(e.x-e.hx,e.z-e.hz);if(!boss&&e.seen&&(hd>(T.q?55:46)||depthAt(e.x)&&!e.los&&d>21)&&e.state!='atk'){e.seen=0;setSt(e,'home')}
-  switch(e.state){
+  if(e.bid=='triad'&&e.act&&(e.state=='chase'||e.state=='wait'))moveOath(e,d,ang,dt);
+  else switch(e.state){
    case'idle':if(e.seen&&(!boss||e.act)){e.state='chase';break}if(!boss){if(e.cd<0){e.cd=rnd(3,8);e.wk=rnd()<.5?rnd(1,2.4):0;e.wa=hd>4?Math.atan2(e.hx-e.x,e.hz-e.z):rnd(TAU)}if(e.wk>0){e.wk-=dt;eMove(e,e.wa,T.sp*.6,dt,e.wa)}}break;
    case'home':if(e.seen&&hd<25){e.state='chase';break}if(hd<2){e.state='idle';if(!e.seen)e.hp=e.mhp}else{const a=e.via?Math.atan2(e.via.x-e.x,e.via.z-e.z):Math.atan2(e.hx-e.x,e.hz-e.z);eMove(e,a,T.sp*1.8,dt,a)}break;
    case'chase':{if(!e.seen){e.state='home';break}if(p.state=='dead')break;
@@ -209,14 +212,14 @@ function findNear(){const p=PL;if(p.state!='move')return null;if(!p.swim&&critT(
   for(const i of ITEMS)if(!S.f[i.id]&&hyp(p.x-i.x,p.z-i.z)<2&&abs(p.y-hAt(i.x,i.z))<2)return{k:'item',i,t:'Raccogli'};
   if(S.drop&&hyp(p.x-S.drop.x,p.z-S.drop.z)<2.4&&abs(p.y-hAt(S.drop.x,S.drop.z))<2.4)return{k:'drop',t:'Recupera le ceneri perdute'};
   if(hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
-  if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:WF('beast')&&WF('serin')?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
+  if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:hasSeals()?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
 function interact(){const n=G.near;if(!n)return;
   if(n.k=='passage')passage(n.d,n.out);
   else if(n.k=='fire'){if(inFight())return toast('Non mentre combatti',1.5);dismount();const f=n.f;if(!S.fires[f.id]){S.fires[f.id]=1;S.fire=f.id;save();snd('fireon');big('FALÒ ACCESO',f.n,2.4,'#e8b45a');burst(f.x,hAt(f.x,f.z)+.6,f.z,60,5,1.3,.4,FXD.ash,-1);PL.hp=mHP();PL.fl=mFL();PL.fp=mFP()}else restAt(f)}
   else if(n.k=='item'){const i=n.i;S.f[i.id]=1;snd('item');if(i.k=='seed'){S.seeds++;PL.fl++}else if(i.k=='stone')S.stone++;else if(WPN[i.k])addWp(i.k);const nm=WPN[i.k]?[WPN[i.k].n,'premi {swap} per impugnarla, o sceglila a un falò']:INAME[i.k];toast(`${nm[0]}: ${nm[1]}`,4);save()}
   else if(n.k=='drop'){S.souls+=S.drop.n;toast(`Recuperate ${S.drop.n} ceneri`,2.5);burst(S.drop.x,hAt(S.drop.x,S.drop.z)+.6,S.drop.z,40,3,1,.3,FXD.ash,-1);S.drop=null;snd('item');save()}
   else if(n.k=='npc')talk();
-  else if(n.k=='gate'){if(WF('beast')&&WF('serin')){if(NET.cl)send({t:'gate'});else openGate()}else{const m=[];if(!WF('beast'))m.push('la Bestia nella palude, a ovest');if(!WF('serin'))m.push('la Lama fra le rovine, a est');tip('Due Sigilli lo tengono chiuso. Li custodiscono: '+m.join(' e ')+'.',6)}}}
+  else if(n.k=='gate'){if(hasSeals()){if(NET.cl)send({t:'gate'});else openGate()}else{const m=[];if(!WF('beast'))m.push('la Bestia nella palude, a ovest');if(!WF('serin'))m.push('la Lama fra le rovine, a est');if(!WF('triad'))m.push('i Tre Giurati nel Chiostro a ovest del ponte');tip('Sigilli '+(3-m.length)+'/3. Cerca '+m.join(' e ')+'.',6)}}}
 
 /* ===== TELECAMERA ===== */
 const CAM={x:0,y:0,z:0,dx:0,dy:0,dz:1,d:4.6,ty:0,l:0};

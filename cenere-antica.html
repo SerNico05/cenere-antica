@@ -811,7 +811,7 @@ function buildFrontier(){
 const WORLD_MIN=-352,WORLD_MAX=320,WORLD_SIZE=WORLD_MAX-WORLD_MIN;
 const LIMIT_MIN=WORLD_MIN+18,LIMIT_MAX=WORLD_MAX-18;
 const CELL=2,GN=WORLD_SIZE/CELL+1,CH=32,CNN=WORLD_SIZE/CH,NCOL=WORLD_SIZE/8;
-const ARENAS={nivara:{x:54,z:-38,r:19,night:true},beast:{x:-185,z:5,r:22},serin:{x:190,z:-15,r:19},king:{x:0,z:-182,r:25},veglia:{x:62,z:66,r:24,open:1},fenra:{x:-185,z:-165,r:20},gorm:{x:185,z:-165,r:22},morwen:{x:185,z:208,r:20},
+const ARENAS={triad:{x:-38,z:-46,r:21},nivara:{x:54,z:-38,r:19,night:true},beast:{x:-185,z:5,r:22},serin:{x:190,z:-15,r:19},king:{x:0,z:-182,r:25},veglia:{x:62,z:66,r:24,open:1},fenra:{x:-185,z:-165,r:20},gorm:{x:185,z:-165,r:22},morwen:{x:185,z:208,r:20},
  neride:{x:-185,z:155,r:20},vark:{x:212,z:84,r:21},
  salmar:{x:-284,z:10,r:23},eidra:{x:0,z:-283,r:24}};
 for(const d of DEPTHS)ARENAS[d.boss]=d.arena;
@@ -838,7 +838,7 @@ const ROADS=[
  [[118,-112,11],[125,-185,15],[116,-235,22],[70,-268,26],[37,-283,29],[0,-283,29]],
  [[-284,10,-.7],[-287,-33,-.4],[-271,-85,4],[-239,-123,10],[-232,-190,15],[-192,-214,17],[-154,-225,18]],
  [[120,120,7],[156,139,8],[195,148,8],[233,144,6]]];
-const FLATS=[[54,-38,20,11,5.8],[0,188,17,16,4],[-46,122,13,12,5],[62,66,15,12,6],[0,40,10,12,4],[-185,5,24,10,-1.7],[-95,45,8,10,.5],[150,12,34,24,6],[190,-15,22,10,6],[98,25,9,10,6],[-125,-120,11,12,9],[75,140,12,14,6],[130,-120,14,16,11],[-185,-165,22,12,10],[185,-165,24,12,12],[185,208,22,12,6],
+const FLATS=[[-38,-46,23,10,10],[54,-38,20,11,5.8],[0,188,17,16,4],[-46,122,13,12,5],[62,66,15,12,6],[0,40,10,12,4],[-185,5,24,10,-1.7],[-95,45,8,10,.5],[150,12,34,24,6],[190,-15,22,10,6],[98,25,9,10,6],[-125,-120,11,12,9],[75,140,12,14,6],[130,-120,14,16,11],[-185,-165,22,12,10],[185,-165,24,12,12],[185,208,22,12,6],
  [-148,155,31,24,-10],[-185,155,24,13,-1.1],[-105,155,8,14,.6],
  [-149,42,7,10,-7],[212,84,24,16,12],[165,94,16,14,11],
  [-313,5,12,8,-1.7],[-276,-21,10,5,-2],[-231,47,10,7,-1.2],[-284,10,26,10,-.7],[-250,61,13,7,-.3],[-221,88,9,7,.2],[-288,-32,7,10,-.4],
@@ -1070,7 +1070,7 @@ for(const d of DEPTHS){
 }
 buildFrontier();
 /* ---------- vegetazione sparsa ---------- */
-const CLR=[[54,-38,24],[0,186,24],[-46,122,17],[62,66,25],[-185,5,25],[150,14,30],[190,-15,24],[-125,-120,11],[132,-120,14],[75,140,11],[-185,-165,25],[185,-165,28],[185,208,25],[-185,155,27],[-146,155,37],[212,84,31],...frontierClear].concat(FIRES.map(f=>[f.x,f.z,7]),DEPTHS.map(d=>[d.entry.x,d.entry.z,8]));
+const CLR=[[-38,-46,31],[54,-38,24],[0,186,24],[-46,122,17],[62,66,25],[-185,5,25],[150,14,30],[190,-15,24],[-125,-120,11],[132,-120,14],[75,140,11],[-185,-165,25],[185,-165,28],[185,208,25],[-185,155,27],[-146,155,37],[212,84,31],...frontierClear].concat(FIRES.map(f=>[f.x,f.z,7]),DEPTHS.map(d=>[d.entry.x,d.entry.z,8]));
 const clear=(x,z,p=0)=>{for(const c of CLR)if(hyp(x-c[0],z-c[1])<c[2]+p)return false;return!(abs(x)<66&&z<-84&&z>-222)&&grid(RDG,x,z)<.05};
 for(let i=0,k=0;i<9000&&k<1130;i++){const x=rr(LIMIT_MIN+6,LIMIT_MAX-6),z=rr(LIMIT_MIN+6,LIMIT_MAX-6);if(!clear(x,z)||slopeAt(x,z)>.75||hAt(x,z)<WATER-1)continue;const w=zoneW(x,z),q=vn(x*.03+5,z*.03);
   if(w[7]>.36)continue;
@@ -1087,6 +1087,7 @@ for(let i=0;i<70;i++){const x=rr(-110,110),z=rr(50,170);if(clear(x,z))stuckSword
 
 // Le aggiunte usano generatori indipendenti dalla sequenza della vegetazione.
 const hamlets=buildHamlets();
+buildOathFloor();
 buildFortress();
 
 /* ---------- terreno ---------- */
@@ -2362,6 +2363,91 @@ function buildHamlets(){
   return villages
 }
 
+/* Il pavimento delle tre promesse. Nessun gradino nell'area dello scontro. */
+function buildOathFloor(){
+  const {x,z,r}=ARENAS.triad,m=M(x,z),rand=RNG(81641);
+  const gold=0xb58748,dark=0x433434;
+  const point=(a,d,h)=>[sin(a)*d,h,cos(a)*d];
+  function band(d,w,n,h,col,gap=0){
+    for(let i=0;i<n;i++){
+      const a=i*TAU/n+gap,b=(i+1)*TAU/n-gap;
+      m.quad(point(a,d,h),point(a,d+w,h),point(b,d+w,h),point(b,d,h),rgb(typeof col=='number'?col:col()))
+    }
+  }
+  // Pietra a spicchi con intarsi di ottone. Il bordo è interrotto alle tre punte.
+  occ(x,z,r+3,.46);
+  for(let j=0;j<10;j++){
+    const d=j*2;
+    band(d+.03,1.96,12+6*j,.033,()=>[0x786960,0x806f67,0x837269,0x76655c][rand()*4|0],.024/(d+2))
+  }
+  for(const d of [4,10,18]){
+    band(d-.21,.42,72,.047,dark);
+    band(d-.11,.22,72,.054,gold,.004)
+  }
+  for(let i=0;i<3;i++){
+    const a=PI/2+i*TAU/3;
+    m.push(0,0,0,0,a);
+    m.box(0,.039,10,.21,.048,13,gold);
+    m.push(0,.065,14,0,PI/4);
+    m.box(0,0,0,3.8,.038,3.8,dark);
+    m.box(0,.017,0,3.36,.033,3.36,gold);
+    m.box(0,.032,0,2.96,.032,2.96,dark);m.pop();
+    for(let k=0;k<=i;k++)m.box((k-i/2)*.61,.12,14,.23,.034,1.88,gold);
+    m.pop()
+  }
+  for(let j=-10;j<=10;j++)for(let i=-10;i<=10;i++){
+    if(hyp(i,j)*CELL<r)RDG[(z-WORLD_MIN)/CELL*GN+(x-WORLD_MIN)/CELL+j*GN+i]=.73
+  }
+  buildOathArcades(x,z)
+}
+
+// Tre gallerie, ognuna interrotta da un varco verso la strada.
+function buildOathArcades(x,z){
+  const stone=0x81716a,trim=0xb7a088,bronze=0xb87e38,iron=0x483633,d=23.5,n=24;
+  const pos=i=>[x+sin(i*TAU/n)*d,z+cos(i*TAU/n)*d];
+  for(let i=0;i<n;i++){
+    if(i%8===0||i===6)continue;
+    const [u,v]=pos(i),a=i*TAU/n,m=M(u,v,a),tall=i%8===4,H=tall?12:7.4;
+    m.box(0,.01,0,2.1,2.24,2.1,stone,.83);
+    m.box(0,1.08,0,1.98,.24,1.98,trim);
+    m.cyl(0,1.12,0,.79,.61,H-1.12,8,stone);
+    for(const h of [1.47,5.63,H])m.box(0,h,0,1.63,.32,1.63,trim);
+    m.box(0,H+.39,0,1.78,.74,1.78,stone,.74);
+    m.cyl(0,H+.75,0,.82,.025,tall?3.9:1.75,4,iron);
+    m.em=.78;m.blob(0,H+(tall?4.7:2.5),0,.15,0xffc66b,2);m.em=0;
+    if(tall){
+      // La campana di ciascuna navata sovrasta il drappo.
+      m.box(0,11.76,-1.23,.31,.34,3,iron);
+      m.cyl(0,10.36,-2.36,.1,.1,1.44,6,iron);
+      m.cyl(0,8.75,-2.36,1.22,.53,1.85,10,bronze);
+      m.cyl(0,8.62,-2.36,1.35,1.23,.24,10,trim);
+      m.blob(0,8.48,-2.36,.29,iron,1.5);
+      m.box(0,7.36,-.96,2.6,.12,.17,bronze);
+      m.wd=.22;
+      const fabric=[0x712438,0xd7b873,0x431d52][i>>3];
+      m.box(0,4.89,-1.01,2.15,4.92,.1,fabric);
+      m.box(0,2.05,-1.01,.09,.83,.1,fabric,24,1);
+      m.push(0,5,-1.09,0,0,PI/4);
+      m.box(0,0,0,1.19,1.19,.07,bronze);m.box(0,0,-.055,.84,.84,.06,fabric);m.pop();m.wd=0;
+      LIGHTS.push({x:u-2*sin(a),y:hAt(u,v)+7,z:v-2*cos(a),r:10,c:[1,.62,.27],sub:1})
+    }
+    occ(u,v,3,.6);cCirc(u,v,1.02,H);mapTowers.push({x:u,z:v,r:1});
+    if(i%8===7||i===5)continue;
+    const [X,Z]=pos(i+1),len=hyp(u-X,v-Z),mid=(i+.5)*TAU/n;
+    const arch=M((X+u)*.5,(Z+v)*.5,mid);
+    arch.box(0,7.14,0,len,.56,1.17,stone);
+    arch.box(0,7.48,0,len,.21,1.35,trim);
+    for(const side of [-1,1]){
+      for(let j=0;j<6;j++){
+        const t=(j+.5)*PI/12;
+        arch.push(side*cos(t)*(len*.5-.42),4.3+2.55*sin(t),0,0,0,side*t);
+        arch.box(0,0,0,.63,.74,1.04,j%2?stone:trim);arch.pop()
+      }
+    }
+    arch.box(0,6.93,0,.67,.95,1.34,bronze,1.23,1)
+  }
+}
+
 /* ===== CORPI E ANIMAZIONI ===== */
 /* umano: 0 bacino 1 busto 2 testa 3 braccioDx 4 avambraccioDx 5 braccioSx 6 avambraccioSx 7 cosciaDx 8 stincoDx 9 cosciaSx 10 stincoSx 11 arma 12 scudo 13-14 mantello 15-16 piedi 17 orlo */
 function human(o){const m=new MB(2600,true);m.jit=.07;const B=b=>(m.b=b,m),{cloth,armor,metal,skin}=o,w=o.w||1;
@@ -2431,6 +2517,7 @@ function human(o){const m=new MB(2600,true);m.jit=.07;const B=b=>(m.b=b,m),{clot
   else if(o.wp=='bow'){const p=[[0,-.62,-.12],[0,-.36,.06],[0,0,.12],[0,.36,.06],[0,.62,-.12]];for(let i=0;i<4;i++)m.limb(p[i],p[i+1],.022,.022,4,0x5a4026);m.limb(p[0],p[4],.005,.005,3,0xcfc5ae)}
   if(o.off=='dual')dagger(m);if(o.wp=='bow'&&o.quiver){B(1);m.limb([.13,.12,-.17],[-.09,.56,-.2],.06,.07,6,0x5a3d28);for(let i=0;i<4;i++)m.limb([-.09+i*.025,.54,-.2],[-.12+i*.03,.7,-.21],.008,.02,3,0xd8d0bb);B(12)}
   if(o.off=='dagger'){m.box(0,0,.28,.025,.05,.5,0xb9c6e4,.6,1)}
+  if(o.oath)oathRegalia(m,o.oath);
   outfit(m,o,w);
   if(o.cape)capeModel(m,o,w);
   if(o.sigil){
@@ -2614,7 +2701,7 @@ function loco(e,o,spd,f,sd,dt){const q=e.T.q,sc=e.T.scale;
   else{const b=sin(e.time*1.7);o[I.trx]+=b*.018;o[I.ax]+=b*.03;o[I.bx]+=b*.03;o[I.hy]+=b*.006}}
 
 /* ---------- scheletro ---------- */
-function bones(e,dt){const o=e.B,q=e.pose,s=e.T.scale,yaw=e.yaw,ay=e.y+(e.lift||0)+(e.T.hov?e.T.hov+sin(e.time*1.8)*.08:0);
+function bones(e,dt){const o=e.B,q=e.pose,s=e.T.scale*(e.ph3?1.19:1),yaw=e.yaw,ay=e.y+(e.lift||0)+(e.T.hov?e.T.hov+sin(e.time*1.8)*.08:0);
   if(e.T.q){const I=QI,hz=q[I.hz]*s,R0=.74;aff(o,0,AI,0,e.x+sin(yaw)*hz,ay+(R0+q[I.hy])*s,e.z+cos(yaw)*hz,q[I.hrx]+(e.tilt||0),yaw+q[I.hry],q[I.hrz],s);
     aff(o,12,o,0,0,.12,.46,q[I.nx],q[I.ny],0,1);aff(o,24,o,12,0,.22,.27,q[I.hx]+(e.T.elk?.35:.15),0,0,1);aff(o,144,o,24,0,-.05,.04,q[I.jaw],0,0,1);
     aff(o,36,o,0,-.14,-.04,.38,q[I.f],0,0,1);aff(o,48,o,36,0,-.36,0,q[I.fk],0,0,1);aff(o,60,o,0,.14,-.04,.38,q[I.g],0,0,1);aff(o,72,o,60,0,-.36,0,q[I.gk],0,0,1);
@@ -2876,7 +2963,18 @@ function phaseModel(id){
   }
   for(const s of [-1,1]){
     m.b=1;
-    if(id=='beast'||id=='fenra'){
+    if(id=='triad'||id=='triadBlade'||id=='triadFinal'){
+      const last=id=='triadFinal',color=id=='triadBlade'?0xff6834:0xffe493;
+      for(let j=0;j<5;j++){
+        const a=.31+.296*j;
+        shard([s*.15,.42,-.14],[s*sin(a)*.95,.36+cos(a)*1.17,-.41],.068,0xc89041,color);
+        if(last)shard([s*.21,.26,-.16],[s*(1.42-.15*j),.34-.28*j,-.58],.128,0x7b1822,0xff4332)
+      }
+      if(last){
+        m.b=2;shard([s*.09,.17,-.06],[s*.37,.85,-.16],.079,0xac6329,0xffca4e);
+        m.b=11;branch([0,0,.32],[s*.08,0,1.84],.039,.014,0xff5322,.86)
+      }
+    }else if(id=='beast'||id=='fenra'){
       // Ramificazione del muschio e criniera di ghiaccio.
       const ice=id=='fenra',root=ice?0x658abb:0x54462a,tip=ice?0x90f4ff:0xb8ed43;
       m.b=0;
@@ -2968,7 +3066,8 @@ function updateForm(e,dt){
 function drawBody(u,e){
   gl.uniform4fv(u.uB,e.B);drawMesh(MESH[e.mesh]);
   if(!e.bid||!e.ph2||!e.growth)return;
-  const form=phaseForms[e.bid]??=phaseModel(e.bid);
+  const id=e.ph3?'triadFinal':e.type;
+  const form=phaseForms[id]??=phaseModel(id);
   gl.uniform4fv(u.uB,e.formBones);drawMesh(form)
 }
 
@@ -3107,7 +3206,8 @@ function populate(night){
   for(const id of BID)if(!S.f[id]&&!!ET[id].night===night&&!EN.some(e=>e.bid===id&&e.state!='dead')){
     const b=BOSS[id],e=spawnE(id,b.x,b.z),a=ARENAS[b.a];
     e.bid=id;e.id=200+BID.indexOf(id);
-    e.yaw=id=='king'?0:Math.atan2(a.x-b.x,a.z-b.z);EN.push(e)
+    e.yaw=id=='king'?0:Math.atan2(a.x-b.x,a.z-b.z);EN.push(e);
+    if(id=='triad'){e.yaw=PI/2;spawnOathGuard()}
   }
 }
 function respawnAll(){
@@ -3135,7 +3235,12 @@ function hitEnemy(e,d,po,o={}){const by=o.by||PL,d0=d,po0=po;
   if(e.T.shield&&!['atk','stun','stag'].includes(e.state)&&!o.mag&&!o.heavy&&abs(angDiff(e.yaw,Math.atan2(by.x-e.x,by.z-e.z)))<1&&e.seen){d*=.22;po*=.8;snd('block',e);burst(e.x+sin(e.yaw)*.5,e.y+1.2,e.z+cos(e.yaw)*.5,8,4,.35,.12,FXD.spark);e.gA=1}
   else{const k=.25*min(1,1/e.T.scale);burst(lerp(e.x,by.x,k),e.y+1.1*min(e.T.scale,2),lerp(e.z,by.z,k),10,3.4,.5,.16,FXD.blood,9,.8);snd(o.mag?'boom':'hit',e)}
   if(!e.seen&&!e.T.boss){d*=1.8;if(!o.by)toast('Colpo alle spalle',1)}
-  d=Math.round(d);e.flash=.16;e.barT=5;e.dmgN=(e.barT2>0?e.dmgN||0:0)+d;e.barT2=1.4;if(NET.cl){e.mine=performance.now();return send({t:'hit',i:e.id,d:d0,po:po0,h:o.heavy?1:0,m:o.mag?1:0,crit:o.crit})}e.hp-=d;e.seen=1;
+  d=Math.round(d);e.flash=.16;e.barT=5;
+  const bar=e.bid=='triad'?EN.find(q=>q.type=='triad')||e:e;
+  bar.dmgN=(bar.barT2>0?bar.dmgN||0:0)+d;bar.barT2=1.4;
+  if(NET.cl){e.mine=performance.now();return send({t:'hit',i:e.id,d:d0,po:po0,h:o.heavy?1:0,m:o.mag?1:0,crit:o.crit})}
+  if(e.bid=='triad'){if(woundOath(bar,d))return}else e.hp-=d;
+  e.seen=1;
   for(const q of EN)if(q!==e&&!q.T.boss&&hyp(q.x-e.x,q.z-e.z)<11)q.seen=1;
   const a=Math.atan2(e.x-by.x,e.z-by.z),k=e.T.hyper?.6:2.6;e.kx+=sin(a)*k;e.kz+=cos(a)*k;
   if(e.hp<=0)return killE(e);
@@ -3167,7 +3272,7 @@ function reward(e){if(G.lock===e)G.lock=e.bid?null:findLock(1);S.souls+=Math.rou
       if(depthAt(PL.x)?.boss==e.bid)tip('Il cerchio al centro della sala ti riporta in superficie.',6)
     }else big(e.bid=='king'?'LA CENERE È TUA':'NEMICO ABBATTUTO',got?'Ottenuto: '+got:e.T.n,4.5);
     save();
-    if(e.bid=='king')setTimeout(ending,6500);else if(b.seal&&WF('beast')&&WF('serin'))setTimeout(()=>tip('I due Sigilli ardono insieme. Il cancello della Rocca Cinerea, a nord, ora può aprirsi.',8),5200)}}
+    if(e.bid=='king')setTimeout(ending,6500);else if(b.seal&&hasSeals()&&!WF('gate'))setTimeout(()=>tip('I tre Sigilli ardono insieme. Il cancello della Rocca Cinerea, a nord, ora può aprirsi.',8),5200)}}
 
 /* 0 mancato, 1 colpito, 2 parato */
 function hurtP(d,src,o={}){const p=PL;if(p.state=='dead'||!live()||p.inv>0||p.state=='crit'||p.state=='sit')return 0;const sx=o.x===undefined?src.x:o.x,sz=o.z===undefined?src.z:o.z,a=Math.atan2(sx-p.x,sz-p.z);
@@ -3471,6 +3576,207 @@ function drawFrostThread(h){
   }
 }
 
+/* I Tre Giurati. Identità distinte per mira, postura e attacchi, un unico incontro. */
+const oathGold=[1,.72,.24],oathRed=[1,.23,.12];
+const oathPhases=['Il Coro dei Tre','Il Primo Sacrificio','Il Giurato Unico'];
+const oathRoles=[
+  {type:'triad',dx:-3,dz:-1},
+  {type:'triadBlade',dx:1,dz:5,id:290},
+  {type:'triadStaff',dx:1,dz:-7,id:291}
+];
+const oathBase={hp:2280,sp:2.9,run:6.3,turn:5.2,poise:105,rest:[.65,1.12],boss:1,hyper:1,xp:0};
+ET.triad={...oathBase,n:'I Tre Giurati',xp:4800,scale:1.43,r:.61,poise:152,col:oathGold,two:1,
+  A:[
+    {c:'gs1',s:.85,d:68,g:2.6},
+    {c:'thrust',s:.78,d:63,g:6.1},
+    {c:'invoke',s:.97,d:47,ev:[[.74,'oathBells']]},
+    {c:'spin',s:.77,d:69,g:1.6},
+    {c:'leap',s:.87,d:80,kb:1,ev:[[.96,'oathPulse']]},
+    {c:'thrust',s:1.04,d:58,g:7,ch:3,cp:.88},
+    {c:'invoke',s:.93,d:46,ev:[[.68,'oathPulse'],[.93,'oathBells']]},
+    {c:'invoke',s:.91,d:0}
+  ]};
+ET.triadBlade={...oathBase,oathGuard:1,n:'Kael, Ombra della Corona',scale:1.19,r:.44,run:7.6,turn:6.4,col:oathRed,
+  A:[{c:'slash1',s:.87,d:43,g:2.3,ch:1,cp:.8},{c:'slash2',s:.84,d:45,g:1.9},
+    {c:'thrust',s:.82,d:56,g:6.4},{c:'spin',s:.79,d:54,g:1.8}]};
+ET.triadStaff={...oathBase,oathGuard:1,n:'Liora, Voce del Rintocco',scale:1.29,r:.45,col:[1,.92,.6],hov:.18,
+  A:[{c:'invoke',s:.89,d:44,ev:[[.7,'oathBells']]},{c:'invoke',s:.91,d:39,ev:[[.77,'oathPulse']]}]};
+const cloister=ARENAS.triad;
+BOSS.triad={a:'triad',x:cloister.x+oathRoles[0].dx,z:cloister.z+oathRoles[0].dz,seal:'Sigillo del Giuramento'};
+const sealIds=Object.keys(BOSS).filter(id=>BOSS[id].seal);
+const sealCount=()=>sealIds.filter(WF).length;
+const hasSeals=()=>sealIds.every(WF);
+
+function oathRegalia(m,role){
+  const gold=0xe6b653,light=role=='kael'?0xff6242:0xffe399;
+  m.b=1;
+  for(const s of [-1,1]){
+    m.limb([0,.31,.18],[s*.21,.54,.11],.024,.035,5,gold);
+    m.limb([s*.09,.3,.16],[0,.12,.15],.018,.021,5,gold)
+  }
+  m.em=1;m.blob(0,.35,.19,.065,light,1.56);m.em=0;
+  m.b=2;
+  if(role=='varen'){
+    for(let i=-2;i<=2;i++){
+      const a=i*.62;
+      m.limb([.13*sin(a),.18,.13*cos(a)],[.31*sin(a),.56-.075*abs(i),.04],.06,.005,5,gold)
+    }
+    m.b=11;
+    for(const s of [-1,1])m.limb([0,0,1.32],[s*.24,0,1.58],.068,.008,4,gold)
+  }else if(role=='liora'){
+    for(let i=-5;i<=5;i++){
+      const t=i*.393;
+      m.limb([sin(t)*.24,.15+cos(t)*.24,-.125],[sin(t)*.48,.15+cos(t)*.48,-.125],.041,.006,5,gold);
+      m.em=.78;m.blob(sin(t)*.51,.15+cos(t)*.51,-.125,.034,light);m.em=0
+    }
+    m.b=11;
+    m.limb([0,0,.7],[0,0,1.06],.24,.115,10,gold);
+    m.limb([0,0,.68],[0,0,.74],.27,.23,10,0x936332);
+    m.em=.95;m.blob(0,0,1.1,.079,light);m.em=0
+  }else{
+    for(const s of [-1,1]){
+      m.limb([0,.07,.155],[s*.21,.28,.05],.058,.01,4,0xab5644);
+      m.em=1;m.box(s*.062,.139,.161,.071,.02,.026,light);m.em=0
+    }
+    m.b=11;m.em=.9;m.box(0,.028,.75,.026,.015,.78,light);m.em=0
+  }
+}
+
+Object.assign(MESH,{
+  triad:human({cloth:0x471925,armor:0x512d33,metal:0xc49145,skin:0x39272c,helm:'full',plate:1,
+    w:1.24,wp:'halb',cape:0x982e27,eye:0xffe6a1,skirt:0x731b1d,pad:.18,oath:'varen'}),
+  triadBlade:human({cloth:0x211932,armor:0x40344c,metal:0xaf8764,skin:0x391b25,helm:'hood',hood:0x331933,
+    wp:'kat',off:'dagger',cape:0x601e46,eye:0xff5836,skirt:0x26142a,pad:.08,oath:'kael'}),
+  triadStaff:human({cloth:0xeee0bf,armor:0xa2723a,metal:0xe9bd63,skin:0x4c3436,helm:'hood',hood:0xffe6bc,
+    wp:'staff',orb:0xffd675,cape:0xd9c699,eye:0xffffb3,skirt:0xd9bf83,pad:.07,oath:'liora'})
+});
+
+// Il segno centrale si accende per ultimo. Fino al rintocco rimangono vie di fuga tra i raggi.
+EV.oathBells=(e,a)=>{
+  if(NET.sup)return;
+  const p=tgOf(e),n=e.ph3?6:3;
+  for(let i=0;i<=n;i++){
+    const t=e.yaw+i*TAU/n,r=i==n?0:4.15,x=p.x+r*sin(t),z=p.z+r*cos(t);
+    if(inside(cloister,{x,z}))haz({k:'pillar',x,z,y:hAt(x,z),R:r?1.32:1.95,dl:r?.93:1.39,d:a.d*e.dm,c:r?oathGold:oathRed})
+  }
+};
+EV.oathPulse=(e,a)=>{
+  if(NET.sup)return;
+  haz({k:'ring',x:e.x,y:e.y,z:e.z,R:18,sp:10,dl:.53,d:a.d*e.dm*.78,c:oathGold})
+};
+
+function spawnOathGuard(){
+  for(const {type,id,dx,dz} of oathRoles.slice(1)){
+    const q=spawnE(type,cloister.x+dx,cloister.z+dz);
+    q.bid='triad';q.id=id;q.yaw=PI/2;EN.push(q)
+  }
+}
+function oathMembers(){return EN.filter(e=>e.bid=='triad'&&e.state!='dead')}
+function restoreOath(b){
+  b.ph3=b.turn=b.lit=b.kx=b.kz=0;b.beat=1.25;b.yaw=PI/2;
+  for(const e of EN)if(e.bid=='triad'&&e!==b){
+    if(G.lock===e)G.lock=null;
+    e.gone=1;e.state='dead'
+  }
+  spawnOathGuard()
+}
+function dissolveOath(e,b){
+  if(e.state=='dead')return;
+  if(G.lock===e)G.lock=b;
+  e.act=e.lift=e.lit=0;setSt(e,'dead',CL.die);e.t=1.6;
+  for(let i=0;i<30;i++){
+    const t=i/30;
+    emit(lerp(e.x,b.x,t),lerp(e.y,b.y,t)+1.4+sin(t*PI)*1.5,lerp(e.z,b.z,t),
+      (b.x-e.x)*.65,rnd(.5,1.8),(b.z-e.z)*.65,.62,.36,...e.T.col)
+  }
+}
+// La fase viaggia anche negli aggiornamenti di stato. Un ospite che arriva a metà
+// scontro può ricostruire la formazione senza aver visto i sacrifici precedenti.
+function bindOath(b,phase){
+  if(phase===(b.ph3?3:b.ph2?2:1))return;
+  b.ph2=phase>=2;b.ph3=phase===3;
+  if(phase===1)return;
+  const near=inside(cloister,PL,10);
+  if(near){snd('roar',b);shake(.44);groundRing(b.x,b.z,1,36,b.ph3?oathRed:oathGold,6)}
+  for(const q of oathMembers()){
+    if(q.type=='triadStaff'||b.ph3&&q!==b){dissolveOath(q,b);continue}
+    q.ph2=1;
+    if(NET.cl)continue;
+    q.lift=q.kx=q.kz=q.critD=q.lit=0;q.po=q.maxPo;q.critBy=null;
+    setSt(q,'chase')
+  }
+  if(!NET.cl){
+    b.turn=0;b.beat=1.85;
+    startA(b,b.T.A[7])
+  }
+}
+function woundOath(b,d){
+  const group=oathMembers();
+  // Un singolo critico non può saltare il sacrificio successivo.
+  const floor=b.ph3?0:Math.ceil(b.mhp*(b.ph2?.30:.65));
+  const hp=max(floor,b.hp-d);
+  for(const q of group)q.hp=hp;
+  if(hp===0){killE(b);return true}
+  if(hp===floor){bindOath(b,b.ph2?3:2);return true}
+  return false
+}
+
+// Un unico tempo di attacco per il gruppo. Il compagno fuori turno si allarga
+// sul fianco. Nel duetto l'affondo segue i segni di Varen con un breve ritardo.
+function conductOath(b,dt){
+  const group=oathMembers();
+  for(const q of group)q.act=q.seen=1;
+  b.turn??=0;b.beat=(b.beat??1.25)-dt;
+  const solo=b.ph3,duo=b.ph2&&!solo;
+  const order=solo?[0]:duo?[0,1]:[0,1,2,1,0,2];
+  const lead=group[order[b.turn%order.length]]||b;
+  for(const q of group)q.lit=q===lead;
+  if(b.beat>0||lead.state=='atk'||lead.state=='stun')return;
+  const target=pickTg(lead,0);
+  if(target.state=='dead'||!inside(cloister,target))return;
+  const d=hyp(target.x-lead.x,target.z-lead.z);
+  const step=b.turn,blade=lead.type=='triadBlade',caster=lead.type=='triadStaff';
+  let i;
+  if(caster)i=d<9&&step%2?1:0;
+  else if(solo)i=step%4===0?6:d>9?4:step%4===1?5:d>5?1:step%4===2?0:3;
+  else if(duo&&!blade&&step%4===0)i=2;
+  else{
+    if(d>9)return;
+    i=blade?(d>4.1?2:duo?3:0):(d>4.7?1:0)
+  }
+  lead.yaw=Math.atan2(target.x-lead.x,target.z-lead.z);
+  startA(lead,lead.T.A[i]);b.turn++;
+  b.beat=solo?1.84:duo?(blade?2.36:i===2?.86:1.07):1.81
+}
+function moveOath(e,d,ang,dt){
+  const staff=e.type=='triadStaff',melee=e.lit&&!staff;
+  if(melee&&d>3.5)eMove(e,ang,e.T.run,dt,ang);
+  else{
+    const goal=staff?10:melee?2.6:6.2;
+    const side=e.type=='triadBlade'?-1:1;
+    eMove(e,ang+side*clamp(1.57+(goal-d)*.27,.28,2.88),d>goal+3?e.T.run*.82:e.T.sp,dt,ang)
+  }
+}
+
+// Fili tra i tre cuori, disegnati nello stesso passaggio delle scie delle armi.
+function drawOath(){
+  const group=oathMembers();
+  for(let i=0;i<group.length;i++){
+    const a=group[i],b=group[(i+1)%group.length];
+    if(a.lit||a.state=='atk')disc(a.x,a.z,a.ph3?1.55:1.04,a.ph3?oathRed:oathGold,.22,.69);
+    if(a===b||group.length==2&&i)continue;
+    const h=q=>q.y+(q.lift||0)+(q.T.hov||0)+1.23*q.T.scale;
+    const A=h(a),B=h(b);
+    for(let j=0;j<12;j++){
+      const t=j/12,u=(j+1)/12;
+      for(const [f,s] of [[t,-1],[u,-1],[t,1],[t,1],[u,-1],[u,1]]){
+        const k=.48+.36*cos(12*f-5*G.t);
+        dv(lerp(a.x,b.x,f),lerp(A,B,f)-.65*sin(PI*f)+s*.022,lerp(a.z,b.z,f),k,k*.64,k*.16,.18)
+      }
+    }
+  }
+}
+
 /* ===== GIOCATORE ===== */
 const IN={k:{},mx:0,mz:0,ml:0,wa:0,buf:null,bt:0,guard:0,sprint:0,heavyHeld:0};
 const press=a=>{IN.buf=a;IN.bt=.38};
@@ -3616,12 +3922,14 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
   if(d>95&&!e.act){e.far=1;return}e.far=0;
   e.time+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);e.cd-=dt;if(e.barT>0)e.barT-=dt;if(e.barT2>0)e.barT2-=dt;if(e.poLock>0)e.poLock-=dt;if(e.stagLock>0)e.stagLock-=dt;if(e.poT>0)e.poT-=dt;else e.po=min(e.maxPo,e.po+dt*e.maxPo*.15);e.spd=0;e.mvx=e.mvz=0;e.want=0;
   const bz=boss&&ARENAS[BOSS[e.bid].a];
-  if(boss&&!e.act){if(inside(bz,p,-(bz.open?8:2.5))&&p.state!='dead'){e.act=1;e.seen=1;snd('roar',e);if(inside(bz,PL))dismount();e.outT=0;e.state='chase';e.cd=1.2;if(T.q)startA(e,{c:'roar',s:1,d:0})}}
-  else if(boss&&e.act){
+  // Solo Varen apre o ripristina lo scontro dei Giurati.
+  if(boss&&!T.oathGuard&&!e.act){if(inside(bz,p,-(bz.open?8:2.5))&&p.state!='dead'){e.act=1;e.seen=1;snd('roar',e);if(inside(bz,PL))dismount();e.outT=0;e.state='chase';e.cd=1.2;if(T.q)startA(e,{c:'roar',s:1,d:0})}}
+  else if(boss&&!T.oathGuard&&e.act){
     if(anyIn(bz,0))e.outT=0;
     else if((e.outT+=dt)>3)return resetBoss(e)
   }
-  if(boss&&e.act&&!e.ph2&&e.hp<e.mhp*.55&&e.state!='atk'&&e.state!='stun'){e.ph2=1;snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);const c=T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss);burst(e.x,e.y+1.3*T.scale,e.z,70,9,1.1,.5,c,0);if(d<5&&p===PL){p.kx+=sin(ang)*14;p.kz+=cos(ang)*14}const u=T.A.find(a=>a.ph);if(u)startA(e,u)}
+  if(e.type=='triad'&&e.act)conductOath(e,dt);
+  if(boss&&e.bid!='triad'&&e.act&&!e.ph2&&e.hp<e.mhp*.55&&e.state!='atk'&&e.state!='stun'){e.ph2=1;snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);const c=T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss);burst(e.x,e.y+1.3*T.scale,e.z,70,9,1.1,.5,c,0);if(d<5&&p===PL){p.kx+=sin(ang)*14;p.kz+=cos(ang)*14}const u=T.A.find(a=>a.ph);if(u)startA(e,u)}
   phFx(e);
   if(T.blink&&e.act&&e.state!='atk'&&e.state!='stun'){e.blT=(e.blT===undefined?6:e.blT)-dt;if(e.blH===undefined||e.blH<e.hp)e.blH=e.hp;if(e.blT<0&&d<5||e.blH-e.hp>e.mhp*.17){e.blH=e.hp;runEV('blink',e);e.blT=rnd(6.5,10)*(e.ph2?.75:1);e.cd=min(e.cd,.5);return}}
   e.ai-=dt;if(e.ai<=0){e.ai=.3;e.los=d<45&&losClear(e.x,e.y+1.4*T.scale,e.z,p.x,p.y+1.3,p.z);
@@ -3634,7 +3942,8 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
     if(!e.seen&&!boss&&p.state!='dead'&&d<T.sight*(p.mount?1.25:1)&&e.los&&(abs(angDiff(e.yaw,ang))<1.15||d<3.5||(p.spd>6&&d<10))){e.seen=1;for(const q of EN)if(q!==e&&!q.T.boss&&hyp(q.x-e.x,q.z-e.z)<7)q.seen=1;snd(T.q?'growl':'alert',e)}}
   if(p.state=='dead'&&e.state!='atk'&&!boss){e.seen=0;if(e.state!='idle'&&e.state!='home')setSt(e,'home')}
   const hd=hyp(e.x-e.hx,e.z-e.hz);if(!boss&&e.seen&&(hd>(T.q?55:46)||depthAt(e.x)&&!e.los&&d>21)&&e.state!='atk'){e.seen=0;setSt(e,'home')}
-  switch(e.state){
+  if(e.bid=='triad'&&e.act&&(e.state=='chase'||e.state=='wait'))moveOath(e,d,ang,dt);
+  else switch(e.state){
    case'idle':if(e.seen&&(!boss||e.act)){e.state='chase';break}if(!boss){if(e.cd<0){e.cd=rnd(3,8);e.wk=rnd()<.5?rnd(1,2.4):0;e.wa=hd>4?Math.atan2(e.hx-e.x,e.hz-e.z):rnd(TAU)}if(e.wk>0){e.wk-=dt;eMove(e,e.wa,T.sp*.6,dt,e.wa)}}break;
    case'home':if(e.seen&&hd<25){e.state='chase';break}if(hd<2){e.state='idle';if(!e.seen)e.hp=e.mhp}else{const a=e.via?Math.atan2(e.via.x-e.x,e.via.z-e.z):Math.atan2(e.hx-e.x,e.hz-e.z);eMove(e,a,T.sp*1.8,dt,a)}break;
    case'chase':{if(!e.seen){e.state='home';break}if(p.state=='dead')break;
@@ -3682,14 +3991,14 @@ function findNear(){const p=PL;if(p.state!='move')return null;if(!p.swim&&critT(
   for(const i of ITEMS)if(!S.f[i.id]&&hyp(p.x-i.x,p.z-i.z)<2&&abs(p.y-hAt(i.x,i.z))<2)return{k:'item',i,t:'Raccogli'};
   if(S.drop&&hyp(p.x-S.drop.x,p.z-S.drop.z)<2.4&&abs(p.y-hAt(S.drop.x,S.drop.z))<2.4)return{k:'drop',t:'Recupera le ceneri perdute'};
   if(hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
-  if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:WF('beast')&&WF('serin')?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
+  if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:hasSeals()?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
 function interact(){const n=G.near;if(!n)return;
   if(n.k=='passage')passage(n.d,n.out);
   else if(n.k=='fire'){if(inFight())return toast('Non mentre combatti',1.5);dismount();const f=n.f;if(!S.fires[f.id]){S.fires[f.id]=1;S.fire=f.id;save();snd('fireon');big('FALÒ ACCESO',f.n,2.4,'#e8b45a');burst(f.x,hAt(f.x,f.z)+.6,f.z,60,5,1.3,.4,FXD.ash,-1);PL.hp=mHP();PL.fl=mFL();PL.fp=mFP()}else restAt(f)}
   else if(n.k=='item'){const i=n.i;S.f[i.id]=1;snd('item');if(i.k=='seed'){S.seeds++;PL.fl++}else if(i.k=='stone')S.stone++;else if(WPN[i.k])addWp(i.k);const nm=WPN[i.k]?[WPN[i.k].n,'premi {swap} per impugnarla, o sceglila a un falò']:INAME[i.k];toast(`${nm[0]}: ${nm[1]}`,4);save()}
   else if(n.k=='drop'){S.souls+=S.drop.n;toast(`Recuperate ${S.drop.n} ceneri`,2.5);burst(S.drop.x,hAt(S.drop.x,S.drop.z)+.6,S.drop.z,40,3,1,.3,FXD.ash,-1);S.drop=null;snd('item');save()}
   else if(n.k=='npc')talk();
-  else if(n.k=='gate'){if(WF('beast')&&WF('serin')){if(NET.cl)send({t:'gate'});else openGate()}else{const m=[];if(!WF('beast'))m.push('la Bestia nella palude, a ovest');if(!WF('serin'))m.push('la Lama fra le rovine, a est');tip('Due Sigilli lo tengono chiuso. Li custodiscono: '+m.join(' e ')+'.',6)}}}
+  else if(n.k=='gate'){if(hasSeals()){if(NET.cl)send({t:'gate'});else openGate()}else{const m=[];if(!WF('beast'))m.push('la Bestia nella palude, a ovest');if(!WF('serin'))m.push('la Lama fra le rovine, a est');if(!WF('triad'))m.push('i Tre Giurati nel Chiostro a ovest del ponte');tip('Sigilli '+(3-m.length)+'/3. Cerca '+m.join(' e ')+'.',6)}}}
 
 /* ===== TELECAMERA ===== */
 const CAM={x:0,y:0,z:0,dx:0,dy:0,dz:1,d:4.6,ty:0,l:0};
@@ -3715,7 +4024,7 @@ function update(dt){G.t+=dt;S.time+=dt;tickClock(dt);const ox=PL.x,oz=PL.z;updP(
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=11,MAXP=4;
+const NVER=12,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];
@@ -3742,7 +4051,7 @@ function canHit(e,p=PL,origin){
 function focusBoss(){
   if(G.boss&&G.boss.act&&G.boss.state!='dead'&&PL.inA)return;
   let next=null;
-  for(const e of EN)if(e.bid&&e.act&&e.state!='dead'&&depthAt(e.x)===depthAt(PL.x)){
+  for(const e of EN)if(e.bid&&!e.T.oathGuard&&e.act&&e.state!='dead'&&depthAt(e.x)===depthAt(PL.x)){
     next=e;if(inside(arenaOf(e),PL))break
   }
   if(G.boss!==next){
@@ -3765,7 +4074,8 @@ const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 const put=(c,m)=>{if(c&&c.readyState=='open'&&c.bufferedAmount<2e5)try{c.send(JSON.stringify(m))}catch(e){}};
 const send=(m,not)=>{if(NET.on)for(const L of NET.peers)if(L!==not)put(L.ev,m)};
 const BID=Object.keys(BOSS),WKEYS=[...BID,'gate'];
-const typeOf=i=>i>=300?'wolf':i>=200?BID[i-200]:SP[i]&&SP[i][0];
+const oathTypes=new Map(oathRoles.slice(1).map(q=>[q.id,q.type]));
+const typeOf=i=>i>=300?'wolf':i>=200?oathTypes.get(i)||BID[i-200]:SP[i]&&SP[i][0];
 function rescale(){
   for(const e of EN){
     const c=coopM(e.T),k=c/e.cm,po=maxPoise(e.T);
@@ -3889,19 +4199,22 @@ function updRP(r,dt){const n=r.net;if(!r.ok||!n)return;n.t+=dt;r.time+=dt;if(n.t
 /* ---------- nemici: chi ospita manda, l'altro segue ---------- */
 const SNM=['idle','home','chase','wait','atk','stag','stun','dead'];
 function sendS(to){const RP=to.r,L=[];for(const e of EN){if(e.far&&!e.act)continue;const d=hyp(e.x-RP.x,e.z-RP.z);if(d>105&&!e.act)continue;L.push([e.act?-1:d,e])}L.sort((a,b)=>a[0]-b[0]);
-  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)])})}
+  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)|(e.ph3?16:0)|(e.lit?32:0)])})}
 function gotS(m){if(m.q<=NET.rq||!Array.isArray(m.e))return;NET.rq=m.q;if(fin(m.hour)&&m.hour>=0&&m.hour<24)changeHour(m.hour);if(fin(m.clock))NET.clockOffset=m.clock-S.time;const now=performance.now();for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;GATE.on=!NET.wf.gate;
   for(const a of m.e){const id=a[0],ty=typeOf(id),st=SNM[a[7]];if(!ty||!st||!fin(...a.slice(1,8),...a.slice(9)))continue;let e=NET.em.get(id);
     if(e&&e.state=='dead'&&st!='dead'){EN.splice(EN.indexOf(e),1);NET.em.delete(id);e=null}
     if(st=='dead'){if(e)e.sT=now;continue}
-    if(!e){e=spawnE(ty,a[1],a[3]);e.id=id;if(ty in BOSS)e.bid=ty;e.x=a[1];e.y=a[2];e.z=a[3];e.yaw=a[4];e.hp=a[5];EN.push(e);NET.em.set(id,e)}
+    if(!e){e=spawnE(ty,a[1],a[3]);e.id=id;if(ty in BOSS)e.bid=ty;else if(ET[ty].oathGuard)e.bid='triad';e.x=a[1];e.y=a[2];e.z=a[3];e.yaw=a[4];e.hp=a[5];EN.push(e);NET.em.set(id,e)}
     e.sT=now;e.n=[a[1],a[2],a[3],a[4]];if(a[5]<e.hp-1&&!(now-(e.mine||0)<450)){e.flash=.16;e.barT=5;burst(e.x,e.y+1.1*min(e.T.scale,2),e.z,8,3.4,.5,.16,FXD.blood,9,.8);snd('hit',e)}e.hp=a[5];e.mhp=a[6];
     const c=Object.hasOwn(CL,a[8])?CL[a[8]]:null,f=a[16],was=e.state;if(st!=was||c!==e.clip||a[15]!==e.an){e.state=st;e.clip=c;e.ct=a[9];if(a[15]!==e.an){e.an=a[15];e.hit=0;e.sn=0}if(st=='stun'&&was!='stun'){snd('break',e);burst(e.x,e.y+1.2*e.T.scale,e.z,24,5,.6,.18,FXD.spark);if(hyp(e.x-PL.x,e.z-PL.z)<5+e.T.r)toast('Postura spezzata! Premi {use} per il colpo critico',2.2)}}
     else if(abs(a[9]-e.ct)>.14)e.ct=a[9];else e.ct=lerp(e.ct,a[9],.15);
     e.as=a[10];e.spd=a[11];e.mf=a[12];e.ms=a[13];e.atk=e.T.A[a[14]]||null;if(f&1&&!e.seen&&!e.T.boss)snd(e.T.q?'growl':'alert',e);e.seen=f&1;e.critD=f&8;
-    if(f&4&&!e.ph2){snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);burst(e.x,e.y+1.3*e.T.scale,e.z,70,9,1.1,.5,e.T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss),0);const A=Math.atan2(PL.x-e.x,PL.z-e.z);if(hyp(PL.x-e.x,PL.z-e.z)<5){PL.kx+=sin(A)*14;PL.kz+=cos(A)*14}}e.ph2=f&4;
+    if(e.bid=='triad'){
+      if(ty=='triad')bindOath(e,f&16?3:f&4?2:1);
+      e.lit=f&32
+    }else if(f&4&&!e.ph2){snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);burst(e.x,e.y+1.3*e.T.scale,e.z,70,9,1.1,.5,e.T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss),0);const A=Math.atan2(PL.x-e.x,PL.z-e.z);if(hyp(PL.x-e.x,PL.z-e.z)<5){PL.kx+=sin(A)*14;PL.kz+=cos(A)*14}}e.ph2=f&4;
     if(e.bid&&e.T.night&&!(f&2)&&!isNight()){dismissNight(e);continue}
-    if(e.bid&&f&2&&!e.act){snd('roar',e);if(inside(arenaOf(e),PL))dismount()}e.act=f&2}
+    if(e.bid&&!e.T.oathGuard&&f&2&&!e.act){snd('roar',e);if(inside(arenaOf(e),PL))dismount()}e.act=f&2}
   focusBoss();
   for(const[id,e]of NET.em)if(now-e.sT>1800&&e.state!='dead'){NET.em.delete(id);const i=EN.indexOf(e);if(i>=0)EN.splice(i,1);if(G.boss===e)G.boss=null;if(G.lock===e)G.lock=null}}
 function cliE(e,dt){const T=e.T;if(e.state=='dead')return deadE(e,dt);e.far=0;e.time+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);if(e.barT>0)e.barT-=dt;if(e.barT2>0)e.barT2-=dt;const n=e.n;if(n){const k=1-Math.exp(-13*dt);if(hyp(n[0]-e.x,n[2]-e.z)>7){e.x=n[0];e.z=n[2]}e.x=lerp(e.x,n[0],k);e.y=lerp(e.y,n[1],k);e.z=lerp(e.z,n[2],k);e.yaw+=angDiff(e.yaw,n[3])*k}
@@ -3914,7 +4227,7 @@ function pickTg(e,dt){if(!RPS.length)return PL;e.tgT=(e.tgT||0)-dt;const a=arena
   // i boss ogni tanto cambiano bersaglio, cosi nessuno resta al sicuro
   if(e.T.boss&&rnd()<.3){const L=[PL,...RPS].filter(q=>(q===PL||q.ok)&&q.state!='dead'&&eligible(q)&&hyp(q.x-e.x,q.z-e.z)<26);if(L.length)b=L[rnd(L.length)|0]}e.tg=b;e.tgT=e.T.boss?rnd(2,5):1.3}return e.tg}
 function anyIn(a,pad){const q=p=>p.state!='dead'&&inside(a,p,pad);return q(PL)||RPS.some(r=>r.ok&&q(r))}
-function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
+function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;if(e.type=='triad')restoreOath(e);clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
 function eHit(e){const a=e.atk,c=e.clip,p=PL,T=e.T;if(e.state!='atk'||!a||!a.d||!c||!c.hit||e.hit||e.ct<c.hit[0]||e.ct>c.hit[1])return;const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);
   if(d<c.hit[2]*T.scale*(T.reach||1)+p.T.r&&(!depthAt(p.x)||losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z))&&abs(p.y-e.y-(e.lift||0)*.6)<1.5*T.scale+.5&&(d<T.r+.5||abs(angDiff(e.yaw,Math.atan2(dx,dz)))<c.hit[3])&&hurtP(a.d*e.dm*rnd(.94,1.06),e,{kb:a.kb,nb:a.nb}))e.hit=1}
 function pushP(e,p){if(p.state=='roll'||p.state=='dead'||e.lift>.4||e.bid&&!inside(arenaOf(e),p))return;const T=e.T,big=T.boss||T.scale>2,dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz),m=T.r*.9+p.T.r;if(d>=m||d<.01||p.y>=e.y+1.5*T.scale)return;const q=m-d;let k=NET.cl||big?1:.3;if(p!==PL){if(big)return;k=0}e.x-=dx/d*q*(1-k);e.z-=dz/d*q*(1-k);if(p===PL){p.x+=dx/d*q*k;p.z+=dz/d*q*k}}
@@ -3923,7 +4236,7 @@ function bodyFx(e,d){const T=e.T;if(T.q){const k=.6*T.scale,s=sin(e.yaw)*k,c=cos
 function deadE(e,dt){const T=e.T;e.t+=dt;e.ct+=dt;if(e.t>1.5){e.dis=min(1,(e.t-1.5)/1.4);if(rnd()<.6)emit(e.x+rnd(-.6,.6)*T.scale,e.y+rnd(.1,.5)*T.scale,e.z+rnd(-.6,.6)*T.scale,0,rnd(.5,1.8),0,1,.2,1,.45,.12)}if(e.dis>=1){e.gone=1;NET.em.delete(e.id)}else animate(e,dt);e.flash=0}
 const runEV=(n,e,a)=>{send({t:'ev',n,i:e.id});EV[n](e,a)};
 function gateFx(){GATE.on=false;snd('break');snd('win');shake(.6);for(let i=0;i<90;i++)emit(rnd(-6,6),14+rnd(9),-92,rnd(-1,1),rnd(0,3),rnd(1,5),rnd(.8,2),.5,1,.6,.2);big('IL CANCELLO CEDE','Rocca Cinerea',3,'#e8b45a');save()}
-function openGate(){if(S.f.gate||!(S.f.beast&&S.f.serin))return;S.f.gate=1;send({t:'gateok'});gateFx()}
+function openGate(){if(NET.cl||S.f.gate||!hasSeals())return;S.f.gate=1;send({t:'gateok'});gateFx()}
 
 function netTick(dt){if(!NET.on)return;const now=performance.now();for(const L of NET.peers.slice())if(now-L.last>12000)lost(L,'ha perso la connessione');if(!NET.on)return;for(const r of RPS)updRP(r,dt);if(G.mode=='title')return;
   NET.tP+=dt;if(NET.tP>.033){NET.tP=0;sendP()}if(!NET.cl){NET.tS+=dt;if(NET.tS>.05){NET.tS=0;for(const L of NET.peers)if(L.r.ok)sendS(L)}}NET.tG+=dt;if(NET.tG>2){NET.tG=0;send({t:'ping',a:now})}}
@@ -4677,7 +4990,7 @@ function drawEnt(u,e){const f=e.flash>0?e.flash/.16*.55:0;gl.uniform4f(u.uTint,1
 function blob(x,z,r,a){const n=10,d=hyp(x-CAM.x,z-CAM.z);if(d>55)return;const o=.04+d*.003,offset=shadows.active?0:r*.35,cx=x-E.dir[0]*offset,cz=z-E.dir[2]*offset;if(shadows.active){r*=.83;a*=.72}let px,py,pz;for(let i=0;i<=n;i++){const t=i/n*TAU,X=cx+cos(t)*r*1.15,Z=cz+sin(t)*r*1.15,Y=hAt(X,Z)+o;if(i){dv(x,hAt(x,z)+o,z,0,0,0,a);dv(px,py,pz,0,0,0,0);dv(X,Y,Z,0,0,0,0)}px=X;py=Y;pz=Z}}
 function disc(x,z,r,c,a,ra){const n=18;let p=null;const y0=hAt(x,z)+.08;for(let i=0;i<=n;i++){const t=i/n*TAU,X=x+cos(t)*r,Z=z+sin(t)*r,q=[X,hAt(X,Z)+.08,Z,x+cos(t)*r*.86,0,z+sin(t)*r*.86];q[4]=hAt(q[3],q[5])+.09;if(p){dv(x,y0,z,c[0]*a*.4,c[1]*a*.4,c[2]*a*.4,a*.35);dv(p[0],p[1],p[2],c[0]*a,c[1]*a,c[2]*a,a*.5);dv(X,q[1],Z,c[0]*a,c[1]*a,c[2]*a,a*.5);
     for(const k of[[p,0],[q,0],[q,3],[p,0],[q,3],[p,3]])dv(k[0][k[1]],k[0][k[1]+1]+.01,k[0][k[1]+2],c[0]*ra,c[1]*ra,c[2]*ra,0)}p=q}}
-function trail(e,dt){const c=e.clip;e.tr=e.tr||[];for(const t of e.tr)t[6]-=dt;while(e.tr.length&&e.tr[0][6]<=0)e.tr.shift();if(e.T.q||!c||!c.hit||e.state=='dead')return;if(e.ct>c.hit[0]-.05&&e.ct<c.hit[1]+.05){const wp=e===PL?S.wp:e.pid!==undefined?e.wp:{guard:'sword',hollow:'sword',knight:'gs',giant:'club',veglia:'halb',serin:'kat',king:'king',gorm:'maul',vark:'maul',neride:'spear',drowned:'spear',cinder:'staff',oswin:'halb',iriel:'kat',nivara:'spear',shade:'staff',salmar:'anchor',salter:'spear',eidra:'staff',seer:'staff',malcor:'gs',soren:'spear',rootborn:'sword',frostkin:'spear'}[e.type];if(!wp||wp=='bow'||wp=='hex')return;const L=WP[wp].len,o=c.lh?144:132,a=affPt(e.B,o,0,0,L*.35),b=affPt(e.B,o,0,0,L);e.tr.push([...a,...b,.16])}}
+function trail(e,dt){const c=e.clip;e.tr=e.tr||[];for(const t of e.tr)t[6]-=dt;while(e.tr.length&&e.tr[0][6]<=0)e.tr.shift();if(e.T.q||!c||!c.hit||e.state=='dead')return;if(e.ct>c.hit[0]-.05&&e.ct<c.hit[1]+.05){const wp=e===PL?S.wp:e.pid!==undefined?e.wp:{guard:'sword',hollow:'sword',knight:'gs',giant:'club',veglia:'halb',triad:'halb',triadBlade:'kat',triadStaff:'staff',serin:'kat',king:'king',gorm:'maul',vark:'maul',neride:'spear',drowned:'spear',cinder:'staff',oswin:'halb',iriel:'kat',nivara:'spear',shade:'staff',salmar:'anchor',salter:'spear',eidra:'staff',seer:'staff',malcor:'gs',soren:'spear',rootborn:'sword',frostkin:'spear'}[e.type];if(!wp||wp=='bow'||wp=='hex')return;const L=WP[wp].len,o=c.lh?144:132,a=affPt(e.B,o,0,0,L*.35),b=affPt(e.B,o,0,0,L);e.tr.push([...a,...b,.16])}}
 const WCOL={kat:[.5,.68,1],king:[1,.45,.12],dual:[.85,.25,.2],maul:[.7,.6,.45]};
 function drawTrail(e){const T=e.tr;if(!T||T.length<2)return;const c=e===PL||e.pid!==undefined?(e.ch>=.8?[1,.75,.3]:WCOL[e===PL?S.wp:e.wp]||[.75,.72,.65]):e.type=='king'?[1,.42,.1]:e.type=='serin'?[.45,.62,1]:e.atk&&e.atk.nb?[1,.2,.12]:[.6,.5,.42];
   for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],f=a[6]/.16*.75,g=b[6]/.16*.75;dv(a[0],a[1],a[2],0,0,0,0);dv(a[3],a[4],a[5],c[0]*f,c[1]*f,c[2]*f,f*.2);dv(b[3],b[4],b[5],c[0]*g,c[1]*g,c[2]*g,g*.2);dv(a[0],a[1],a[2],0,0,0,0);dv(b[3],b[4],b[5],c[0]*g,c[1]*g,c[2]*g,g*.2);dv(b[0],b[1],b[2],0,0,0,0)}}
@@ -4749,10 +5062,11 @@ function render(dt){frameN++;updCam(dt);const room=depthAt(PL.x),q=QL[O.q],far=r
   for(const h of HZ){if(h.k=='pillar'&&!h.hit){const k=clamp(h.t/h.dl,0,1);disc(h.x,h.z,h.R,h.c,.18+.4*k,.5+.5*k)}else if(h.k=='pool'){const k=min(1,h.t)*min(1,(h.life-h.t)*2);disc(h.x,h.z,h.R,[.3,.42,.08],.6*k,.25*k)}
     else if(h.k=='thread')drawFrostThread(h);
     else if(h.k=='ring'){if(h.t<(h.dl||0)){disc(h.x,h.z,1.25,h.c,.22,.52);continue}const n=30,f=max(0,1-h.r/h.R)*.8+.15;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,p=(t,r,y)=>{const x=h.x+cos(t)*r,z=h.z+sin(t)*r;return[x,hAt(x,z)+y,z]},A=p(a,h.r,.55),B=p(b,h.r,.55),C=p(a,h.r,.03),D=p(b,h.r,.03),c=h.c;for(const[v,m]of[[C,f],[D,f],[A,0],[A,0],[D,f],[B,0]])dv(v[0],v[1],v[2],c[0]*m,c[1]*m,c[2]*m,m*.3)}}}
+  if(G.boss?.bid=='triad')drawOath();
   drawFlames();trail(PL,dt);drawTrail(PL);for(const r of RPS)if(r.ok){trail(r,dt);drawTrail(r)}for(const e of EN)if(e.vis){trail(e,dt);drawTrail(e)}
   // muro di nebbia dell'arena
   const bb=G.boss&&ARENAS[BOSS[G.boss.bid].a];if(bb&&!bb.open){const c=G.boss.T.col||(G.boss.type=='king'?[.9,.42,.15]:G.boss.type=='serin'?[.5,.6,1]:[.55,.65,.35]),n=40;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,y0=hAt(bb.x+cos(a)*bb.r,bb.z+sin(a)*bb.r),y1=hAt(bb.x+cos(b)*bb.r,bb.z+sin(b)*bb.r),f=.34+.12*sin(i*2.1+G.t*2),g=.34+.12*sin((i+1)%n*2.1+G.t*2),X=bb.x+cos(a)*bb.r,Z=bb.z+sin(a)*bb.r,U=bb.x+cos(b)*bb.r,V=bb.z+sin(b)*bb.r;for(const v of[[X,y0-.3,Z,f],[U,y1-.3,V,g],[X,y0+5,Z,0],[X,y0+5,Z,0],[U,y1-.3,V,g],[U,y1+5,V,0]])dv(v[0],v[1],v[2],c[0]*v[3],c[1]*v[3],c[2]*v[3],v[3]*.7)}}
-  if(!WF('gate')&&hyp(PL.x,PL.z+92)<110){const s=(WF('beast')?1:0)+(WF('serin')?1:0),c=[.95,.6,.22];for(let i=0;i<8;i++)for(let j=0;j<4;j++){const f=(a,b)=>{const k=.42+.14*sin(a*1.9+G.t*1.3+b)*cos(b*1.4-G.t)-s*.1;dv(-6.4+a*1.6,13.7+b*2.5,-92,c[0]*k,c[1]*k,c[2]*k,k*.95)};f(i,j);f(i+1,j);f(i,j+1);f(i,j+1);f(i+1,j);f(i+1,j+1)}}
+  if(!WF('gate')&&hyp(PL.x,PL.z+92)<110){const s=sealCount(),c=[.95,.6,.22];for(let i=0;i<8;i++)for(let j=0;j<4;j++){const f=(a,b)=>{const k=.42+.14*sin(a*1.9+G.t*1.3+b)*cos(b*1.4-G.t)-s*.1;dv(-6.4+a*1.6,13.7+b*2.5,-92,c[0]*k,c[1]*k,c[2]*k,k*.95)};f(i,j);f(i+1,j);f(i,j+1);f(i,j+1);f(i+1,j);f(i+1,j+1)}}
   // bagliore degli oggetti: colonna di luce
   for(const i of ITEMS){if(S.f[i.id])continue;const d=hyp(i.x-CAM.x,i.z-CAM.z);if(d>60)continue;const y=hAt(i.x,i.z),c=i.k=='stone'?[.5,.6,.75]:[1,.75,.25],a=.22+.06*sin(G.t*3+i.x),w=.12,rx=CAMR[0]*w,rz=CAMR[2]*w;for(const v of[[-1,0,0],[0,0,1],[0,2.6,0],[0,0,1],[1,0,0],[0,2.6,0]])dv(i.x+rx*v[0],y+v[1],i.z+rz*v[0],c[0]*a*v[2]*2,c[1]*a*v[2]*2,c[2]*a*v[2]*2,0)}
   weatherDrawFx(room);
@@ -5132,7 +5446,7 @@ function mapPoints(){
     for(const {x,z,n} of hamlets)marks.push({type:'village',x,z,n})
   }
   for(const [x,z,n] of goals())marks.push({type:'goal',x,z,n});
-  for(const id of BID)if(id!='king'&&!BOSS[id].seal&&!WF(id)&&(!ET[id].night||nightArenaOpen())){
+  for(const id of BID)if(id!='king'&&(!BOSS[id].seal||id=='triad'&&WF('gate'))&&!WF(id)&&(!ET[id].night||nightArenaOpen())){
     const a=ARENAS[BOSS[id].a];if(depthAt(a.x)===room)marks.push({type:'boss',x:a.x,z:a.z,n:ET[id].n,night:a.night})
   }
   for(const f of FIRES)if(S.fires[f.id]&&depthAt(f.x)===room)marks.push({...f,type:'fire'});
@@ -5643,7 +5957,13 @@ function hud(dt){const p=PL;
   }
   soV+=(S.souls-soV)*min(1,dt*7);if(abs(soV-S.souls)<1)soV=S.souls;const so=Math.round(soV).toLocaleString('it');if(so!=soS)$('#souls span').textContent=soS=so;
   const pr=G.near&&!G.lockPrompt?G.near.t:'';if(pr!=prS){prS=pr;prEl.classList.toggle('hid',!pr);prEl.innerHTML='<b></b>';bindHint(prEl.firstChild,'{use}');prEl.append(pr)}
-  const b=G.boss;if(b){const q=b.hp/b.mhp;HB.bd=HB.bd<q?q:max(q,HB.bd-dt*.25);sx(bossEl.querySelector('i'),q);sx(bossEl.querySelector('.bar b'),HB.bd);const n=b.barT2>0?b.dmgN:'';if(bossEl._n!==n)bossEl.children[1].textContent=bossEl._n=n}else if(!bossEl.classList.contains('hid')){bossEl.classList.add('hid');HB.bd=1}
+  const b=G.boss;if(b){
+    if(b.type=='triad'){
+      const phase=b.ph3?2:b.ph2?1:0;
+      const title=b.T.n+' · '+['I','II','III'][phase]+' · '+oathPhases[phase];
+      if(bossEl.children[0].textContent!==title)bossEl.children[0].textContent=title
+    }
+    const q=b.hp/b.mhp;HB.bd=HB.bd<q?q:max(q,HB.bd-dt*.25);sx(bossEl.querySelector('i'),q);sx(bossEl.querySelector('.bar b'),HB.bd);const n=b.barT2>0?b.dmgN:'';if(bossEl._n!==n)bossEl.children[1].textContent=bossEl._n=n}else if(!bossEl.classList.contains('hid')){bossEl.classList.add('hid');HB.bd=1}
   let k=0;for(const e of EN){if(k>=8)break;if(e===b||e.state=='dead'&&!(e.barT2>0)||!(e.barT>0||e===G.lock)||!e.vis)continue;const s=project(e.x,e.y+(e.lift||0)+(e.T.q?1.35:1.95)*e.T.scale,e.z);if(!s)continue;const d=EBS[k++];d.classList.remove('hid');d.style.transform=`translate(${s[0]|0}px,${s[1]|0}px)`;sx(d.children[0],e.hp/e.mhp);const n=e.barT2>0?e.dmgN:'';if(d._n!==n)d.children[1].textContent=d._n=n}for(;k<8;k++)EBS[k].classList.add('hid');
   mateHud();
   const L=G.lock,s=L&&project(L.x,L.y+(L.lift||0)+(L.T.q?.8:1.15)*L.T.scale,L.z);lockEl.classList.toggle('hid',!s);if(s)lockEl.style.transform=`translate(${s[0]|0}px,${s[1]|0}px)`;
@@ -5657,7 +5977,7 @@ const goals=()=>{
     if(WF(room.boss))return [[room.arena.x,room.arena.z,'Ritorno in superficie']];
     return S.fires[room.id]?[]:[[room.hearth.x,room.hearth.z,'Accendi il falò']]
   }
-  const g=[];if(!WF('beast'))g.push([ARENAS.beast.x,ARENAS.beast.z,'Bestia del Muschio']);if(!WF('serin'))g.push([ARENAS.serin.x,ARENAS.serin.z,'Lama della Luna']);if(!g.length&&!WF('king'))g.push(WF('gate')?[0,-182,'Re di Cenere']:[0,-90,'Cancello della Rocca']);return g};
+  const g=[];if(!WF('beast'))g.push([ARENAS.beast.x,ARENAS.beast.z,'Bestia del Muschio']);if(!WF('serin'))g.push([ARENAS.serin.x,ARENAS.serin.z,'Lama della Luna']);if(!WF('triad')&&!WF('gate'))g.push([ARENAS.triad.x,ARENAS.triad.z,ET.triad.n]);if(!g.length&&!WF('king'))g.push(WF('gate')?[0,-182,'Re di Cenere']:[0,-90,'Cancello della Rocca']);return g};
 
 /* ===== MENU ===== */
 const mEl=$('#menu'),mList=mEl.querySelector('.list');let MI=null;
@@ -5688,7 +6008,7 @@ In acqua · {dive} scendi · {jump} risali · {use} raccogli
 {mount} Cervo · {swap} cambia arma · {book} Cronaca
 {map} mappa · {pause} pausa · {filters} scorri i menu
 In gruppo · Premi {chat} per la chat scritta · {voice} microfono`];
-function titleMenu(){G.mode='title';$('#hud').classList.add('hid');const it=[];if(hasSave())it.push({t:'Continua',f:()=>{loadS();begin()}});it.push({t:'Nuova partita',f:()=>{if(hasSave())menu('Ricominciare?','La partita salvata verrà cancellata.',[{t:'No, torna indietro',f:titleMenu},{t:'Sì, nuova partita',f:()=>{S=newS();begin()}}],{cls:'title'});else{S=newS();begin()}}},{t:'Gioca con altri',f:()=>coopM_(titleMenu)},{t:'Opzioni',f:()=>options(titleMenu)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:titleMenu}],{back:titleMenu})});menu('CENERE<br>ANTICA','Due Sigilli. Un cancello. Un re che non vuole spegnersi.',it,{cls:'title'})}
+function titleMenu(){G.mode='title';$('#hud').classList.add('hid');const it=[];if(hasSave())it.push({t:'Continua',f:()=>{loadS();begin()}});it.push({t:'Nuova partita',f:()=>{if(hasSave())menu('Ricominciare?','La partita salvata verrà cancellata.',[{t:'No, torna indietro',f:titleMenu},{t:'Sì, nuova partita',f:()=>{S=newS();begin()}}],{cls:'title'});else{S=newS();begin()}}},{t:'Gioca con altri',f:()=>coopM_(titleMenu)},{t:'Opzioni',f:()=>options(titleMenu)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:titleMenu}],{back:titleMenu})});menu('CENERE<br>ANTICA','Tre Sigilli. Un cancello. Un re che non vuole spegnersi.',it,{cls:'title'})}
 function begin(){LIFE++;initAudio();G.zone=-1;G.mode='play';G.boss=null;PL.dis=0;for(const k in BOSS)if(S.f[k]&&BOSS[k].wp)addWp(BOSS[k].wp);toFire(S.fire,!NET.cl);updEnv(0,1);$('#hud').classList.remove('hid');HB.d=1;soV=S.souls;GATE.on=!WF('gate');if(NET.cl){EN=[];NET.em.clear();PRJ.length=HZ.length=0;G.boss=G.lock=null}closeMenu();lockP();save()}
 function pause(){if(G.mode!='play')return;menu('Pausa',NET.on?`Siete in ${RPS.length+1}: il mondo non si ferma.`+(NET.cl?' Solo chi ospita può invitare altri.':''):'',[{t:'Riprendi',f:closeMenu},...(NET.on?[...RPS.map(r=>({t:'Raggiungi '+r.name,off:inFight()||!r.ok||r.state=='dead'||PL.state=='dead',f:()=>{dismount();closeMenu();nearTo(r.x,r.z)}})),...(NET.cl?[]:[{t:'Invita un altro',r:`${RPS.length+1} di ${MAXP}`,off:RPS.length>=MAXP-1,f:()=>hostM(pauseM)}]),{t:'Chat vocale',r:['non attiva','spento','acceso'][micS()],f:()=>voiceM(pauseM)},{t:NET.cl?'Lascia il gruppo':'Sciogli il gruppo',f:()=>{closeMenu();netEnd('Collegamento chiuso.')}}]:[{t:'Invita un collega',off:!!G.boss,f:()=>hostM(pauseM)}]),{t:'Opzioni',f:()=>options(pauseM)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:pauseM}],{back:pauseM})},{t:document.fullscreenElement?'Esci da schermo intero':'Schermo intero',f:()=>{fullS();closeMenu()}},{t:'Salva e torna al titolo',off:inFight(),f:()=>{save();netEnd();titleMenu()}}],{back:closeMenu})}
 const pauseM=()=>{G.mode='play';pause()};
@@ -5706,7 +6026,7 @@ function levelM(b){const c=xpCost(),no=S.souls<c,up=k=>()=>{S.souls-=c;S.lv[k]++
 function forgeM(b){const n=S.up+1,mx=S.up>=8;menu('Forgia',mx?'L\'arma ha raggiunto il suo apice.':`Da +${S.up} a +${n}: danno da ${Math.round(pDmg())} a ${Math.round(pDmg()/(1+.13*S.up)*(1+.13*n))}. Vale per tutte le armi.\nPietre possedute: ${S.stone}`,[{t:'Potenzia',r:mx?'':`${n} ${n>1?'pietre':'pietra'}`,off:mx||S.stone<n,f:()=>{S.stone-=n;S.up++;snd('parry');save();forgeM(b)}},{t:'Indietro',f:b}],{back:b})}
 function weapM(b){menu('Armi','Con {swap} passi al volo fra le ultime due. Il danno tiene conto di Forza e forgia.',S.wps.map(k=>({t:WPN[k].n+(k==S.wp?'  (in uso)':k==S.wp2?'  ({swap})':''),r:`Danno ${wDmg(k)}. ${WPN[k].d}`,f:()=>{if(k!=S.wp){S.wp2=S.wp;S.wp=k}PL.mesh=WPN[k].mesh;save();weapM(b)}})).concat({t:'Indietro',f:b}),{back:b})}
 function travelM(b){menu('Viaggia','Scegli un falò già acceso.',FIRES.filter(f=>S.fires[f.id]).map(f=>({t:f.n,r:f.id==S.fire?'sei qui':'',off:f.id==S.fire,f:()=>{fade(1);mEl.className='hid';MI=null;setTimeout(()=>{toFire(f.id);updEnv(0,1);G.zone=-1;save();closeMenu();fade(0)},600)}})).concat({t:'Indietro',f:b}),{back:b})}
-function talk(){const L=WF('king')?['Il re è cenere, finalmente. Il fuoco ora può scegliere da sé dove ardere.']:WF('beast')&&WF('serin')?['Hai entrambi i Sigilli. Il cancello della Rocca Cinerea ti aspetta, a nord.','Aldren brucia da secoli. Quando la sua lama prende fuoco, non restargli vicino.']:S.f.elk?['La Bestia del Muschio dorme nella palude, a ovest. Serin danza fra le rovine, a est. Il bagliore rosso sulla bussola ti guida.','Se un nemico è troppo forte, cerca i Semi di Brace e le Pietre da Forgia. Splendono nell\'erba.']:['Ti sei alzato, dunque. Pochi lo fanno ancora.','L\'Albero brucia da quando re Aldren ha rifiutato di morire. Il suo cancello è chiuso da due Sigilli.','Uno è nella palude, a ovest. L\'altro fra le rovine, a est. Prendili, e metti fine al suo rogo.','Porta con te il Cervo Pallido. Chiamalo con {mount}, corre più veloce del rimorso.'];let i=0;const nx=()=>{if(i<L.length)menu('Nera, custode delle braci',L[i++],[{t:'Continua',f:nx}],{back:nx});else{const n=!S.f.elk;S.f.elk=1;save();send({t:'elk'});closeMenu();if(n){snd('mount');tip('Ottenuto: Cervo Pallido. Premi {mount} per cavalcare.',5)}}};nx()}
+function talk(){const L=WF('king')?['Il re è cenere, finalmente. Il fuoco ora può scegliere da sé dove ardere.']:hasSeals()?['Hai tutti e tre i Sigilli. Il cancello della Rocca Cinerea ti aspetta, a nord.','Aldren brucia da secoli. Quando la sua lama prende fuoco, non restargli vicino.']:S.f.elk?['La Bestia del Muschio dorme nella palude, a ovest. Serin danza fra le rovine, a est. Il bagliore rosso sulla bussola ti guida.','Se un nemico è troppo forte, cerca i Semi di Brace e le Pietre da Forgia. Splendono nell\'erba.']:['Ti sei alzato, dunque. Pochi lo fanno ancora.','L\'Albero brucia da quando re Aldren ha rifiutato di morire. Il suo cancello è chiuso da tre Sigilli.','Cercali nella palude a ovest, fra le rovine a est e nel Chiostro del Giuramento, a ovest del ponte. Prendili, e metti fine al suo rogo.','Porta con te il Cervo Pallido. Chiamalo con {mount}, corre più veloce del rimorso.'];let i=0;const nx=()=>{if(i<L.length)menu('Nera, custode delle braci',L[i++],[{t:'Continua',f:nx}],{back:nx});else{const n=!S.f.elk;S.f.elk=1;save();send({t:'elk'});closeMenu();if(n){snd('mount');tip('Ottenuto: Cervo Pallido. Premi {mount} per cavalcare.',5)}}};nx()}
 function ending(){if(G.mode!='play')return;const m=Math.floor(S.time/60);menu('La cenere si posa','Aldren è caduto e l\'Albero, per la prima volta da secoli, tace.\nTu resti in piedi davanti al trono vuoto.\n\nTempo '+Math.floor(m/60)+' h '+m%60+' min   Morti '+S.deaths+'   Livello '+lvl(),[{t:'Continua a esplorare',f:closeMenu},{t:'Nuovo ciclo, nemici più forti',r:NET.on?'solo da soli':'',off:!!NET.on,f:()=>{S.ng++;for(const k in BOSS)delete S.f[k];delete S.f.gate;S.fire='start';S.drop=null;begin()}}],{back:closeMenu})}
 
 /* ===== MENU CO-OP ===== */
@@ -5903,11 +6223,11 @@ const PROLOGUE=[
   {k:'II · L’Eresia del Rogo',h:'Il Re che non volle piegarsi',
    b:'Disperato, Aldren ascoltò Morwen, la strega delle sfere.\n«Inchioda la tua anima alle radici dell’Albero e dagli fuoco», gli sussurrò lei. «Il calore fermerà l’inverno per sempre.»\n\nIl fabbro Vark forgiò le catene. Ma un uomo solo non bastava a nutrire un dio: ogni fedele della corona fu legato a quel rogo, condannato a bruciare e a rialzarsi finché il Re respira.'},
   {k:'III · Il Peccato Nascosto',h:'Le mani che tremarono',
-   b:'La notte del Rogo, Aldren si inginocchiò davanti all’Albero e non riuscì ad accendere la torcia.\nQualcuno la raccolse dalla polvere per lui.\n\nDa quella notte il cielo brucia di fuliggine. Le acque si sono fatte palude, le città tombe aperte, e i due campioni del Re hanno chiuso la Rocca Cinerea dall’esterno con due Sigilli — non per difenderla, ma per seppellirvi il proprio sovrano ancora vivo.'},
+   b:'La notte del Rogo, Aldren si inginocchiò davanti all’Albero e non riuscì ad accendere la torcia.\nQualcuno la raccolse dalla polvere per lui.\n\nDa quella notte il cielo brucia di fuliggine. Le acque si sono fatte palude, le città tombe aperte, e i campioni del Re insieme ai Tre Giurati hanno chiuso la Rocca Cinerea dall’esterno con tre Sigilli — non per difenderla, ma per seppellirvi il proprio sovrano ancora vivo.'},
   {k:'IV · La Fossa dei Ventisei',h:'Un altro guscio senza nome',
    b:'Dietro la Cappella del Risveglio giacciono ventisei fosse.\nVentisei pellegrini risvegliati prima di te, tutti mandati verso nord con una spada consunta e una menzogna pietosa.\n\nNessuno è mai tornato. Nessuno ricorda più il proprio volto. Tu sei il ventisettesimo.'},
   {k:'V · Cenere Antica',h:'Alzati, senza nome',
-   b:'Le braci crepitano ancora fra le pietre.\nNera ti attende accanto al primo falò, con le mani segnate da una colpa che non osa pronunciare.\n\nTrova i due Sigilli. Apri la Rocca. Guarda ciò che resta di un regno che ha avuto troppa paura di morire.'}
+   b:'Le braci crepitano ancora fra le pietre.\nNera ti attende accanto al primo falò, con le mani segnate da una colpa che non osa pronunciare.\n\nTrova i tre Sigilli. Apri la Rocca. Guarda ciò che resta di un regno che ha avuto troppa paura di morire.'}
 ];
 
 const ZONE_EPITAPHS={
@@ -5957,7 +6277,16 @@ const BOSS_LORE={
   death:['«...se lo incontri dietro il cancello... digli che non ho mai smesso di aspettarlo...»','Ultimo respiro'],
   title:'Ricordo del Sigillo della Luna',
   quote:'«Amava il Re più della propria vita. Proprio per questo non ebbe la forza di ucciderlo, e lo murò vivo nel fuoco.»',
-  text:'Serin era la prima lama di Vael e la sposa promessa di Re Aldren. Dopo la morte della piccola Lira, implorò il sovrano di non ascoltare Morwen. Quando il Rogo divampò, lei impugnò la Lama Lunare per porre fine alla sua agonia — ma la mano le tremò davanti agli occhi dell’uomo che amava.\n\nScelse la codardia più atroce: chiuse il cancello della Rocca con metà del Sigillo e si ritirò fra le rovine di Vael, danzando sola fra case vuote in attesa di uno straniero abbastanza spietato da fare ciò che lei non seppe compiere.'
+  text:'Serin era la prima lama di Vael e la sposa promessa di Re Aldren. Dopo la morte della piccola Lira, implorò il sovrano di non ascoltare Morwen. Quando il Rogo divampò, lei impugnò la Lama Lunare per porre fine alla sua agonia — ma la mano le tremò davanti agli occhi dell’uomo che amava.\n\nScelse la codardia più atroce: chiuse il cancello della Rocca con il proprio Sigillo e si ritirò fra le rovine di Vael, danzando sola fra case vuote in attesa di uno straniero abbastanza spietato da fare ciò che lei non seppe compiere.'
+ },
+ triad:{
+  intro:['«Tre lame, un solo polso. Tre voci, un solo sepolcro. Non passerai.»','Varen, Kael e Liora · I Tre Giurati'],
+  ph2:['«Prendete la mia fiamma, fratelli... non lasciatemi morire da sola...»','Il Primo Sacrificio · Liora'],
+  ph3:['«Ancora insieme, Varen! Spezzalo con tutte e tre le nostre mani!»','Il Giurato Unico · La Fusione'],
+  death:['«...tre voci... tacciono nello stesso respiro... finalmente siamo sciolti...»','Ultimo respiro dei Tre Giurati'],
+  title:'Ricordo del Sigillo del Giuramento',
+  quote:'«Giurarono col sangue che nessuno dei tre avrebbe mai ceduto da solo. Quando la follia arrivò, si trascinarono nell’abisso tenendosi per mano.»',
+  text:'Varen, Kael e Liora erano i Tre Testimoni della Corona, i giudici incaricati di custodire la parola del Re. La notte del Rogo furono i primi tre a tendere i polsi al fuoco per dimostrare al popolo che l’eresia di Aldren non uccideva.\n\nLa brace non li incenerì: saldò i loro tre cuori in un solo battito. Quando Ulmarg e Serin chiusero la Rocca Cinerea, i Tre Giurati presero il terzo Sigillo e si murarono nel Chiostro del Giuramento lungo la via del ponte, terrorizzati dall’idea che uno di loro potesse impazzire e aprire il cancello. Nemmeno la morte li separa davvero: ogni volta che uno cade, la sua anima viene strappata dentro i superstiti finché un solo corpo non brucia con la voce di tutti e tre.'
  },
  fenra:{
   intro:['Un ululato spezzato fende il Bosco Muto: non è fame, è un lutto antico quanto la neve.','Fenra, Lupa d’Inverno'],
@@ -6147,9 +6476,18 @@ const MEMS=[
   quote:'«Quattro anelli per le braccia, due per la corona, uno per la lama. E nessuna fiamma che basti a lavarmi le mani.»',
   text:'Una lastra di ferro battuto conficcata fra gli archi di basalto. È il registro della forgia di Vark la notte del Rogo.\n\nSotto l’elenco delle catene forgiate per Re Aldren, il fabbro ha lasciato un’impronta di mano bruciata fino all’osso.'},
  {id:'mem_gate',x:-5,z:-72,zone:'Soglia della Rocca',
-  title:'Editto dei Due Sigilli',
+  title:'Editto dei Tre Sigilli',
   quote:'«Per pietà di ciò che resta di Vael, questo cancello resterà chiuso. Che il Re bruci solo, finché la cenere non lo avrà dimenticato.»',
-  text:'Un decreto di bronzo fissato davanti al ponte della Rocca, siglato da Serin e Ulmarg. Non era un bando contro gli invasori, ma un sigillo di quarantena contro il loro stesso sovrano.\n\nA margine, qualcuno ha inciso in fretta: «La sorella del Re è fuggita a sud verso la Cappella. Porta ancora la fuliggine sulle dita.»',
+  text:'Un decreto di bronzo fissato davanti al ponte della Rocca, siglato da Ulmarg, Serin e dai Tre Giurati. Non era un bando contro gli invasori, ma un sigillo di quarantena contro il loro stesso sovrano.\n\nA margine, qualcuno ha inciso in fretta: «La sorella del Re è fuggita a sud verso la Cappella. Porta ancora la fuliggine sulle dita.»',
+  clue:1},
+ {id:'mem_triad_pact',x:-13,z:-46,zone:'Chiostro del Giuramento',
+  title:'Patto dei Tre Polsi',
+  quote:'«Se uno di noi cade, gli altri due ne porteranno il respiro. Se due cadono, l’ultimo diverrà tutti e tre.»',
+  text:'Una lastra d’ottone spezzata sulla soglia orientale del Chiostro, segnata da tre impronte di palmi bruciati.\n\nVaren, Kael e Liora la incisero l’alba dopo il Rogo, quando scoprirono che le loro ferite sanguinavano all’unisono. Credevano fosse una grazia della fiamma; capirono troppo tardi che era una catena impossibile da sciogliere.'},
+ {id:'mem_triad_choir',x:-38,z:-20,zone:'Chiostro del Giuramento',
+  title:'Lamento del Coro Spezzato',
+  quote:'«Varen non dorme più. Kael affila la lama sulle proprie nocche. E io sento i loro incubi come fossero miei. Che qualcuno ci uccida in un solo colpo.»',
+  text:'Parole graffiate da Liora sul lato meridionale del Chiostro del Giuramento, accanto a un batacchio di campana fuso dal calore.\n\nIn fondo alla preghiera resta una confessione che Nera non ha mai voluto ripetere: «Non ci siamo fermati qui per proteggere Aldren. Ci siamo fermati perché da questo colle sentiamo ancora sua sorella piangere a sud.»',
   clue:1},
  {id:'mem_throne',x:10,z:-143,zone:'Rocca Cinerea',
   title:'Preghiera del Re Solo',
@@ -6238,13 +6576,13 @@ const VAELIA_ECHO=safeGround(-111,156);
 
 function tarenStage(){if(WF('gate'))return 2;if(WF('serin'))return 1;return 0}
 function vaeliaStage(){
-  if(WF('neride')&&S.f.st_vaelia_1&&(WF('gate')||WF('king')||WF('serin')||WF('beast')))return 2;
+  if(WF('neride')&&S.f.st_vaelia_1&&(WF('gate')||WF('king')||WF('serin')||WF('beast')||WF('triad')))return 2;
   if(WF('neride'))return 1;
   return 0
 }
 function branStage(){
   if(WF('vark'))return 2;
-  if(S.fires.kiln||WF('beast')||WF('serin'))return 1;
+  if(S.fires.kiln||WF('beast')||WF('serin')||WF('triad'))return 1;
   return 0
 }
 function orinStage(){return WF('salmar')?1:0}
@@ -6271,7 +6609,7 @@ function whisper(text,who='',sec=6.5){
 }
 
 /* ---------- aiuto stato storia ---------- */
-const truthCount=()=>['mem_morwen','mem_gate','mem_throne'].filter(k=>S.f[k]).length+(S.f.st_bran_truth?1:0)+(S.f.st_nera_truth?1:0);
+const truthCount=()=>['mem_morwen','mem_gate','mem_throne','mem_triad_choir'].filter(k=>S.f[k]).length+(S.f.st_bran_truth?1:0)+(S.f.st_nera_truth?1:0);
 const hasTruth=()=>!!(S.f.st_nera_truth||S.f.st_bran_truth||truthCount()>=2);
 const memFound=()=>MEMS.filter(m=>S.f[m.id]).length;
 const bossFound=()=>Object.keys(BOSS_LORE).filter(k=>k in BOSS&&(WF(k)||S.f['mem_boss_'+k])).length;
@@ -6375,10 +6713,10 @@ function storyChapters(){
   const ch=[
     {t:'Atto I · Il Risveglio nella Cappella',sub:S.f.elk?'Compiuto':'In corso',
      q:'«Ventisei si sono alzati prima di te. Nessuno ha più risposto al proprio nome.»',
-     b:'Ti sei risvegliato fra le lapidi della Cappella del Risveglio, con la spada consunta di un pellegrino senza passato. Nera, la custode delle braci, ti ha indicato l’Albero in fiamme all’orizzonte e ti ha affidato il Cervo Pallido.\n\nIl suo ordine è semplice e spietato: strappa i due Sigilli a Ulmarg nella Palude di Morgh e a Serin nelle Rovine di Vael, apri la Rocca Cinerea a nord e metti fine al rogo di Re Aldren.'},
-    {t:'Atto II · I Due Sigilli della Quarantena',sub:(WF('beast')&&WF('serin'))?'Entrambi spezzati':`${(WF('beast')?1:0)+(WF('serin')?1:0)} di 2`,
+     b:'Ti sei risvegliato fra le lapidi della Cappella del Risveglio, con la spada consunta di un pellegrino senza passato. Nera, la custode delle braci, ti ha indicato l’Albero in fiamme all’orizzonte e ti ha affidato il Cervo Pallido.\n\nIl suo ordine è semplice e spietato: strappa i tre Sigilli a Ulmarg nella Palude di Morgh, a Serin nelle Rovine di Vael e ai Tre Giurati nel Chiostro del Giuramento, apri la Rocca Cinerea a nord e metti fine al rogo di Re Aldren.'},
+    {t:'Atto II · I Tre Sigilli della Quarantena',sub:hasSeals()?'Tutti e tre spezzati':WF('gate')?'Rocca già aperta':`${sealCount()} di 3`,
      q:'«Non chiusero il cancello per tenere fuori i nemici. Lo chiusero per murarvi dentro il loro Re.»',
-     b:`Sigillo del Muschio (Palude di Morgh): ${WF('beast')?'Spezzato. Ulmarg ha finalmente trovato il freddo che cercava nel fango.':'Ancora intatto. La bestia marcisce nella palude a ovest.'}\n\nSigillo della Luna (Rovine di Vael): ${WF('serin')?'Spezzato. Serin è caduta sussurrando il nome dell’uomo che non seppe uccidere.':'Ancora intatto. La Lama della Luna danza fra le case vuote a est.'}`},
+     b:`Sigillo del Muschio (Palude di Morgh): ${WF('beast')?'Spezzato. Ulmarg ha finalmente trovato il freddo che cercava nel fango.':'Ancora intatto. La bestia marcisce nella palude a ovest.'}\n\nSigillo della Luna (Rovine di Vael): ${WF('serin')?'Spezzato. Serin è caduta sussurrando il nome dell’uomo che non seppe uccidere.':'Ancora intatto. La Lama della Luna danza fra le case vuote a est.'}\n\nSigillo del Giuramento (Chiostro del Giuramento): ${WF('triad')?'Spezzato. Varen, Kael e Liora sono finalmente sciolti dal patto di sangue che li incatenava.':'Ancora intatto. I Tre Giurati vegliano a ovest della via della Rocca, legati a un solo battito.'}`},
     {t:'Atto III · La Verità del Rogo',sub:hasTruth()?'Svelata':'Nascosta nella cenere',
      q:hasTruth()?'«Le mani del Re tremavano troppo. Fu sua sorella a raccogliere la torcia dalla polvere.»':'«Qualcosa nel racconto di Nera non torna. Cerca fra le memorie del mondo e ascolta i viandanti.»',
      b:hasTruth()?'Hai ricostruito la verità che Nera ti aveva taciuto: Aldren non rifiutò di morire per arroganza. Distrutto dalla morte della figlia Lira, si offrì all’Albero Bianco per salvare Vael dal Gelo.\n\nMa la notte del Rogo il Re si piegò in lacrime e non riuscì ad accendere il fuoco. Fu Nera — sua sorella minore — a prendere la torcia e a dare fuoco alle radici. Da secoli sconta la colpa risvegliando i morti uno dopo l’altro per porre fine al tormento di suo fratello.':'Nera afferma che Aldren brucia per aver rifiutato la morte, eppure i monumenti, i boss e i pochi sopravvissuti sembrano piangere il Re più che odiarlo.\n\nParla con Bran il disertore, esplora le rovine di Morwen e leggi gli editti davanti alla Rocca Cinerea.'},
@@ -6513,13 +6851,19 @@ function neraMainLines(){
     'Aldren non ti parlerà da sovrano, ma da prigioniero. La sua spada brucia con la carne delle sue stesse mani.',
     night?'Di notte il bagliore dell’Albero sembra ancora più feroce. Non lasciarti impietosire quando lo vedrai in ginocchio.':'Quando salirai i gradini del trono, non guardarlo negli occhi. Colpisci e basta.'
   ];
-  if(WF('beast')&&WF('serin'))return [
-    'Hai entrambi i Sigilli. Il muschio e la luna si sono finalmente arresi.',
-    'Serin... ha resistito fino all’ultimo, vero? Non l’ho mai perdonata per aver chiuso quel cancello, ma in fondo ero io la più vigliacca delle due.',
+  if(hasSeals())return [
+    'Hai tutti e tre i Sigilli. Il muschio, la luna e il giuramento di sangue si sono finalmente arresi.',
+    'Varen, Kael e Liora avevano promesso di non separarsi mai... e la cenere li ha presi in parola. Ora tacciono nello stesso respiro.',
     'Va’ a nord, alla Rocca Cinerea. Apri il cancello e metti fine al rogo di Aldren.'
   ];
-  if(WF('beast')||WF('serin')){
-    const got=WF('beast')?'Ulmarg è caduto e il fango della palude tace. Ora resta Serin, fra le rovine di Vael a est.':'Serin non danza più fra le rovine di Vael. Ora resta Ulmarg, sepolto nella palude a ovest.';
+  if(sealCount()>0){
+    const miss=[];
+    if(!WF('beast'))miss.push('Ulmarg nella palude a ovest');
+    if(!WF('serin'))miss.push('Serin fra le rovine di Vael a est');
+    if(!WF('triad'))miss.push('i Tre Giurati nel Chiostro a ovest della via della Rocca');
+    const got=sealCount()==2
+      ?`Due Sigilli sono già cenere. Cerca ${miss[0]}.`
+      :`Un Sigillo è spezzato. Restano ancora ${miss.join(' e ')}.`;
     return [
       got,
       'Ogni custode che abbatti toglie un altro pezzo di memoria a queste terre. Eppure senza quel sangue il cancello non si aprirà mai.',
@@ -6527,7 +6871,7 @@ function neraMainLines(){
     ]
   }
   return [
-    'La palude di Morgh marcisce a ovest, le rovine di Vael giacciono a est. In ciascuna attende un Sigillo che tiene chiusa la Rocca.',
+    'Tre Sigilli tengono chiusa la Rocca: la palude di Morgh a ovest, le rovine di Vael a est, e il Chiostro dei Tre Giurati lungo la via a nord del Crocevia.',
     night?'Di notte la cenere fa meno male agli occhi... ma le ombre ricordano ciò che il giorno nasconde.':'Se i cadaveri armati ti sbarrano la via, cerca le memorie d’argento fra le pietre: i morti hanno ancora qualcosa da dire.',
     'E non perdere il Cervo Pallido. Era l’unica creatura in questo regno che non aveva paura della neve.'
   ]
@@ -6535,6 +6879,7 @@ function neraMainLines(){
 
 function neraBossLines(){
   const L=[];
+  if(WF('triad'))L.push('I Tre Giurati tacciono finalmente nel loro Chiostro. Varen, Kael e Liora avevano giurato di non lasciarsi mai soli nella brace... e sono diventati la prigione l’uno dell’altro.');
   if(WF('veglia'))L.push('Il Cavaliere della Veglia ha finalmente posato l’alabarda. Aveva seppellito ventidue compagni nella piana, sperando che un giorno il Re uscisse vivo dalla Rocca.');
   if(WF('neride'))L.push('Hai fatto tacere Neride nel Lago delle Voci. Credeva che l’acqua avrebbe salvato il suo popolo dal fuoco... e invece ha soltanto cambiato il modo in cui morivano.');
   if(WF('vark'))L.push('Anche Vark è caduto fra il basalto. Forgiò le catene di Aldren piangendo, e si versò la scoria sulle spalle per non sentire più le sue urla.');
@@ -6571,8 +6916,8 @@ function talkNera(){
   if(!S.f.elk){
     const intro=[
       'Ti sei alzato, dunque. Ventisei prima di te sono usciti da quelle fosse dietro la cappella. Nessuno è tornato.',
-      'Guarda a nord: l’Albero brucia da quando Re Aldren ha rifiutato di morire, trascinando il regno di Vael nella cenere. Due Sigilli tengono chiuso il cancello della sua Rocca.',
-      'Uno marcisce con la Bestia nella palude, a ovest. L’altro è stretto fra le dita di Serin, nelle rovine a est. Strappali entrambi, e metti fine al suo rogo.',
+      'Guarda a nord: l’Albero brucia da quando Re Aldren ha rifiutato di morire, trascinando il regno di Vael nella cenere. Tre Sigilli tengono chiuso il cancello della sua Rocca.',
+      'Uno marcisce con la Bestia nella palude a ovest, uno è stretto fra le dita di Serin nelle rovine a est, e il terzo è custodito dai Tre Giurati nel Chiostro a ovest della via della Rocca. Strappali tutti e tre, e metti fine al suo rogo.',
       'Prendi il Cervo Pallido. Chiamalo con {mount}, corre più veloce del rimorso... e apparteneva a qualcuno che non può più cavalcarlo.'
     ];
     return saySeq('Nera, custode delle braci',intro,()=>{
@@ -6850,7 +7195,7 @@ ending=function(){
 const origReward=reward;
 reward=function(e){
   origReward(e);
-  if(e&&e.bid&&BOSS_LORE[e.bid]){
+  if(e&&e.bid&&BOSS_LORE[e.bid]&&(e.bid!='triad'||e.type=='triad')){
     S.f['mem_boss_'+e.bid]=1;save();
     const d=BOSS_LORE[e.bid].death;
     setTimeout(()=>whisper(d[0],d[1],7),650)
@@ -6867,7 +7212,7 @@ dieP=function(){
 const origGateFx=gateFx;
 gateFx=function(){
   origGateFx();
-  setTimeout(()=>whisper('I due Sigilli si spezzano. Oltre le mura, il fuoco non ha mai smesso di piangere.','Rocca Cinerea',7),1600)
+  setTimeout(()=>whisper('I tre Sigilli si spezzano. Oltre le mura, il fuoco non ha mai smesso di piangere.','Rocca Cinerea',7),1600)
 };
 
 const origZoneT=zoneT;
@@ -6949,7 +7294,7 @@ interact=function(){
 };
 
 /* ---------- update: animazione NPC e sussurri dei boss ---------- */
-const seenBossIntro=new Set(),seenBossPh2=new Set();
+const seenBossIntro=new Set(),seenBossPh2=new Set(),seenBossPh3=new Set();
 const origUpdate=update;
 update=function(dt){
   origUpdate(dt);
@@ -6967,10 +7312,14 @@ update=function(dt){
     }
   }
   const b=G.boss;
-  if(b&&b.act&&b.state!='dead'&&BOSS_LORE[b.bid]){
+  if(b&&b.act&&b.state!='dead'&&BOSS_LORE[b.bid]&&(b.bid!='triad'||inFight())){
     if(!seenBossIntro.has(b.bid)){
       seenBossIntro.add(b.bid);
       const q=BOSS_LORE[b.bid].intro;
+      whisper(q[0],q[1],6.5)
+    }else if(b.ph3&&BOSS_LORE[b.bid].ph3&&!seenBossPh3.has(b.bid)){
+      seenBossPh3.add(b.bid);seenBossPh2.add(b.bid);
+      const q=BOSS_LORE[b.bid].ph3;
       whisper(q[0],q[1],6.5)
     }else if(b.ph2&&!seenBossPh2.has(b.bid)){
       seenBossPh2.add(b.bid);
@@ -7484,6 +7833,16 @@ function sampleProfile(room){
       for(let a=0;a<3;a++)ggn[a]+=W.flash*[.02,.035,.06][a]
     }
   }
+  // Atmosfera drammatica durante le fasi di fusione dei Tre Giurati
+  const tb=inFight()&&G.boss.type=='triad'&&G.boss.act&&G.boss.state!='dead'?G.boss:null;
+  if(tb&&(tb.ph2||tb.ph3)){
+    const k=tb.ph3?1:.45;
+    fogD*=1+.18*k;
+    fc[0]=lerp(fc[0],.58,.24*k);fc[1]=lerp(fc[1],.34,.24*k);fc[2]=lerp(fc[2],.20,.24*k);
+    gCon+=.05*k;gSat+=.04*k;
+    glf[0]=lerp(glf[0],.91,.35*k);glf[1]=lerp(glf[1],.88,.35*k);glf[2]=lerp(glf[2],.98,.25*k);
+    ggn[0]+=0.07*k;ggn[1]+=0.03*k;ggn[2]-=0.04*k
+  }
   return{
     fog:{y:fy/ws,f:ff/ws,d:fogD,m:fogM,c:fc},
     grade:{s:gSat,c:gCon,l:glf,g:ggn}
@@ -7630,13 +7989,14 @@ render=function(dt){
   gl.uniform3f(P_COMP.u.uFogCol,prof.fog.c[0],prof.fog.c[1],prof.fog.c[2]);
   gl.uniform3f(P_COMP.u.uFogGlow,E.glow[0],E.glow[1],E.glow[2]);
 
-  const bloomAmt=(q>=3?.48:q==2?.38:.28)+wFlash*.10;
+  const triadPh3=inFight()&&G.boss.type=='triad'&&G.boss.act&&G.boss.ph3&&G.boss.state!='dead'?1:0;
+  const bloomAmt=(q>=3?.48:q==2?.38:.28)+wFlash*.10+triadPh3*.09;
   const contrast=lerp(prof.grade.c,1.02,night*.65);
   gl.uniform4f(P_COMP.u.uGrade,bloomAmt,shaftAmt,prof.grade.s,contrast);
   gl.uniform3f(P_COMP.u.uLift,prof.grade.l[0],prof.grade.l[1],prof.grade.l[2]);
   gl.uniform3f(P_COMP.u.uGain,prof.grade.g[0],prof.grade.g[1],prof.grade.g[2]);
   gl.uniform2f(P_COMP.u.uTexel,1/w,1/h);
-  gl.uniform2f(P_COMP.u.uTone,q>=3?.16:.11,lerp(.62,.42,night));
+  gl.uniform2f(P_COMP.u.uTone,(q>=3?.16:.11)+triadPh3*.05,lerp(.62,.42,night));
   drawQuad();
 
   // 3. Ripristino stato WebGL pulito per il frame successivo (e per shadow map / 7_story)

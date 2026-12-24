@@ -63,8 +63,24 @@ try{
  await H.ev(`PL.inv=0;setSt(PL,'move');hurtP(99999,G.boss,{})`);await W(8800);log('boss resettato',[await H.ev('const b=eById(201);return [!!G.boss,b.hp==b.mhp,b.state]'),await C.ev('return !!G.boss')]);
  // uccisione boss
  await go(C,-172,9,-1.7);await go(H,-170,11,-1.7);await W(900);await H.ev('hitEnemy(G.boss,1e6,0)');await W(900);log('boss ucciso, flag',[await H.ev('return S.f.beast'),await C.ev('return [S.f.beast,NET.wf.beast,S.stone,G.boss]')]);
- // cancello aperto dall'ospite
- await H.ev('S.f.serin=1');await W(300);await go(C,0,-88,Math.PI);await W(300);await C.ev('interact()');await W(600);log('cancello',[await H.ev('return [S.f.gate,GATE.on]'),await C.ev('return [S.f.gate,GATE.on]')]);
+ // Il terzo sigillo si ottiene con un'unica vittoria, anche colpendo i gregari dall'ospite.
+ await H.ev('S.f.serin=1');await W(300);await go(C,0,-88,Math.PI);await W(300);
+ await C.ev("send({t:'gate'})");await W(350);
+ if(!await H.ev('return GATE.on&&!S.f.gate'))throw Error('Cancello aperto con due sigilli');
+ await go(H,-29,-45,-1.57);await go(C,-29,-47,-1.57);await W(850);
+ for(const p of [H,C])await p.ev('PL.inv=45;window.beforeOath=S.stone');
+ for(const [phase,type] of [[1,'triadStaff'],[2,'triadBlade'],[3,'triad']]){
+   for(const p of [H,C]){
+     const status=await p.ev('const b=G.boss;return [b?.type,b?.ph3?3:b?.ph2?2:1,oathMembers().length,oathMembers().every(q=>q.hp==b.hp)]');
+     if(status.join()!=['triad',phase,4-phase,true].join())throw Error('Giurati '+p.name+' fase '+phase+' '+status)
+   }
+   await C.ev(`hitEnemy(EN.find(q=>q.type=='${type}'),5500,0)`);await W(1350)
+ }
+ for(const p of [H,C])if(!await p.ev("return WF('triad')&&S.f.triad&&S.stone==beforeOath+3&&!oathMembers().length"))throw Error('Premio dei Giurati '+p.name);
+ log('Tre Giurati in gruppo','ok');
+ await go(C,0,-88,Math.PI);await W(400);await C.ev('interact()');await W(600);
+ for(const p of [H,C])if(!await p.ev("return S.f.gate&&!GATE.on"))throw Error('Cancello chiuso '+p.name);
+ log('cancello','aperto con tre sigilli');
  // menu non ferma il mondo; host nascosto
  await H.ev('pause()');const a=await H.ev('return G.t');await W(800);log('mondo avanza in pausa',(await H.ev('return G.t'))-a>.4);await H.shot('pausa');await H.ev('closeMenu()');
  await go(C,0,184,0);await H.ev(`nearTo(0,180)`);await W(800);log('raggiungi',await C.ev('return [r2(RPS[0].x),r2(RPS[0].z)]'));log('traffico',await H.ev(`const s=[...(await NET.peers[0].pc.getStats()).values()].find(x=>x.type=='transport');return s&&Math.round(s.bytesSent/1024)+' KB inviati'`));log('fps',[await H.ev('return Math.round(RS.fps)'),await C.ev('return [Math.round(RS.fps),NET.peers[0].ping]')]);

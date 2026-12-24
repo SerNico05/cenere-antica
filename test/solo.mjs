@@ -79,12 +79,13 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
      await H.ev('WEATHER.auto();T.run();T.start(1)')
    }
  }
- if(process.argv.includes('--frontiere')){
+ if(process.argv.includes('--frontiere')||process.argv.includes('--carta')){
    // Fotografie della partita e fondale della carta interattiva della wiki.
    for(const [id,h,x,z,yaw,pitch] of [
      ['salmar',17.2,-282,9,-2.52,-.082],['eidra',21.6,-3,-282,Math.PI+.03,-.12],
      ['mappa-gioco',10,-240,62,Math.PI,.1]
    ]){
+     if(id!='mappa-gioco'&&!process.argv.includes('--frontiere'))continue;
      await H.ev(`S=newS();S.hour=${h};toFire('start');setQ(3);T.go(${x},${z},${yaw},${pitch});T.shot();CAM.ty=PL.y+1.55;PL.inv=99;$('#hud').style.visibility='hidden';T.sim(.15);updEnv(.1,1);render(.01)`);
      if(id=='mappa-gioco'){
        const jpg=await H.ev(`for(const f of FIRES)S.fires[f.id]=1;mapT();return MAPC.toDataURL('image/jpeg',.91)`);
@@ -122,6 +123,22 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  log('grafica',await H.ev(fs.readFileSync(new URL('grafica.js',import.meta.url),'utf8')));
  log('animazioni',await H.ev(fs.readFileSync(new URL('animazioni.js',import.meta.url),'utf8')));
  log('meteo',await H.ev(fs.readFileSync(new URL('meteo.js',import.meta.url),'utf8')));
+ log('giurati',await H.ev(fs.readFileSync(new URL('giurati.js',import.meta.url),'utf8')));
+ if(process.argv.includes('--giurati')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-giurati-');log('foto giurati',dir);
+   for(const phase of [1,2,3]){
+     const foto=await H.ev(`
+       T.start(3);T.shot();S.hour=15.4;WEATHER.set('clear',true);
+       T.go(-29,-45,-PI/2-.022,.04);CAM.ty=PL.y+1.55;PL.inv=30;T.sim(.55);
+       for(let i=1;i<${phase};i++){hitEnemy(G.boss,9999,0);T.sim(1.46)}
+       for(let i=0;i<5;i++){updEnv(.016,1);render(.016)}
+       return cv.toDataURL('image/jpeg',.94).split(',')[1]`);
+     const bytes=Buffer.from(foto,'base64');
+     fs.writeFileSync(dir+'/'+phase+'.jpg',bytes);
+     if(phase==1&&process.argv.includes('--wiki'))fs.writeFileSync(new URL('../wiki/img/triad.jpg',import.meta.url),bytes);
+     await H.ev('WEATHER.auto();T.run();T.start(1)')
+   }
+ }
  log('borghi',await H.ev(fs.readFileSync(new URL('borghi.js',import.meta.url),'utf8')));
  log('fortezza',await H.ev(fs.readFileSync(new URL('fortezza.js',import.meta.url),'utf8')));
  log('controller',await H.ev(fs.readFileSync(new URL('controller.js',import.meta.url),'utf8')));
@@ -186,11 +203,11 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  await W(600);
  const wiki=await H.ev(`
    await Promise.all([...document.images].map(img=>img.decode()));
-   for(const id of ['neride','vark','pearl','vesper','glass','nivara','salmar','eidra','roots','ossuary']){
+   for(const id of ['triad','neride','vark','pearl','vesper','glass','nivara','salmar','eidra','roots','ossuary']){
      document.querySelector('[data-go="'+id+'"]').click();
      if(!document.querySelector('.pin.on'))throw Error('Mappa '+id);
    }
    return [document.querySelectorAll('article.boss').length,document.querySelectorAll('.pin.f').length,document.querySelectorAll('#tab tr').length,document.querySelectorAll('.pin.d').length]`);
  log('wiki scontri, falò, nemici, accessi',wiki);log('errori',H.exc);
- if(wiki.join()!= '16,13,15,4'||H.exc.length)throw Error('Controlla wiki e console');
+ if(wiki.join()!= '17,13,15,4'||H.exc.length)throw Error('Controlla wiki e console');
 }catch(e){console.error('ERR',e.message);process.exitCode=1}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}

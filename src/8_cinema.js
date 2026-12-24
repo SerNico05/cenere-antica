@@ -399,6 +399,16 @@ function sampleProfile(room){
       for(let a=0;a<3;a++)ggn[a]+=W.flash*[.02,.035,.06][a]
     }
   }
+  // Atmosfera drammatica durante le fasi di fusione dei Tre Giurati
+  const tb=inFight()&&G.boss.type=='triad'&&G.boss.act&&G.boss.state!='dead'?G.boss:null;
+  if(tb&&(tb.ph2||tb.ph3)){
+    const k=tb.ph3?1:.45;
+    fogD*=1+.18*k;
+    fc[0]=lerp(fc[0],.58,.24*k);fc[1]=lerp(fc[1],.34,.24*k);fc[2]=lerp(fc[2],.20,.24*k);
+    gCon+=.05*k;gSat+=.04*k;
+    glf[0]=lerp(glf[0],.91,.35*k);glf[1]=lerp(glf[1],.88,.35*k);glf[2]=lerp(glf[2],.98,.25*k);
+    ggn[0]+=0.07*k;ggn[1]+=0.03*k;ggn[2]-=0.04*k
+  }
   return{
     fog:{y:fy/ws,f:ff/ws,d:fogD,m:fogM,c:fc},
     grade:{s:gSat,c:gCon,l:glf,g:ggn}
@@ -545,13 +555,14 @@ render=function(dt){
   gl.uniform3f(P_COMP.u.uFogCol,prof.fog.c[0],prof.fog.c[1],prof.fog.c[2]);
   gl.uniform3f(P_COMP.u.uFogGlow,E.glow[0],E.glow[1],E.glow[2]);
 
-  const bloomAmt=(q>=3?.48:q==2?.38:.28)+wFlash*.10;
+  const triadPh3=inFight()&&G.boss.type=='triad'&&G.boss.act&&G.boss.ph3&&G.boss.state!='dead'?1:0;
+  const bloomAmt=(q>=3?.48:q==2?.38:.28)+wFlash*.10+triadPh3*.09;
   const contrast=lerp(prof.grade.c,1.02,night*.65);
   gl.uniform4f(P_COMP.u.uGrade,bloomAmt,shaftAmt,prof.grade.s,contrast);
   gl.uniform3f(P_COMP.u.uLift,prof.grade.l[0],prof.grade.l[1],prof.grade.l[2]);
   gl.uniform3f(P_COMP.u.uGain,prof.grade.g[0],prof.grade.g[1],prof.grade.g[2]);
   gl.uniform2f(P_COMP.u.uTexel,1/w,1/h);
-  gl.uniform2f(P_COMP.u.uTone,q>=3?.16:.11,lerp(.62,.42,night));
+  gl.uniform2f(P_COMP.u.uTone,(q>=3?.16:.11)+triadPh3*.05,lerp(.62,.42,night));
   drawQuad();
 
   // 3. Ripristino stato WebGL pulito per il frame successivo (e per shadow map / 7_story)

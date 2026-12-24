@@ -128,11 +128,11 @@ const PROLOGUE=[
   {k:'II · L’Eresia del Rogo',h:'Il Re che non volle piegarsi',
    b:'Disperato, Aldren ascoltò Morwen, la strega delle sfere.\n«Inchioda la tua anima alle radici dell’Albero e dagli fuoco», gli sussurrò lei. «Il calore fermerà l’inverno per sempre.»\n\nIl fabbro Vark forgiò le catene. Ma un uomo solo non bastava a nutrire un dio: ogni fedele della corona fu legato a quel rogo, condannato a bruciare e a rialzarsi finché il Re respira.'},
   {k:'III · Il Peccato Nascosto',h:'Le mani che tremarono',
-   b:'La notte del Rogo, Aldren si inginocchiò davanti all’Albero e non riuscì ad accendere la torcia.\nQualcuno la raccolse dalla polvere per lui.\n\nDa quella notte il cielo brucia di fuliggine. Le acque si sono fatte palude, le città tombe aperte, e i due campioni del Re hanno chiuso la Rocca Cinerea dall’esterno con due Sigilli — non per difenderla, ma per seppellirvi il proprio sovrano ancora vivo.'},
+   b:'La notte del Rogo, Aldren si inginocchiò davanti all’Albero e non riuscì ad accendere la torcia.\nQualcuno la raccolse dalla polvere per lui.\n\nDa quella notte il cielo brucia di fuliggine. Le acque si sono fatte palude, le città tombe aperte, e i campioni del Re insieme ai Tre Giurati hanno chiuso la Rocca Cinerea dall’esterno con tre Sigilli — non per difenderla, ma per seppellirvi il proprio sovrano ancora vivo.'},
   {k:'IV · La Fossa dei Ventisei',h:'Un altro guscio senza nome',
    b:'Dietro la Cappella del Risveglio giacciono ventisei fosse.\nVentisei pellegrini risvegliati prima di te, tutti mandati verso nord con una spada consunta e una menzogna pietosa.\n\nNessuno è mai tornato. Nessuno ricorda più il proprio volto. Tu sei il ventisettesimo.'},
   {k:'V · Cenere Antica',h:'Alzati, senza nome',
-   b:'Le braci crepitano ancora fra le pietre.\nNera ti attende accanto al primo falò, con le mani segnate da una colpa che non osa pronunciare.\n\nTrova i due Sigilli. Apri la Rocca. Guarda ciò che resta di un regno che ha avuto troppa paura di morire.'}
+   b:'Le braci crepitano ancora fra le pietre.\nNera ti attende accanto al primo falò, con le mani segnate da una colpa che non osa pronunciare.\n\nTrova i tre Sigilli. Apri la Rocca. Guarda ciò che resta di un regno che ha avuto troppa paura di morire.'}
 ];
 
 const ZONE_EPITAPHS={
@@ -182,7 +182,16 @@ const BOSS_LORE={
   death:['«...se lo incontri dietro il cancello... digli che non ho mai smesso di aspettarlo...»','Ultimo respiro'],
   title:'Ricordo del Sigillo della Luna',
   quote:'«Amava il Re più della propria vita. Proprio per questo non ebbe la forza di ucciderlo, e lo murò vivo nel fuoco.»',
-  text:'Serin era la prima lama di Vael e la sposa promessa di Re Aldren. Dopo la morte della piccola Lira, implorò il sovrano di non ascoltare Morwen. Quando il Rogo divampò, lei impugnò la Lama Lunare per porre fine alla sua agonia — ma la mano le tremò davanti agli occhi dell’uomo che amava.\n\nScelse la codardia più atroce: chiuse il cancello della Rocca con metà del Sigillo e si ritirò fra le rovine di Vael, danzando sola fra case vuote in attesa di uno straniero abbastanza spietato da fare ciò che lei non seppe compiere.'
+  text:'Serin era la prima lama di Vael e la sposa promessa di Re Aldren. Dopo la morte della piccola Lira, implorò il sovrano di non ascoltare Morwen. Quando il Rogo divampò, lei impugnò la Lama Lunare per porre fine alla sua agonia — ma la mano le tremò davanti agli occhi dell’uomo che amava.\n\nScelse la codardia più atroce: chiuse il cancello della Rocca con il proprio Sigillo e si ritirò fra le rovine di Vael, danzando sola fra case vuote in attesa di uno straniero abbastanza spietato da fare ciò che lei non seppe compiere.'
+ },
+ triad:{
+  intro:['«Tre lame, un solo polso. Tre voci, un solo sepolcro. Non passerai.»','Varen, Kael e Liora · I Tre Giurati'],
+  ph2:['«Prendete la mia fiamma, fratelli... non lasciatemi morire da sola...»','Il Primo Sacrificio · Liora'],
+  ph3:['«Ancora insieme, Varen! Spezzalo con tutte e tre le nostre mani!»','Il Giurato Unico · La Fusione'],
+  death:['«...tre voci... tacciono nello stesso respiro... finalmente siamo sciolti...»','Ultimo respiro dei Tre Giurati'],
+  title:'Ricordo del Sigillo del Giuramento',
+  quote:'«Giurarono col sangue che nessuno dei tre avrebbe mai ceduto da solo. Quando la follia arrivò, si trascinarono nell’abisso tenendosi per mano.»',
+  text:'Varen, Kael e Liora erano i Tre Testimoni della Corona, i giudici incaricati di custodire la parola del Re. La notte del Rogo furono i primi tre a tendere i polsi al fuoco per dimostrare al popolo che l’eresia di Aldren non uccideva.\n\nLa brace non li incenerì: saldò i loro tre cuori in un solo battito. Quando Ulmarg e Serin chiusero la Rocca Cinerea, i Tre Giurati presero il terzo Sigillo e si murarono nel Chiostro del Giuramento lungo la via del ponte, terrorizzati dall’idea che uno di loro potesse impazzire e aprire il cancello. Nemmeno la morte li separa davvero: ogni volta che uno cade, la sua anima viene strappata dentro i superstiti finché un solo corpo non brucia con la voce di tutti e tre.'
  },
  fenra:{
   intro:['Un ululato spezzato fende il Bosco Muto: non è fame, è un lutto antico quanto la neve.','Fenra, Lupa d’Inverno'],
@@ -372,9 +381,18 @@ const MEMS=[
   quote:'«Quattro anelli per le braccia, due per la corona, uno per la lama. E nessuna fiamma che basti a lavarmi le mani.»',
   text:'Una lastra di ferro battuto conficcata fra gli archi di basalto. È il registro della forgia di Vark la notte del Rogo.\n\nSotto l’elenco delle catene forgiate per Re Aldren, il fabbro ha lasciato un’impronta di mano bruciata fino all’osso.'},
  {id:'mem_gate',x:-5,z:-72,zone:'Soglia della Rocca',
-  title:'Editto dei Due Sigilli',
+  title:'Editto dei Tre Sigilli',
   quote:'«Per pietà di ciò che resta di Vael, questo cancello resterà chiuso. Che il Re bruci solo, finché la cenere non lo avrà dimenticato.»',
-  text:'Un decreto di bronzo fissato davanti al ponte della Rocca, siglato da Serin e Ulmarg. Non era un bando contro gli invasori, ma un sigillo di quarantena contro il loro stesso sovrano.\n\nA margine, qualcuno ha inciso in fretta: «La sorella del Re è fuggita a sud verso la Cappella. Porta ancora la fuliggine sulle dita.»',
+  text:'Un decreto di bronzo fissato davanti al ponte della Rocca, siglato da Ulmarg, Serin e dai Tre Giurati. Non era un bando contro gli invasori, ma un sigillo di quarantena contro il loro stesso sovrano.\n\nA margine, qualcuno ha inciso in fretta: «La sorella del Re è fuggita a sud verso la Cappella. Porta ancora la fuliggine sulle dita.»',
+  clue:1},
+ {id:'mem_triad_pact',x:-13,z:-46,zone:'Chiostro del Giuramento',
+  title:'Patto dei Tre Polsi',
+  quote:'«Se uno di noi cade, gli altri due ne porteranno il respiro. Se due cadono, l’ultimo diverrà tutti e tre.»',
+  text:'Una lastra d’ottone spezzata sulla soglia orientale del Chiostro, segnata da tre impronte di palmi bruciati.\n\nVaren, Kael e Liora la incisero l’alba dopo il Rogo, quando scoprirono che le loro ferite sanguinavano all’unisono. Credevano fosse una grazia della fiamma; capirono troppo tardi che era una catena impossibile da sciogliere.'},
+ {id:'mem_triad_choir',x:-38,z:-20,zone:'Chiostro del Giuramento',
+  title:'Lamento del Coro Spezzato',
+  quote:'«Varen non dorme più. Kael affila la lama sulle proprie nocche. E io sento i loro incubi come fossero miei. Che qualcuno ci uccida in un solo colpo.»',
+  text:'Parole graffiate da Liora sul lato meridionale del Chiostro del Giuramento, accanto a un batacchio di campana fuso dal calore.\n\nIn fondo alla preghiera resta una confessione che Nera non ha mai voluto ripetere: «Non ci siamo fermati qui per proteggere Aldren. Ci siamo fermati perché da questo colle sentiamo ancora sua sorella piangere a sud.»',
   clue:1},
  {id:'mem_throne',x:10,z:-143,zone:'Rocca Cinerea',
   title:'Preghiera del Re Solo',
@@ -463,13 +481,13 @@ const VAELIA_ECHO=safeGround(-111,156);
 
 function tarenStage(){if(WF('gate'))return 2;if(WF('serin'))return 1;return 0}
 function vaeliaStage(){
-  if(WF('neride')&&S.f.st_vaelia_1&&(WF('gate')||WF('king')||WF('serin')||WF('beast')))return 2;
+  if(WF('neride')&&S.f.st_vaelia_1&&(WF('gate')||WF('king')||WF('serin')||WF('beast')||WF('triad')))return 2;
   if(WF('neride'))return 1;
   return 0
 }
 function branStage(){
   if(WF('vark'))return 2;
-  if(S.fires.kiln||WF('beast')||WF('serin'))return 1;
+  if(S.fires.kiln||WF('beast')||WF('serin')||WF('triad'))return 1;
   return 0
 }
 function orinStage(){return WF('salmar')?1:0}
@@ -496,7 +514,7 @@ function whisper(text,who='',sec=6.5){
 }
 
 /* ---------- aiuto stato storia ---------- */
-const truthCount=()=>['mem_morwen','mem_gate','mem_throne'].filter(k=>S.f[k]).length+(S.f.st_bran_truth?1:0)+(S.f.st_nera_truth?1:0);
+const truthCount=()=>['mem_morwen','mem_gate','mem_throne','mem_triad_choir'].filter(k=>S.f[k]).length+(S.f.st_bran_truth?1:0)+(S.f.st_nera_truth?1:0);
 const hasTruth=()=>!!(S.f.st_nera_truth||S.f.st_bran_truth||truthCount()>=2);
 const memFound=()=>MEMS.filter(m=>S.f[m.id]).length;
 const bossFound=()=>Object.keys(BOSS_LORE).filter(k=>k in BOSS&&(WF(k)||S.f['mem_boss_'+k])).length;
@@ -600,10 +618,10 @@ function storyChapters(){
   const ch=[
     {t:'Atto I · Il Risveglio nella Cappella',sub:S.f.elk?'Compiuto':'In corso',
      q:'«Ventisei si sono alzati prima di te. Nessuno ha più risposto al proprio nome.»',
-     b:'Ti sei risvegliato fra le lapidi della Cappella del Risveglio, con la spada consunta di un pellegrino senza passato. Nera, la custode delle braci, ti ha indicato l’Albero in fiamme all’orizzonte e ti ha affidato il Cervo Pallido.\n\nIl suo ordine è semplice e spietato: strappa i due Sigilli a Ulmarg nella Palude di Morgh e a Serin nelle Rovine di Vael, apri la Rocca Cinerea a nord e metti fine al rogo di Re Aldren.'},
-    {t:'Atto II · I Due Sigilli della Quarantena',sub:(WF('beast')&&WF('serin'))?'Entrambi spezzati':`${(WF('beast')?1:0)+(WF('serin')?1:0)} di 2`,
+     b:'Ti sei risvegliato fra le lapidi della Cappella del Risveglio, con la spada consunta di un pellegrino senza passato. Nera, la custode delle braci, ti ha indicato l’Albero in fiamme all’orizzonte e ti ha affidato il Cervo Pallido.\n\nIl suo ordine è semplice e spietato: strappa i tre Sigilli a Ulmarg nella Palude di Morgh, a Serin nelle Rovine di Vael e ai Tre Giurati nel Chiostro del Giuramento, apri la Rocca Cinerea a nord e metti fine al rogo di Re Aldren.'},
+    {t:'Atto II · I Tre Sigilli della Quarantena',sub:hasSeals()?'Tutti e tre spezzati':WF('gate')?'Rocca già aperta':`${sealCount()} di 3`,
      q:'«Non chiusero il cancello per tenere fuori i nemici. Lo chiusero per murarvi dentro il loro Re.»',
-     b:`Sigillo del Muschio (Palude di Morgh): ${WF('beast')?'Spezzato. Ulmarg ha finalmente trovato il freddo che cercava nel fango.':'Ancora intatto. La bestia marcisce nella palude a ovest.'}\n\nSigillo della Luna (Rovine di Vael): ${WF('serin')?'Spezzato. Serin è caduta sussurrando il nome dell’uomo che non seppe uccidere.':'Ancora intatto. La Lama della Luna danza fra le case vuote a est.'}`},
+     b:`Sigillo del Muschio (Palude di Morgh): ${WF('beast')?'Spezzato. Ulmarg ha finalmente trovato il freddo che cercava nel fango.':'Ancora intatto. La bestia marcisce nella palude a ovest.'}\n\nSigillo della Luna (Rovine di Vael): ${WF('serin')?'Spezzato. Serin è caduta sussurrando il nome dell’uomo che non seppe uccidere.':'Ancora intatto. La Lama della Luna danza fra le case vuote a est.'}\n\nSigillo del Giuramento (Chiostro del Giuramento): ${WF('triad')?'Spezzato. Varen, Kael e Liora sono finalmente sciolti dal patto di sangue che li incatenava.':'Ancora intatto. I Tre Giurati vegliano a ovest della via della Rocca, legati a un solo battito.'}`},
     {t:'Atto III · La Verità del Rogo',sub:hasTruth()?'Svelata':'Nascosta nella cenere',
      q:hasTruth()?'«Le mani del Re tremavano troppo. Fu sua sorella a raccogliere la torcia dalla polvere.»':'«Qualcosa nel racconto di Nera non torna. Cerca fra le memorie del mondo e ascolta i viandanti.»',
      b:hasTruth()?'Hai ricostruito la verità che Nera ti aveva taciuto: Aldren non rifiutò di morire per arroganza. Distrutto dalla morte della figlia Lira, si offrì all’Albero Bianco per salvare Vael dal Gelo.\n\nMa la notte del Rogo il Re si piegò in lacrime e non riuscì ad accendere il fuoco. Fu Nera — sua sorella minore — a prendere la torcia e a dare fuoco alle radici. Da secoli sconta la colpa risvegliando i morti uno dopo l’altro per porre fine al tormento di suo fratello.':'Nera afferma che Aldren brucia per aver rifiutato la morte, eppure i monumenti, i boss e i pochi sopravvissuti sembrano piangere il Re più che odiarlo.\n\nParla con Bran il disertore, esplora le rovine di Morwen e leggi gli editti davanti alla Rocca Cinerea.'},
@@ -738,13 +756,19 @@ function neraMainLines(){
     'Aldren non ti parlerà da sovrano, ma da prigioniero. La sua spada brucia con la carne delle sue stesse mani.',
     night?'Di notte il bagliore dell’Albero sembra ancora più feroce. Non lasciarti impietosire quando lo vedrai in ginocchio.':'Quando salirai i gradini del trono, non guardarlo negli occhi. Colpisci e basta.'
   ];
-  if(WF('beast')&&WF('serin'))return [
-    'Hai entrambi i Sigilli. Il muschio e la luna si sono finalmente arresi.',
-    'Serin... ha resistito fino all’ultimo, vero? Non l’ho mai perdonata per aver chiuso quel cancello, ma in fondo ero io la più vigliacca delle due.',
+  if(hasSeals())return [
+    'Hai tutti e tre i Sigilli. Il muschio, la luna e il giuramento di sangue si sono finalmente arresi.',
+    'Varen, Kael e Liora avevano promesso di non separarsi mai... e la cenere li ha presi in parola. Ora tacciono nello stesso respiro.',
     'Va’ a nord, alla Rocca Cinerea. Apri il cancello e metti fine al rogo di Aldren.'
   ];
-  if(WF('beast')||WF('serin')){
-    const got=WF('beast')?'Ulmarg è caduto e il fango della palude tace. Ora resta Serin, fra le rovine di Vael a est.':'Serin non danza più fra le rovine di Vael. Ora resta Ulmarg, sepolto nella palude a ovest.';
+  if(sealCount()>0){
+    const miss=[];
+    if(!WF('beast'))miss.push('Ulmarg nella palude a ovest');
+    if(!WF('serin'))miss.push('Serin fra le rovine di Vael a est');
+    if(!WF('triad'))miss.push('i Tre Giurati nel Chiostro a ovest della via della Rocca');
+    const got=sealCount()==2
+      ?`Due Sigilli sono già cenere. Cerca ${miss[0]}.`
+      :`Un Sigillo è spezzato. Restano ancora ${miss.join(' e ')}.`;
     return [
       got,
       'Ogni custode che abbatti toglie un altro pezzo di memoria a queste terre. Eppure senza quel sangue il cancello non si aprirà mai.',
@@ -752,7 +776,7 @@ function neraMainLines(){
     ]
   }
   return [
-    'La palude di Morgh marcisce a ovest, le rovine di Vael giacciono a est. In ciascuna attende un Sigillo che tiene chiusa la Rocca.',
+    'Tre Sigilli tengono chiusa la Rocca: la palude di Morgh a ovest, le rovine di Vael a est, e il Chiostro dei Tre Giurati lungo la via a nord del Crocevia.',
     night?'Di notte la cenere fa meno male agli occhi... ma le ombre ricordano ciò che il giorno nasconde.':'Se i cadaveri armati ti sbarrano la via, cerca le memorie d’argento fra le pietre: i morti hanno ancora qualcosa da dire.',
     'E non perdere il Cervo Pallido. Era l’unica creatura in questo regno che non aveva paura della neve.'
   ]
@@ -760,6 +784,7 @@ function neraMainLines(){
 
 function neraBossLines(){
   const L=[];
+  if(WF('triad'))L.push('I Tre Giurati tacciono finalmente nel loro Chiostro. Varen, Kael e Liora avevano giurato di non lasciarsi mai soli nella brace... e sono diventati la prigione l’uno dell’altro.');
   if(WF('veglia'))L.push('Il Cavaliere della Veglia ha finalmente posato l’alabarda. Aveva seppellito ventidue compagni nella piana, sperando che un giorno il Re uscisse vivo dalla Rocca.');
   if(WF('neride'))L.push('Hai fatto tacere Neride nel Lago delle Voci. Credeva che l’acqua avrebbe salvato il suo popolo dal fuoco... e invece ha soltanto cambiato il modo in cui morivano.');
   if(WF('vark'))L.push('Anche Vark è caduto fra il basalto. Forgiò le catene di Aldren piangendo, e si versò la scoria sulle spalle per non sentire più le sue urla.');
@@ -796,8 +821,8 @@ function talkNera(){
   if(!S.f.elk){
     const intro=[
       'Ti sei alzato, dunque. Ventisei prima di te sono usciti da quelle fosse dietro la cappella. Nessuno è tornato.',
-      'Guarda a nord: l’Albero brucia da quando Re Aldren ha rifiutato di morire, trascinando il regno di Vael nella cenere. Due Sigilli tengono chiuso il cancello della sua Rocca.',
-      'Uno marcisce con la Bestia nella palude, a ovest. L’altro è stretto fra le dita di Serin, nelle rovine a est. Strappali entrambi, e metti fine al suo rogo.',
+      'Guarda a nord: l’Albero brucia da quando Re Aldren ha rifiutato di morire, trascinando il regno di Vael nella cenere. Tre Sigilli tengono chiuso il cancello della sua Rocca.',
+      'Uno marcisce con la Bestia nella palude a ovest, uno è stretto fra le dita di Serin nelle rovine a est, e il terzo è custodito dai Tre Giurati nel Chiostro a ovest della via della Rocca. Strappali tutti e tre, e metti fine al suo rogo.',
       'Prendi il Cervo Pallido. Chiamalo con {mount}, corre più veloce del rimorso... e apparteneva a qualcuno che non può più cavalcarlo.'
     ];
     return saySeq('Nera, custode delle braci',intro,()=>{
@@ -1075,7 +1100,7 @@ ending=function(){
 const origReward=reward;
 reward=function(e){
   origReward(e);
-  if(e&&e.bid&&BOSS_LORE[e.bid]){
+  if(e&&e.bid&&BOSS_LORE[e.bid]&&(e.bid!='triad'||e.type=='triad')){
     S.f['mem_boss_'+e.bid]=1;save();
     const d=BOSS_LORE[e.bid].death;
     setTimeout(()=>whisper(d[0],d[1],7),650)
@@ -1092,7 +1117,7 @@ dieP=function(){
 const origGateFx=gateFx;
 gateFx=function(){
   origGateFx();
-  setTimeout(()=>whisper('I due Sigilli si spezzano. Oltre le mura, il fuoco non ha mai smesso di piangere.','Rocca Cinerea',7),1600)
+  setTimeout(()=>whisper('I tre Sigilli si spezzano. Oltre le mura, il fuoco non ha mai smesso di piangere.','Rocca Cinerea',7),1600)
 };
 
 const origZoneT=zoneT;
@@ -1174,7 +1199,7 @@ interact=function(){
 };
 
 /* ---------- update: animazione NPC e sussurri dei boss ---------- */
-const seenBossIntro=new Set(),seenBossPh2=new Set();
+const seenBossIntro=new Set(),seenBossPh2=new Set(),seenBossPh3=new Set();
 const origUpdate=update;
 update=function(dt){
   origUpdate(dt);
@@ -1192,10 +1217,14 @@ update=function(dt){
     }
   }
   const b=G.boss;
-  if(b&&b.act&&b.state!='dead'&&BOSS_LORE[b.bid]){
+  if(b&&b.act&&b.state!='dead'&&BOSS_LORE[b.bid]&&(b.bid!='triad'||inFight())){
     if(!seenBossIntro.has(b.bid)){
       seenBossIntro.add(b.bid);
       const q=BOSS_LORE[b.bid].intro;
+      whisper(q[0],q[1],6.5)
+    }else if(b.ph3&&BOSS_LORE[b.bid].ph3&&!seenBossPh3.has(b.bid)){
+      seenBossPh3.add(b.bid);seenBossPh2.add(b.bid);
+      const q=BOSS_LORE[b.bid].ph3;
       whisper(q[0],q[1],6.5)
     }else if(b.ph2&&!seenBossPh2.has(b.bid)){
       seenBossPh2.add(b.bid);

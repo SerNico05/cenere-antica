@@ -195,7 +195,7 @@ function mapPoints(){
     for(const {x,z,n} of hamlets)marks.push({type:'village',x,z,n})
   }
   for(const [x,z,n] of goals())marks.push({type:'goal',x,z,n});
-  for(const id of BID)if(id!='king'&&!BOSS[id].seal&&!WF(id)&&(!ET[id].night||nightArenaOpen())){
+  for(const id of BID)if(id!='king'&&(!BOSS[id].seal||id=='triad'&&WF('gate'))&&!WF(id)&&(!ET[id].night||nightArenaOpen())){
     const a=ARENAS[BOSS[id].a];if(depthAt(a.x)===room)marks.push({type:'boss',x:a.x,z:a.z,n:ET[id].n,night:a.night})
   }
   for(const f of FIRES)if(S.fires[f.id]&&depthAt(f.x)===room)marks.push({...f,type:'fire'});
