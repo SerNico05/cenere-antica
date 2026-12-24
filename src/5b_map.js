@@ -125,6 +125,9 @@ function mapSymbol(g,type,x,y,angle=0,col){
     g.rotate(PI-angle);
     dot(0,0,11,'#211d1888',col||'#fff3c8');
     shape([0,-14,8,9,0,5,-8,9],col||'#fff',dark,2)
+  }else if(type=='village'){
+    dot(0,0,10,dark,'#e1ba80');
+    shape([-7,0,0,-6,7,0,5,0,5,5,1.5,5,1.5,1,-1.5,1,-1.5,5,-5,5,-5,0],'#f4d296')
   }else if(type=='passage'){
     dot(0,0,11,dark,'#8de4da');
     shape([-7,5,-7,-2,-4,-7,4,-7,7,-2,7,5,4,5,4,-1,2,-4,-2,-4,-4,-1,-4,5],'#8de4da');
@@ -188,6 +191,9 @@ function mapPoints(){
     marks.push({type:'passage',...room.exit,n:'Uscita'});
     for(const t of room.traps)marks.push({type:'trap',x:t.x,z:t.z,n:room.theme=='roots'?'Grata incandescente':room.theme=='ossuary'?'Lance di ghiaccio':room.cave?'Schegge di vetro':'Grata a punte'})
   }else for(const d of DEPTHS)marks.push({type:'passage',...d.entry,n:d.name+(WF(d.boss)?' ✓':'')});
+  if(!room&&mapView.zoom>=1.55&&!mapView.hidden.has('zone')){
+    for(const {x,z,n} of hamlets)marks.push({type:'village',x,z,n})
+  }
   for(const [x,z,n] of goals())marks.push({type:'goal',x,z,n});
   for(const id of BID)if(id!='king'&&!BOSS[id].seal&&!WF(id)&&(!ET[id].night||nightArenaOpen())){
     const a=ARENAS[BOSS[id].a];if(depthAt(a.x)===room)marks.push({type:'boss',x:a.x,z:a.z,n:ET[id].n,night:a.night})
@@ -236,7 +242,7 @@ function placeSymbols(g,marks,w,space){
 }
 function mapInfo(mark){
   const info=$('#mapInfo'),pin=chartTarget(S.pin),room=depthAt(PL.x);
-  const names={goal:'Obiettivo',boss:'Boss facoltativo',fire:'Falò acceso',mate:'Compagno',drop:'Ceneri perdute',passage:room?'Passaggio':'Sotterraneo',trap:'Trappola'};
+  const names={village:'Villaggio abbandonato',goal:'Obiettivo',boss:'Boss facoltativo',fire:'Falò acceso',mate:'Compagno',drop:'Ceneri perdute',passage:room?'Passaggio':'Sotterraneo',trap:'Trappola'};
   const target=mark&&mark.type!='player'?mark:pin;
   const location=zoneW(PL.x,PL.z);
   const title=target?(names[target.type]||'Meta personale'):'Posizione attuale';
@@ -354,7 +360,7 @@ function drawMap(){
   for(const m of marks){
     if(m.u<0||m.v<0||m.u>w||m.v>w)continue;
     mapSymbol(g,m.type,m.u,m.v,m.yaw,m.col);
-    if(m!==hover&&(['goal','drop','mate'].includes(m.type)||room&&m.type=='boss'||m.night||v.zoom>=1.55&&['boss','fire','passage'].includes(m.type)))
+    if(m!==hover&&(['goal','drop','mate'].includes(m.type)||room&&m.type=='boss'||m.night||v.zoom>=1.55&&['boss','fire','passage','village'].includes(m.type)))
       label(m.n,m.u,m.v,m.type)
   }
   if(!room&&!v.hidden.has('zone')&&v.zoom<2.6){

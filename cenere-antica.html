@@ -889,12 +889,12 @@ function addCol(c){const d=depthAt(c.x);if(d){c.on=true;d.walls.push(c);return c
 const colsAt=(x,z)=>depthAt(x)?.walls||COL[clamp(Math.floor((z-WORLD_MIN)/8),0,NCOL-1)*NCOL+clamp(Math.floor((x-WORLD_MIN)/8),0,NCOL-1)];
 const cCirc=(x,z,r,h=20)=>addCol({k:0,x,z,r,top:hAt(x,z)+h});
 const cBox=(x,z,hx,hz,a,h=20)=>addCol({k:1,x,z,hx,hz,c:cos(a),s:sin(a),top:hAt(x,z)+h});
-function collide(e,r){for(const c of colsAt(e.x,e.z)){if(!c.on||e.y>c.top)continue;const dx=e.x-c.x,dz=e.z-c.z;
+function collide(e,r){for(const c of colsAt(e.x,e.z)){if(!c.on||c.ceiling!==undefined||e.y>c.top)continue;const dx=e.x-c.x,dz=e.z-c.z;
   if(!c.k){const d=hyp(dx,dz),R=r+c.r;if(d<R){if(d<.001)e.x+=R;else{e.x=c.x+dx/d*R;e.z=c.z+dz/d*R}}}
   else{let lx=dx*c.c+dz*c.s,lz=-dx*c.s+dz*c.c;const qx=clamp(lx,-c.hx,c.hx),qz=clamp(lz,-c.hz,c.hz),ex=lx-qx,ez=lz-qz,d=hyp(ex,ez);
     if(d>=r)continue;if(d<1e-5){const px=c.hx-abs(lx),pz=c.hz-abs(lz);if(px<pz)lx=(lx<0?-1:1)*(c.hx+r);else lz=(lz<0?-1:1)*(c.hz+r)}else{lx=qx+ex/d*r;lz=qz+ez/d*r}
     e.x=c.x+lx*c.c-lz*c.s;e.z=c.z+lx*c.s+lz*c.c}}}
-function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
+function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(c.ceiling!==undefined&&y<c.ceiling)||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
 function losClear(ax,ay,az,bx,by,bz){const d=hyp(bx-ax,by-ay,bz-az),n=Math.ceil(d/.8);for(let i=1;i<n;i++){const t=i/n,x=lerp(ax,bx,t),y=lerp(ay,by,t),z=lerp(az,bz,t);if(y<hAt(x,z)||solidAt(x,y,z,0))return false}return true}
 
 /* ---------- oggetti di scena ---------- */
@@ -1084,6 +1084,10 @@ for(let i=0;i<845;i++){
   else rock(x,z,R()<.14?rr(1.4,3):rr(.25,.95),w[8]>.5?0xb7c9da:w[1]>.5?0x555a49:0)
 }
 for(let i=0;i<70;i++){const x=rr(-110,110),z=rr(50,170);if(clear(x,z))stuckSword(x,z)}
+
+// Le aggiunte usano generatori indipendenti dalla sequenza della vegetazione.
+const hamlets=buildHamlets();
+buildFortress();
 
 /* ---------- terreno ---------- */
 // Al caricamento stima la parte di cielo nascosta dal rilievo in otto direzioni.
@@ -1401,6 +1405,962 @@ function buildDepth(d){
   d.mesh=m.done()
 }
 for(const d of DEPTHS)buildDepth(d);
+
+/* ===== ARCHITETTURA MONUMENTALE: CASTELLI, MERLATURE, FINESTRE ILLUMINATE, STENDARDI E ROVINE =====
+   Chiamato da 2_world.js tramite buildFortress() prima della chiusura dei chunk.
+   Usa solo dichiarazioni di funzione con stato/RNG interni per compatibilità con l'ordine di caricamento. */
+
+function buildFortress(){
+  const rf=RNG(7741);
+  const rfr=(a,b)=>a+rf()*(b-a);
+  const CASTLE_ST=0x655956,CASTLE_DK=0x463d3d,CASTLE_TRIM=0x82756c;
+  const VAEL_ST=0x7a7c88,VAEL_DK=0x525564,VAEL_TRIM=0x9ba0b2;
+  const CHAPEL_ST=0x8b8273,CHAPEL_DK=0x5f584d,IRON=0x2c2728,WOOD_DK=0x3b2f28;
+  const GLOW_FIRE=0xff9638,GLOW_MOON=0x7eb6ff,GLOW_GOLD=0xffcf6e,GLOW_TEAL=0x52eee2;
+  const BAN_RED=0x7d1c19,BAN_GOLD=0xcfa149,BAN_VAEL=0x314a70,BAN_SILV=0x9ab3d4;
+
+  // Controllo di sicurezza prima di aggiungere nuovi collider a terra:
+  // non tocca strade, arene, falò, accessi sotterranei né il cancello della Rocca.
+  function pathClear(x,z,rad){
+    if(roadAt(x,z)[0]<rad+4.8)return false;
+    if(hyp(x,z+92)<rad+9)return false;
+    for(const k in ARENAS){
+      const a=ARENAS[k];
+      if(depthAt(a.x))continue;
+      if(hyp(x-a.x,z-a.z)<a.r+rad+2.5)return false
+    }
+    for(const f of FIRES)if(hyp(x-f.x,z-f.z)<rad+4.8)return false;
+    for(const d of DEPTHS)if(hyp(x-d.entry.x,z-d.entry.z)<rad+6.5)return false;
+    return true
+  }
+
+  // Finestra gotica ad arco acuto con cornice scura, vetro luminoso e traforo a croce
+  function gothicWindow(m,x,y,z,w,h,depth,glowCol,frameCol,em){
+    const fc=frameCol||CASTLE_DK,e=em===undefined?.88:em;
+    m.box(x,y-h*.5-.12,z,w+.42,.24,depth+.28,fc);
+    m.box(x-w*.5-.1,y,z,.2,h+.15,depth+.24,fc);
+    m.box(x+w*.5+.1,y,z,.2,h+.15,depth+.24,fc);
+    m.box(x-w*.24,y+h*.5+.22,z,w*.56,.26,depth+.24,fc,.65,1);
+    m.box(x+w*.24,y+h*.5+.22,z,w*.56,.26,depth+.24,fc,.65,1);
+    m.box(x,y+h*.5+.42,z,.32,.26,depth+.26,fc,.5,1);
+    m.em=e;
+    m.box(x,y+.05,z,w*.84,h*.94,depth*.72,glowCol);
+    m.box(x,y+h*.5+.12,z,w*.48,.34,depth*.7,glowCol,.3,1);
+    m.em=0;
+    // Traforo verticale e orizzontale (mullion)
+    m.box(x,y+.05,z,.09,h+.18,depth+.06,fc);
+    m.box(x,y+h*.12,z,w*.88,.09,depth+.06,fc)
+  }
+
+  // Stendardo reale/araldico sospeso in quota (zero collider a terra, ondeggia nel vento)
+  function wallBanner(m,x,y,z,w,len,col,trimCol,poleOut){
+    const pz=poleOut===undefined?.65:poleOut,sgn=pz>=0?1:-1;
+    m.limb([x,y+.12,z],[x,y+.12,z+pz],.06,.05,5,IRON);
+    m.box(x,y+.12,z+pz,w+0.32,.09,.09,IRON);
+    m.box(x-w*.5-.18,y+.12,z+pz,.14,.14,.14,trimCol||BAN_GOLD);
+    m.box(x+w*.5+.18,y+.12,z+pz,.14,.14,.14,trimCol||BAN_GOLD);
+    m.wd=.42;
+    m.box(x,y-len*.46,z+pz,w,len*.86,.05,col,.94,1);
+    // Punta inferiore a coda di rondine
+    m.box(x-w*.24,y-len*.96,z+pz,w*.42,len*.24,.045,col,.2,1);
+    m.box(x+w*.24,y-len*.96,z+pz,w*.42,len*.24,.045,col,.2,1);
+    // Banda araldica e rombo centrale su entrambi i lati visibili
+    m.box(x,y-len*.28,z+pz+sgn*.035,w*.22,len*.58,.03,trimCol||BAN_GOLD);
+    m.box(x,y-len*.4,z+pz+sgn*.04,w*.56,w*.56,.035,trimCol||BAN_GOLD,.5,1);
+    m.wd=0
+  }
+
+  // Contrafforte gotico a gradoni addossato a una parete
+  function buttress(m,x,z,h,w,d,col,trimCol,face){
+    const c=col||CASTLE_ST,tc=trimCol||CASTLE_TRIM,s=face||1;
+    m.box(x,h*.28-1,z,w*1.12,h*.56+2,d*1.15,c,.88,.85);
+    m.box(x,h*.68,z-s*d*.14,w*.88,h*.36,d*.82,c,.85,.8);
+    m.box(x,h*.56,z+s*d*.02,w*1.18,.28,d*1.12,tc,.85,1);
+    m.box(x,h*.89,z-s*d*.2,w*.94,.32,d*.88,tc,.6,1)
+  }
+
+  // Arco gotico a sesto acuto in quota (solo geometria superiore o completo di piloni)
+  function gothicArchSpan(m,span,y0,archH,th,col,trimCol,broken){
+    const half=span*.5,steps=6,tc=trimCol||CASTLE_TRIM;
+    for(const s of[-1,1]){
+      const lim=broken?steps-1:steps;
+      for(let i=0;i<lim;i++){
+        if(broken&&s>0&&i>=steps-2)continue;
+        const t0=i/steps,t1=(i+1)/steps;
+        const x0=s*half*(1-t0),yA=y0+Math.sin(t0*PI*.5)*archH;
+        const x1=s*half*(1-t1),yB=y0+Math.sin(t1*PI*.5)*archH;
+        m.limb([x0,yA,0],[x1,yB,0],th*.46,th*.44,5,col);
+        if(i%2==0)m.box((x0+x1)*.5,(yA+yB)*.5+.28,0,th*.52,.32,th*1.14,tc)
+      }
+    }
+    if(!broken){
+      m.box(0,y0+archH+.2,0,.72,.92,th*1.18,tc,.7,1)
+    }
+  }
+
+  // Arricchimento di una torre esistente: corona di beccatelli, finestre gotiche illuminate,
+  // contrafforti, pinnacoli e stendardi pendenti (zero nuovi collider!)
+  function dressTower(x,z,r,h,opts){
+    const col=opts.col||CASTLE_ST,dk=opts.dk||CASTLE_DK,trim=opts.trim||CASTLE_TRIM;
+    const glow=opts.glow||GLOW_FIRE,ban=opts.ban||BAN_RED,bTrim=opts.bTrim||BAN_GOLD;
+    const m=M(x,z);
+    // Anello marcapiano e zoccolo scolpito
+    m.cyl(0,h*.36,0,r*1.04,r*1.02,.48,9,trim);
+    m.cyl(0,h*.72,0,r*.96,r*.94,.42,9,trim);
+    // Contrafforti angolari aderenti alla base della torre (dentro r+.45, nessun ostacolo)
+    for(let i=0;i<4;i++){
+      const a=i*PI*.5+PI*.25;
+      m.push(cos(a)*r*.94,0,sin(a)*r*.94,0,-a+PI*.5,0);
+      buttress(m,0,.22,h*.52,1.15,.9,dk,trim);
+      m.pop()
+    }
+    // Beccatelli (machicolations) e merli a corona sotto il tetto
+    const q=r*(1-.05*Math.ceil(h/4));
+    for(let i=0;i<9;i++){
+      const a=i/9*TAU;
+      m.push(cos(a)*q*1.06,h-.35,sin(a)*q*1.06,0,-a+PI*.5,0);
+      m.box(0,0,.12,.38,.95,.62,dk,.65,1);
+      m.box(0,2.15,.08,.34,.55,.34,trim,.5,1);
+      m.pop()
+    }
+    // Finestre gotiche illuminate su due piani (non sovrapposte alle vecchie feritoie)
+    const levels=h>=22?[h*.46,h*.76]:[h*.52];
+    for(let li=0;li<levels.length;li++){
+      const wy=levels[li],wr=r*(1-.05*(wy/4));
+      for(let i=0;i<4;i++){
+        const a=i*PI*.5+(li?.4:0);
+        m.push(cos(a)*wr*.98,wy,sin(a)*wr*.98,0,-a+PI*.5,0);
+        gothicWindow(m,0,0,.12,r*.28,h>=22?2.4:1.75,.38,glow,dk,opts.em||.9);
+        m.pop()
+      }
+    }
+    // Guglia e cuspide metallica in cima (solo torri con tetto conico) o asta stendardo sul parapetto
+    if(opts.spire){
+      const topY=h+1.1+r*2.4;
+      m.cyl(0,topY-.3,0,.14,.04,3.4,5,IRON);
+      m.box(0,topY+1.6,0,1.15,.14,.14,IRON);
+      m.wd=.48;
+      m.box(.7,topY+2.45,0,1.4,.55,.04,ban,.25,1);
+      m.wd=0
+    }else if(opts.flagpole){
+      const topY=h+1.0;
+      m.cyl(0,topY,0,.11,.06,4.2,5,IRON);
+      m.wd=.45;
+      m.box(.85,topY+3.2,0,1.7,.95,.04,ban,.35,1);
+      m.wd=0
+    }
+    // Stendardi pendenti dai lati della torre
+    if(opts.banners){
+      for(const a of opts.banners){
+        const br=r*(1-.05*(h*.72/4));
+        m.push(cos(a)*br,h*.78,sin(a)*br,0,-a+PI*.5,0);
+        wallBanner(m,0,0,.18,opts.bw||1.45,opts.bl||5.2,ban,bTrim,.72);
+        m.pop()
+      }
+    }
+    if(opts.light){
+      LIGHTS.push({x,y:hAt(x,z)+h*.58,z,r:opts.lr||14,c:opts.light,sub:1})
+    }
+  }
+
+  // Arricchimento delle mura della fortezza: contrafforti, beccatelli, feritoie illuminate e stendardi
+  function dressWall(x0,z0,x1,z1,h,th,opts){
+    const L=hyp(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0);
+    const col=opts.col||CASTLE_ST,dk=opts.dk||CASTLE_DK,trim=opts.trim||CASTLE_TRIM;
+    const step=opts.step||11,n=max(1,Math.floor(L/step));
+    const face=opts.face||1; // +1 o -1 lato esterno
+    for(let i=0;i<n;i++){
+      const t=(i+.5)/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t);
+      const m=M(x,z,-a);
+      // Cornice marcapiano + galleria di beccatelli lungo il segmento
+      const segW=L/n;
+      m.box(0,h-.45,face*(th*.5+.18),segW*.98,.42,.45,trim);
+      const bm=max(2,Math.round(segW/2.4));
+      for(let k=0;k<bm;k++){
+        const bx=lerp(-segW*.42,segW*.42,bm>1?k/(bm-1):.5);
+        m.box(bx,h-.95,face*(th*.5+.16),.36,.72,.44,dk,.55,1);
+        // Merli aggiuntivi sagomati in cima
+        m.box(bx,h+1.05,face*(th*.42),.68,.55,.42,trim,.7,1)
+      }
+      // Contrafforte esterno (non ostacola strade/arene)
+      if(opts.buttress){
+        buttress(m,0,face*(th*.5+.42),h*.86,1.35,1.05,dk,trim,face)
+      }
+      // Finestre/feritoie illuminate alternate lungo le cortine
+      if(opts.windows&&(i%2==0)){
+        gothicWindow(m,0,h*.56,face*(th*.5+.18),.82,1.85,.34,opts.glow||GLOW_FIRE,dk,.92)
+      }
+      // Stendardi reali appesi in alto sulle mura
+      if(opts.banners&&(i%2==1||n==1)){
+        wallBanner(m,0,h*.82,face*(th*.5+.08),1.4,4.8,opts.ban||BAN_RED,opts.bTrim||BAN_GOLD,face*.68)
+      }
+    }
+  }
+
+  /* =========================================================================
+     1. ROCCA CINEREA — FORTEZZA REALE, ANTIPORTA, MERLATURE E MASTIO
+     ========================================================================= */
+  function buildCitadel(){
+    const z0=-211,z1=-92;
+    // Mura esterne e divisorio del cortile con contrafforti, beccatelli, finestre e stendardi
+    dressWall(-53,z1,-12,z1,10,2.2,{face:1,buttress:1,windows:1,banners:1,step:10});
+    dressWall(12,z1,53,z1,10,2.2,{face:1,buttress:1,windows:1,banners:1,step:10});
+    dressWall(-55,z0,-55,z1,10,2.2,{face:1,buttress:1,windows:1,banners:1,step:14});
+    dressWall(55,z0,55,z1,10,2.2,{face:-1,buttress:1,windows:1,banners:1,step:14});
+    dressWall(-53,z0,53,z0,13,2.4,{face:1,buttress:0,windows:1,banners:1,step:15});
+    dressWall(-53,-151,-8,-151,8,1.8,{face:1,buttress:0,windows:1,banners:1,step:11});
+    dressWall(8,-151,53,-151,8,1.8,{face:1,buttress:0,windows:1,banners:1,step:11});
+
+    // Torri della cinta con finestre gotiche accese, guglie e stendardi cremisi/oro
+    dressTower(-10,z1,4.3,17,{spire:1,banners:[PI*.5,PI*.25],bw:1.6,bl:6.2,light:[1.3,.58,.22],lr:15});
+    dressTower(10,z1,4.3,17,{spire:1,banners:[PI*.5,PI*.75],bw:1.6,bl:6.2,light:[1.3,.58,.22],lr:15});
+    dressTower(-55,z1,4.2,15,{spire:1,banners:[PI*.5,PI],bw:1.45,bl:5.2});
+    dressTower(55,z1,4.2,15,{spire:1,banners:[PI*.5,0],bw:1.45,bl:5.2});
+    dressTower(-55,-151,4.2,15,{spire:1,banners:[PI*.5],bw:1.4,bl:5});
+    dressTower(55,-151,4.2,15,{spire:1,banners:[PI*.5],bw:1.4,bl:5});
+
+    // 5 Torri colossali del Mastio (z = -219) + ponti volanti/archi rampanti tra le torri
+    const keeps=[[-40,5,24],[-20,6,32],[0,8,44],[20,6,30],[40,5,26]];
+    for(const[kx,kr,kh]of keeps){
+      dressTower(kx,-219,kr,kh,{
+        col:0x574c4b,dk:0x362e2f,trim:0x776864,spire:1,
+        banners:kx==0?[PI*.5,PI*.3,PI*.7]:[PI*.5],
+        bw:kx==0?2.1:1.65,bl:kx==0?8.5:6.4,
+        light:kx==0?[1.55,.58,.2]:null,lr:22
+      })
+    }
+    // Archi rampanti sospesi ad alta quota tra le 5 torri del Mastio
+    for(let i=0;i<keeps.length-1;i++){
+      const a=keeps[i],b=keeps[i+1],mx=(a[0]+b[0])*.5,yBridge=min(a[2],b[2])*.62;
+      const m=M(mx,-219);
+      m.box(0,yBridge,0,14,1.3,2.2,CASTLE_DK);
+      m.box(0,yBridge+1.1,1.0,14,.95,.36,CASTLE_TRIM);
+      gothicArchSpan(m,12,yBridge-3.8,3.8,1.1,CASTLE_ST,CASTLE_TRIM,false);
+      // Merli sul ponte volante
+      for(let k=-2;k<=2;k++)m.box(k*2.5,yBridge+1.85,1.0,.9,.75,.42,CASTLE_ST)
+    }
+
+    // Antiporta Monumentale (Barbican) sopra GATE (z = -92, passaggio 0..8.5 m libero)
+    {
+      const m=M(0,z1);
+      // Saracinesca di ferro sollevata sotto l'arco (ben sopra la testa: y = 7.6..9.8)
+      m.box(0,9.4,0,11.6,.35,.35,IRON);
+      for(let i=-5;i<=5;i++){
+        m.box(i*1.05,8.55,0,.14,1.7,.14,IRON);
+        m.cyl(i*1.05,7.35,0,.1,.01,.4,4,IRON)
+      }
+      // Frontone gotico monumentale + rosone di brace acceso sopra l'antiporta
+      m.box(0,15.4,0,12.2,4.2,2.5,CASTLE_ST,.72,1);
+      m.box(0,18.2,0,7.4,2.8,2.2,CASTLE_DK,.35,1);
+      m.cyl(0,19.5,0,.22,.04,3.8,5,IRON);
+      // Rosone centrale di brace (visibile da tutta la strada nord!)
+      m.push(0,15.6,1.28,PI*.5,0,0);m.cyl(0,0,0,1.72,1.72,.26,12,CASTLE_DK);m.pop();
+      m.em=.94;
+      m.push(0,15.6,1.38,PI*.5,0,0);m.cyl(0,0,0,1.28,1.28,.18,12,GLOW_FIRE);m.pop();
+      m.em=0;
+      for(let i=0;i<6;i++){
+        const a=i*PI/6;
+        m.push(0,15.6,1.52,0,0,a);m.box(0,0,0,2.55,.12,.12,CASTLE_DK);m.pop()
+      }
+      // Arco ogivale d'incorniciamento e stendardi della corona
+      gothicArchSpan(m,12.4,8.6,3.4,1.25,CASTLE_TRIM,CASTLE_DK,false);
+      wallBanner(m,-5.2,13.6,1.35,1.55,5.4,BAN_RED,BAN_GOLD,.65);
+      wallBanner(m,5.2,13.6,1.35,1.55,5.4,BAN_RED,BAN_GOLD,.65)
+    }
+
+    // Arco di Trionfo Interno al muro divisorio (z = -151, luce libera 11 m)
+    {
+      const m=M(0,-151);
+      gothicArchSpan(m,11.2,7.2,4.2,1.35,CASTLE_ST,CASTLE_TRIM,false);
+      m.box(0,12.4,0,12.8,2.2,2.1,CASTLE_ST,.86,1);
+      for(let i=-2;i<=2;i++)m.box(i*2.4,14.1,0,1.1,1.1,2.2,CASTLE_TRIM);
+      gothicWindow(m,0,12.5,1.02,.9,1.5,.28,GLOW_FIRE,CASTLE_DK,.9);
+      wallBanner(m,-4.6,11.8,1.1,1.35,4.6,BAN_RED,BAN_GOLD,.6);
+      wallBanner(m,4.6,11.8,1.1,1.35,4.6,BAN_RED,BAN_GOLD,.6)
+    }
+
+    // Abside / Baldacchino gotico dietro il trono del Re (0, -207.5, fuori dall'arena di combattimento)
+    {
+      const m=M(0,-207.5);
+      for(const s of[-1,1]){
+        m.box(s*5.4,5.5,0,1.3,11,1.3,CASTLE_DK);
+        m.box(s*5.4,11.2,0,1.6,.6,1.6,CASTLE_TRIM);
+        m.cyl(s*5.4,11.5,0,.65,0,2.8,6,CASTLE_ST);
+        wallBanner(m,s*5.4,9.8,.75,1.25,5.6,BAN_RED,BAN_GOLD,.55)
+      }
+      gothicArchSpan(m,10.8,9.2,4.4,1.1,CASTLE_ST,CASTLE_TRIM,false);
+      gothicWindow(m,0,7.2,-1.1,2.1,4.8,.35,GLOW_FIRE,CASTLE_DK,.95)
+    }
+
+    // Ponte/Viale d'accesso davanti alla Soglia della Rocca (z = -79, luce libera 11.4 m)
+    {
+      const m=M(0,-79);
+      for(const s of[-1,1]){
+        const px=s*6.6;
+        m.box(px,3.6,0,2.1,8.2,2.4,CASTLE_ST);
+        m.box(px,7.9,0,2.45,.55,2.75,CASTLE_TRIM);
+        m.box(px,8.9,0,1.5,1.4,1.6,CASTLE_DK,.65,1);
+        gothicWindow(m,px,4.5,1.22,.58,1.5,.25,GLOW_FIRE,CASTLE_DK,.85);
+        wallBanner(m,px,7.2,1.25,1.15,3.8,BAN_RED,BAN_GOLD,.55);
+        if(pathClear(px,-79,1.35))cBox(px,-79,1.1,1.25,0,9)
+      }
+      gothicArchSpan(m,11.4,6.8,3.6,1.1,CASTLE_ST,CASTLE_TRIM,false);
+      // Parapetti bassi spezzati ai lati del ponte (ben fuori dalla strada)
+      for(const pz of[-84,-75])for(const s of[-1,1]){
+        const px=s*6.8;
+        const pm=M(px,pz);
+        pm.box(0,.75,0,.95,1.9,3.2,CASTLE_ST);
+        pm.box(0,1.8,0,1.1,.28,3.4,CASTLE_TRIM);
+        if(pathClear(px,pz,1.2))cBox(px,pz,.55,1.6,0,2.2)
+      }
+    }
+
+    // Rifinitura delle 3 caserme nel cortile della Rocca (frontoni spezzati, travi e finestre alte; interni liberi!)
+    for(const[hx,hz,hw,hd,hyaw,hh]of[[-38,-112,7,6,0,7],[38,-112,7,6,0,7],[36,-138,6,5,PI,6]]){
+      const m=M(hx,hz,hyaw);
+      // Frontoni sui muri laterali e travi annerite del tetto crollato
+      for(const s of[-1,1]){
+        m.box(s*(hw-.1),hh+1.5,0,.7,3.2,hd*1.9,CASTLE_DK,1,.18);
+        buttress(m,s*(hw+.45),-hd*.5,hh*.8,1.05,.9,CASTLE_DK,CASTLE_TRIM);
+        buttress(m,s*(hw+.45),hd*.5,hh*.8,1.05,.9,CASTLE_DK,CASTLE_TRIM)
+      }
+      // Travi di copertura spezzate in alto (y >= hh - .4, ben sopra la testa)
+      for(let i=-2;i<=2;i++){
+        if(i==0)continue;
+        m.limb([-hw,hh-.2,i*1.8],[hw*(i>0?.65:1),hh+.5-(i>0?.7:0),i*1.8],.18,.15,4,WOOD_DK)
+      }
+      // Finestre illuminate sulla facciata d'ingresso e sul retro
+      gothicWindow(m,-hw*.52,hh*.58,hd+.25,.78,1.5,.28,GLOW_FIRE,CASTLE_DK,.78);
+      gothicWindow(m,hw*.52,hh*.58,hd+.25,.78,1.5,.28,GLOW_FIRE,CASTLE_DK,.78);
+      gothicWindow(m,0,hh*.6,-hd-.25,.95,1.8,.28,GLOW_FIRE,CASTLE_DK,.82);
+      // Architrave e stendardo sopra l'ingresso
+      m.box(0,4.2,hd+.1,3.8,.55,.85,CASTLE_TRIM);
+      wallBanner(m,0,hh-.2,hd+.32,1.25,3.2,BAN_RED,BAN_GOLD,.55)
+    }
+  }
+
+  /* =========================================================================
+     2. ROVINE DI VAEL — LE 6 CASE GOTICHE, VOLTE SPEZZATE, TORRI E SANTUARIO
+     ========================================================================= */
+  function buildVaelRuins(){
+    // Le 6 case di Vael (x 126..166) con frontoni gotici, comignoli, travi crollate,
+    // finestre lunari soffuse e stendardi di Vael (zero collider interni!)
+    const houses=[
+      [128,32,5,4,3.3,5.2],[146,34,4.5,4,3.04,5.6],[166,32,5,4,3.25,4.9],
+      [126,-6,4.5,4,.1,5.4],[146,-11,5,4.5,-.1,5.8],[164,-14,3.6,3.6,.12,4.7]
+    ];
+    for(let idx=0;idx<houses.length;idx++){
+      const[hx,hz,hw,hd,hyaw,hh]=houses[idx];
+      const m=M(hx,hz,hyaw);
+      // Frontone spezzato sul retro e architrave scolpito sopra la porta (local +hd)
+      m.box(0,hh+.9,-hd+.05,hw*1.95,2.4,.68,VAEL_DK,.28,1);
+      m.box(0,3.35,hd+.06,3.6,.48,.78,VAEL_TRIM);
+      // Contrafforti angolari esterni (dentro il perimetro dei muri esistenti)
+      for(const sx of[-1,1])for(const sz of[-1,1]){
+        m.box(sx*(hw+.18),hh*.42,sz*(hd+.18),.72,hh*.88,.72,VAEL_DK,.82,1);
+        m.box(sx*(hw+.18),hh*.88,sz*(hd+.18),.84,.24,.84,VAEL_TRIM)
+      }
+      // Travi del tetto spezzate e inclinate in alto
+      for(let i=-1;i<=1;i++){
+        const zOff=i*(hd*.52);
+        m.limb([-hw+.1,hh-.2,zOff],[hw*(i==0?.25:.92),hh+(i==0?-.9:.4),zOff+rfr(-.2,.2)],.14,.11,4,WOOD_DK)
+      }
+      // Comignolo di pietra spezzato su un lato
+      const cs=idx%2?1:-1;
+      m.box(cs*(hw-.3),hh+1.1,-hd*.35,1.05,3.2,1.05,VAEL_ST,.78,1);
+      m.box(cs*(hw-.3),hh+2.75,-hd*.35,1.2,.25,1.2,VAEL_TRIM);
+      // Finestre gotiche: alcune con tenue bagliore lunare/candela, altre buie
+      const lit=idx%2==0;
+      gothicWindow(m,-hw*.54,hh*.58,hd+.22,.68,1.35,.26,lit?GLOW_MOON:0x1b2130,VAEL_DK,lit?.65:0);
+      gothicWindow(m,hw*.54,hh*.58,hd+.22,.68,1.35,.26,lit?0x202738:GLOW_GOLD,VAEL_DK,lit?0:.62);
+      gothicWindow(m,0,hh*.56,-hd-.22,.82,1.5,.26,GLOW_MOON,VAEL_DK,.58);
+      if(idx%2==0){
+        wallBanner(m,cs*hw*.48,hh-.3,hd+.28,1.05,3.1,BAN_VAEL,BAN_SILV,.5)
+      }
+    }
+
+    // 3 Torri di Vael potenziate con finestre lunari, merlature e stendardi azzurro-argento (tetti piani -> flagpole)
+    dressTower(176,42,3.6,17,{col:VAEL_ST,dk:VAEL_DK,trim:VAEL_TRIM,glow:GLOW_MOON,ban:BAN_VAEL,bTrim:BAN_SILV,flagpole:1,banners:[PI*.5,PI],bw:1.4,bl:5.4,light:[.38,.66,1.35],lr:15});
+    dressTower(112,44,3.0,8,{col:VAEL_ST,dk:VAEL_DK,trim:VAEL_TRIM,glow:GLOW_MOON,ban:BAN_VAEL,bTrim:BAN_SILV,banners:[PI*.5],bw:1.15,bl:3.8});
+    dressTower(150,-34,3.4,14,{col:VAEL_ST,dk:VAEL_DK,trim:VAEL_TRIM,glow:GLOW_MOON,ban:BAN_VAEL,bTrim:BAN_SILV,flagpole:1,banners:[-PI*.5,0],bw:1.35,bl:4.8,light:[.38,.66,1.35],lr:14});
+
+    // Volte ogivali e archi rampanti spezzati sopra il viale colonnato di Vael (x = 112..166, z = 6..18.5)
+    // Completa i pilastri portanti nei punti dove gli archi si appoggiano (dentro i collider dei pilastri esistenti).
+    for(let x=112,i=0;x<168;x+=9,i++){
+      const m=M(x,12.25,PI*.5);
+      const broken=(i%2==1);
+      // Appoggi in pietra allineati esattamente ai pilastri a z=6 e z=18.5 (local x = ±6.25)
+      for(const s of[-1,1]){
+        m.cyl(s*6.25,-.2,0,.48,.43,5.0,8,VAEL_ST);
+        m.box(s*6.25,4.9,0,1.3,.42,1.3,VAEL_TRIM)
+      }
+      gothicArchSpan(m,12.5,4.95,4.0,1.05,VAEL_ST,VAEL_TRIM,broken);
+      if(!broken){
+        wallBanner(m,0,8.55,.55,1.15,3.4,BAN_VAEL,BAN_SILV,.42)
+      }
+    }
+
+    // Coronamento dell'Arco di Porta di Vael a (105, 19.5)
+    {
+      const m=M(105,19.5,-.905);
+      m.box(0,7.7,0,6.8,1.8,1.25,VAEL_DK,.65,1);
+      m.box(0,9.1,0,3.2,1.5,1.15,VAEL_ST,.3,1);
+      gothicWindow(m,0,7.75,.64,.72,1.15,.22,GLOW_MOON,VAEL_DK,.85);
+      wallBanner(m,-2.6,6.8,.62,.95,3.2,BAN_VAEL,BAN_SILV,.45);
+      wallBanner(m,2.6,6.8,.62,.95,3.2,BAN_VAEL,BAN_SILV,.45)
+    }
+
+    // Santuario Lunare in rovina a nord di Vael (146, 54 — fuori dalle case e dalla strada)
+    if(pathClear(146,54,8)){
+      const sx=146,sz=54,m=M(sx,sz,PI);
+      // Basamento a gradoni
+      m.cyl(0,-.5,0,7.2,6.8,1.1,10,VAEL_DK);
+      m.cyl(0,.6,0,6.1,5.9,.5,10,VAEL_ST);
+      // Abside semicircolare di 6 pilastri gotici con archi ogivali e vetrata centrale
+      for(let i=0;i<6;i++){
+        const a=lerp(-PI*.72,PI*.72,i/5);
+        const px=sin(a)*5.2,pz=cos(a)*5.2;
+        m.box(px,3.6,pz,.95,6.4,.95,VAEL_ST);
+        m.box(px,6.9,pz,1.22,.35,1.22,VAEL_TRIM);
+        if(i==2||i==3){
+          m.box(px,7.8,pz,.8,1.4,.8,VAEL_DK,.5,1)
+        }
+        const wx=sx-px,wz=sz-pz;
+        if(pathClear(wx,wz,.7))cCirc(wx,wz,.62,7)
+      }
+      // Arco centrale e stele lunare illuminata
+      m.push(0,0,4.8);
+      gothicArchSpan(m,5.2,5.8,2.8,.85,VAEL_ST,VAEL_TRIM,false);
+      gothicWindow(m,0,4.1,.2,1.1,2.6,.26,GLOW_MOON,VAEL_DK,.9);
+      m.pop();
+      // Altare spezzato al centro
+      m.box(0,1.65,0,2.2,1.1,1.3,VAEL_TRIM);
+      m.em=.85;m.blob(0,2.55,0,.28,GLOW_MOON,1.2);m.em=0;
+      cBox(sx,sz,1.2,.75,0,2.2);occ(sx,sz,8,.55);
+      LIGHTS.push({x:sx,y:hAt(sx,sz)+3.2,z:sz,r:13,c:[.42,.72,1.45],sub:1})
+    }
+  }
+
+  /* =========================================================================
+     3. CAPPELLA DEL RISVEGLIO — ABISIDE GOTICA, CAMPANILE E ARCHI RAMPANTI
+     ========================================================================= */
+  function buildChapel(){
+    // Vetrata ogivale e frontone alto sulla parete di fondo (0, 203)
+    {
+      const m=M(0,203);
+      m.box(0,7.4,0,14.4,3.4,1.05,CHAPEL_ST,.42,1);
+      m.box(0,9.6,0,5.2,2.1,.95,CHAPEL_DK,.25,1);
+      m.box(0,11.1,0,.26,1.8,.22,IRON);
+      m.box(0,11.45,0,1.05,.2,.22,IRON);
+      // Trittico di vetrate dorate illuminate sull'abside
+      gothicWindow(m,0,4.6,-.52,1.55,3.4,.3,GLOW_GOLD,CHAPEL_DK,.92);
+      gothicWindow(m,-2.8,4.0,-.52,.85,2.2,.28,GLOW_GOLD,CHAPEL_DK,.78);
+      gothicWindow(m,2.8,4.0,-.52,.85,2.2,.28,GLOW_GOLD,CHAPEL_DK,.78);
+      LIGHTS.push({x:0,y:hAt(0,203)+5.5,z:201.8,r:14,c:[1.35,.95,.46],sub:1})
+    }
+    // Campanile spezzato sull'angolo nord-ovest della Cappella (-7.5, 203.2)
+    {
+      const bx=-7.5,bz=203.2,m=M(bx,bz);
+      m.box(0,5.5,0,3.2,12,3.2,CHAPEL_ST,.92,1);
+      m.box(0,11.6,0,3.5,.45,3.5,CHAPEL_DK);
+      // Cella campanaria aperta con 4 pilastrini e campana in bronzo
+      for(const sx of[-1,1])for(const sz of[-1,1])m.box(sx*1.15,13.4,sz*1.15,.55,3.4,.55,CHAPEL_ST);
+      m.box(0,15.3,0,3.3,.7,3.3,CHAPEL_DK,.8,1);
+      m.cyl(0,15.65,0,2.1,0,3.8,4,0x3c322e);
+      m.cyl(0,13.1,0,.62,.28,1.15,7,0x6e5938);
+      m.limb([0,14.8,0],[0,14.1,0],.08,.08,4,IRON);
+      gothicWindow(m,0,8.2,-1.62,.75,1.8,.26,GLOW_GOLD,CHAPEL_DK,.8);
+      gothicWindow(m,0,8.2,1.62,.75,1.8,.26,GLOW_GOLD,CHAPEL_DK,.8);
+      cBox(bx,bz,1.7,1.7,0,16);occ(bx,bz,4,.6);mapTowers.push({x:bx,z:bz,r:2.2})
+    }
+    // Archi rampanti esterni sui fianchi della Cappella (±8.6, z = 194, 199)
+    for(const z of[194,199])for(const s of[-1,1]){
+      const bx=s*8.6,m=M(bx,z);
+      m.box(0,2.1,0,1.2,5.0,1.3,CHAPEL_DK);
+      m.box(0,4.8,0,1.4,.35,1.5,CHAPEL_ST);
+      m.limb([0,4.2,0],[-s*1.8,5.4,0],.34,.28,5,CHAPEL_ST);
+      if(pathClear(bx,z,1))cBox(bx,z,.65,.7,0,5.5)
+    }
+    // Frontone e stendardi sull'arco d'ingresso della Cappella (0, 187)
+    {
+      const m=M(0,187);
+      m.box(0,6.65,0,5.8,1.7,1.15,CHAPEL_ST,.42,1);
+      gothicWindow(m,0,6.55,-.55,.65,1.05,.22,GLOW_GOLD,CHAPEL_DK,.78);
+      wallBanner(m,-2.35,5.3,-.6,.88,2.8,BAN_RED,BAN_GOLD,-.42);
+      wallBanner(m,2.35,5.3,-.6,.88,2.8,BAN_RED,BAN_GOLD,-.42)
+    }
+  }
+
+  /* =========================================================================
+     4. ARCHI DI CONFINE, TORRI DI GUARDIA E SANTUARI REGIONALI
+     ========================================================================= */
+  function buildLandmarks(){
+    // 4a. Grande Arco di Confine della Strada Nord (0, -18) — incornicia Rocca Cinerea e Albero!
+    function highwayGate(x,z,yaw,col,dk,trim,ban,bTrim,glow){
+      const m=M(x,z,yaw),span=12.6,half=span*.5;
+      for(const s of[-1,1]){
+        const lx=s*half;
+        m.box(lx,4.2,0,2.5,9.6,2.8,col);
+        m.box(lx,9.2,0,2.85,.5,3.15,trim);
+        for(let k=-1;k<=1;k+=2)m.box(lx+k*.75,9.9,0,.75,.85,2.9,col);
+        buttress(m,lx+s*1.4,0,6.4,1.1,1.3,dk,trim);
+        gothicWindow(m,lx,5.4,1.42,.62,1.6,.26,glow,dk,.86);
+        gothicWindow(m,lx,5.4,-1.42,.62,1.6,.26,glow,dk,.86);
+        wallBanner(m,lx,8.2,1.46,1.2,4.1,ban,bTrim,.58);
+        wallBanner(m,lx,8.2,-1.46,1.2,4.1,ban,bTrim,-.58);
+        const wx=x+cos(yaw)*lx,wz=z-sin(yaw)*lx;
+        if(pathClear(wx,wz,1.45))cBox(wx,wz,1.35,1.5,-yaw,10)
+      }
+      gothicArchSpan(m,span-1.6,7.2,3.8,1.25,col,trim,false);
+      m.box(0,11.6,0,span+1.6,1.6,2.2,col);
+      for(let i=-3;i<=3;i++)m.box(i*2.1,12.85,0,1.0,1.0,2.3,trim)
+    }
+
+    // Arco della Via Nord verso la Rocca (0, -18)
+    highwayGate(0,-18,0,CASTLE_ST,CASTLE_DK,CASTLE_TRIM,BAN_RED,BAN_GOLD,GLOW_FIRE);
+    // Arco della Via della Palude (-64, 46.5, lungo il segmento (-40,48)->(-95,45))
+    highwayGate(-64,46.5,1.52,0x5a614e,0x3d4336,0x777e68,0x3f5432,0xa69d5c,0x92d664);
+    // Arco del Bosco Muto (-70, -35, lungo il segmento (-45,0)->(-95,-70))
+    highwayGate(-70,-35,.62,0x646e6e,0x434a4b,0x85908f,0x334852,BAN_SILV,GLOW_MOON);
+
+    // 4b. Torre di Guardia di Nord-Est potenziata (134, -124) + muro di bastione spezzato
+    dressTower(134,-124,4,15,{col:CHAPEL_ST,dk:CHAPEL_DK,trim:0xa19784,glow:GLOW_FIRE,ban:BAN_RED,bTrim:BAN_GOLD,flagpole:1,banners:[PI*.5,-PI*.5],bw:1.4,bl:5.0,light:[1.3,.68,.28],lr:14});
+    if(pathClear(143,-121,3.5)){
+      wall(138.5,-123,148,-119,6.2,1.2,CHAPEL_ST,{cren:1,br:.25});
+      dressWall(138.5,-123,148,-119,6.2,1.2,{col:CHAPEL_ST,dk:CHAPEL_DK,trim:0xa19784,face:1,windows:1,banners:1,step:9})
+    }
+
+    // 4c. Santuario delle Acque sul Lago delle Voci (-108, 176 — si riflette nel lago!)
+    if(pathClear(-108,176,7.5)){
+      const lx=-108,lz=176,m=M(lx,lz,-2.35);
+      const st=0x5f8584,dk=0x3d5c5c,tr=0x8db2b0;
+      m.cyl(0,-3.6,0,6.6,6.0,4.0,10,dk);
+      m.cyl(0,.4,0,5.3,5.1,.45,10,st);
+      for(let i=0;i<5;i++){
+        const a=lerp(-PI*.62,PI*.62,i/4);
+        const px=sin(a)*4.4,pz=cos(a)*4.4;
+        m.box(px,3.3,pz,.85,5.8,.85,st);
+        m.box(px,6.3,pz,1.1,.32,1.1,tr);
+        if(i<4){
+          const na=lerp(-PI*.62,PI*.62,(i+1)/4);
+          m.limb([px,6.1,pz],[sin(na)*4.4,6.1,cos(na)*4.4],.34,.34,5,tr)
+        }
+      }
+      // Architrave spezzato e lanterna turchese centrale
+      gothicArchSpan(m,5.2,5.8,2.6,.72,st,tr,true);
+      m.box(0,1.45,0,1.7,1.2,1.7,tr);
+      m.em=.95;m.blob(0,2.5,0,.35,GLOW_TEAL,1.4);m.em=0;
+      cCirc(lx,lz,1.2,3);occ(lx,lz,7,.5);
+      LIGHTS.push({x:lx,y:hAt(lx,lz)+3.2,z:lz,r:14,c:[.30,1.25,1.28],sub:1})
+    }
+
+    // 4d. Santuario di Basalto verso le Falesie di Scoria (156, 114)
+    if(pathClear(156,114,5.5)){
+      const fx=156,fz=114,m=M(fx,fz,-.6);
+      const bs=0x3e323c,bd=0x261f27;
+      for(const s of[-1,1]){
+        m.cyl(s*3.4,-1,0,1.3,1.0,8.2,6,bs);
+        m.em=.9;m.box(s*3.4,4.2,.95,.18,4.6,.14,GLOW_FIRE);m.em=0;
+        const wx=fx+cos(-.6)*s*3.4,wz=fz-sin(-.6)*s*3.4;
+        if(pathClear(wx,wz,1.2))cCirc(wx,wz,1.15,8)
+      }
+      m.box(0,7.5,0,8.8,1.4,1.9,bd,.88,1);
+      m.em=.85;m.box(0,7.5,1.0,5.2,.24,.14,GLOW_FIRE);m.em=0;
+      wallBanner(m,-3.4,6.6,1.05,1.05,3.5,0x661a14,0xff8b38,.45);
+      wallBanner(m,3.4,6.6,1.05,1.05,3.5,0x661a14,0xff8b38,.45);
+      occ(fx,fz,6,.55)
+    }
+
+    // 4e. Santuario dell'Aurora sulle creste innevate (-52, -296)
+    if(pathClear(-52,-296,6)){
+      const ax=-52,az=-296,m=M(ax,az,.2);
+      const ice=0xa8c3dc,iceDk=0x516885,gold=0xcfa660;
+      for(const s of[-1,1]){
+        m.box(s*3.8,3.6,0,1.25,7.8,1.25,ice);
+        m.box(s*3.8,7.7,0,1.5,.38,1.5,gold);
+        m.cyl(s*3.8,7.9,0,.62,0,2.4,6,ice);
+        wallBanner(m,s*3.8,6.6,.72,1.05,3.6,0x2a4d78,0xc4e8ff,.45);
+        const wx=ax+cos(.2)*s*3.8,wz=az-sin(.2)*s*3.8;
+        if(pathClear(wx,wz,1))cBox(wx,wz,.7,.7,-.2,8)
+      }
+      gothicArchSpan(m,7.6,6.8,3.2,.88,ice,gold,false);
+      m.em=.92;m.blob(0,10.5,0,.42,0x78f6ff,1.5);m.em=0;
+      gothicWindow(m,0,4.2,-.3,1.1,2.8,.25,0x78f6ff,iceDk,.88);
+      occ(ax,az,6,.48);
+      LIGHTS.push({x:ax,y:hAt(ax,az)+5.2,z:az,r:13,c:[.35,.95,1.45],sub:1})
+    }
+  }
+
+  buildCitadel();
+  buildVaelRuins();
+  buildChapel();
+  buildLandmarks();
+}
+
+/* Borghi e tracce del passaggio dei viandanti. Geometria statica nei chunk del mondo. */
+function buildHamlets(){
+  const rand=RNG(73511),wood=0x563829,bark=0x352622,oak=0x90613a,iron=0x393638,stone=0x82766a;
+  const villages=[
+    {n:'Borgo del Mulino',x:75,z:139,homes:[]},
+    {n:'Riva delle Reti',x:-84,z:143,homes:[]}
+  ];
+  // Origine e rotazione locali comuni alla mesh, alle collisioni e alla pianta sulla carta.
+  function site(x,z,yaw=0){
+    const m=M(x,z,yaw),y=hAt(x,z);
+    function pos(u,v){return [x+u*cos(yaw)+v*sin(yaw),z-u*sin(yaw)+v*cos(yaw)]}
+    function block(u,v,w,d,h,angle=0){
+      const [a,b]=pos(u,v);
+      return cBox(a,b,w/2,d/2,-yaw-angle,h+y-hAt(a,b))
+    }
+    function wall(u,v,w,h,angle=0){
+      block(u,v,w,.38,h,angle);
+      const a=w/2*cos(angle),b=w/2*sin(angle);
+      const [x0,z0]=pos(u-a,v+b),[x1,z1]=pos(u+a,v-b);
+      mapWalls.push({x0,z0,x1,z1,th:.4})
+    }
+    function lamp(u,h,v){
+      m.box(u,h+.45,v,.036,.65,.036,iron);
+      m.box(u,h+.22,v,.41,.13,.41,iron,.45);
+      m.box(u,h-.2,v,.37,.09,.37,iron);
+      m.em=1;m.box(u,h,v,.26,.34,.26,0xffbb58);m.em=0;
+      for(const a of [-.14,.14])for(const b of [-.14,.14])m.box(u+a,h,v+b,.034,.38,.034,iron);
+      const [X,Z]=pos(u,v);
+      LIGHTS.push({x:X,y:y+h,z:Z,r:6,c:[1.15,.56,.19],sub:1})
+    }
+    // L'inquadratura si ferma sotto la copertura anche guardando verso il basso.
+    function roof(w,d,h){
+      const c=block(0,0,w,d,h+1.6);
+      c.ceiling=y+h
+    }
+    return {m,pos,block,wall,lamp,roof}
+  }
+  function beam(m,a,b,r=.1,c=wood){m.limb(a,b,r,r,5,c)}
+  function barrel(m,u,h,v){
+    for(const i of [0,1])m.cyl(u,h+i*.48,v,i?.44:.35,i?.35:.44,.48,10,oak);
+    for(const a of [.12,.45,.79]){const r=.46-abs(a-.45)*.18;m.cyl(u,h+a,v,r,r,.06,10,iron,false)}
+    m.cyl(u,h+.96,v,.29,.29,.018,8,wood)
+  }
+  function crate(m,x,y,z,s=1){
+    m.push(x,y,z,0,0,0,s);
+    m.box(0,.41,0,.96,.8,.86,wood);
+    for(const v of [-.44,.44]){
+      for(const h of [.09,.73])m.box(0,h,v,1.04,.12,.08,oak);
+      for(const u of [-.45,.45])m.box(u,.4,v,.13,.82,.08,oak);
+      beam(m,[-.42,.09,v],[.42,.73,v],.085,oak)
+    }
+    m.pop()
+  }
+  function crock(m,x,y,z,c){
+    m.cyl(x,y,z,.12,.205,.28,7,c);m.cyl(x,y+.28,z,.205,.104,.11,7,c);
+    m.cyl(x,y+.39,z,.1,.132,.075,7,c);m.cyl(x,y+.465,z,.095,.095,.004,7,bark)
+  }
+  // Lesene e davanzali circondano vere aperture. La falda sfondata lascia a vista le capriate.
+  function cottage(village,x,z,yaw,lake,ruin){
+    const {m,wall,lamp,block,roof}=site(x,z,yaw),w=3.45,d=3.1,H=3.65,peak=lake?5.25:5.95;
+    const paint=lake?0x597878:0x9b4931,plaster=lake?0x9a9580:0xc2a576;
+    village.homes.push({x,z,yaw,d});
+    for(const side of [-1,1]){
+      const v=side*d;
+      // Due case hanno anche l'uscita sul retro.
+      if(side>0||ruin){
+        for(const a of [-1,1]){
+          const u=a*(w+1.32)/2,l=w-1.32;
+          wall(u,v,l,H);
+          m.box(u,.01,v,l,2.38,.42,stone);
+          m.box(u,2.37,v,l,2.35,.31,plaster);
+          m.box(a*1.35,1.52,v,.23,3.98,.49,bark);
+          beam(m,[a*1.39,2.35,v+side*.19],[a*2.08,3.08,v+side*.19],.13);
+          for(let j=0;j<3;j++)m.box(u,.18+j*.36,v+side*.2,l*(.76+rand()*.21),.31,.11,j==1?0x93806a:0x756659)
+        }
+        m.box(0,3.31,v,2.85,.56,.42,bark);
+        m.box(0,3.36,v+side*.22,2.36,.28,.05,paint)
+      }else{
+        wall(0,v,2*w,H);m.box(0,1.21,v,2*w,4.7,.35,plaster);
+        for(const u of [-1.6,1.6])m.box(u,1.66,v,.2,3.9,.45,bark)
+      }
+      m.box(0,H,v,2*w+.42,.25,.49,wood);
+      m.box(0,H+(peak-H)/2,v,.18,peak-H,.18,wood);
+      for(const a of [-1,1]){
+        const u=a*w;
+        m.box(u,1.21,v,.37,4.92,.47,bark);
+        beam(m,[u,H,v],[0,peak,v],.16,bark);
+        beam(m,[u*.62,H,v],[0,peak-.4,v],.1);
+        m.box(u,1.19,side*1.98,.34,4.8,2.31,plaster)
+      }
+      const u=side*w;
+      wall(u,0,2*d,H,PI/2);
+      m.box(u,.21,0,.43,2.3,d*2,stone);
+      m.box(u,3.19,0,.38,.82,d*2,plaster);
+      for(const h of [1.32,2.78,3.63])m.box(u,h,0,.55,.18,2*d+.38,wood);
+      for(const b of [-1,1]){
+        m.box(u,2.1,b*.91,.52,1.55,.18,bark);
+        m.push(u+.24*side,2.03,b*1.34,.08*b,0,0);
+        m.box(0,0,0,.11,1.33,.72,paint);
+        for(const h of [-.47,.47])m.box(0,h,0,.14,.08,.72,iron);
+        m.pop()
+      }
+      const len=hyp(w,peak-H),angle=Math.atan2(peak-H,w);
+      for(let j=0;j<=5;j++){
+        const b=(j/5-.5)*d*2;
+        if(!ruin||j!=2)beam(m,[u*1.13,H-.25,b],[0,peak,b],.115,bark);
+        if(side==(ruin?-1:1)&&j>=1&&j<=3)continue;
+        m.push(0,peak,b,0,0,-side*angle);
+        const steps=ruin?2+Math.floor(rand()*5):5+(rand()>.45?1:0);
+        for(let i=0;i<steps;i++){
+          const a=len*1.15/6;
+          m.box(side*(i+.54)*a,.07,.02,a+.04,.14,1.24,rand()<.25?(lake?0x436065:0x783c30):paint)
+        }
+        m.pop()
+      }
+    }
+    roof(2*w,2*d,H-.31);
+    m.box(0,peak,0,.32,.28,d*2+1.1,bark);
+    if(!lake){
+      m.box(-w+.62,2.84,-1.9,.95,6.51,.94,stone,.83);
+      m.box(-w+.62,6.11,-1.9,1.02,.27,1.02,0x594a41);
+      block(-w+.62,-1.9,.95,.94,6.25)
+    }
+    // Intonaco saltato, rampicanti e assi inchiodate sulle finestre esposte.
+    for(const a of [-1,1]){
+      const u=a*w;
+      for(let j=0;j<6;j++){
+        const s=(j%3-1)*.43;
+        m.box(u+a*.18,1.45+.19*(j/3|0),2.1+s+rand()*.16,.07,.155,.39,j%3?stone:0x715743)
+      }
+      if(ruin&&a<0){
+        for(const slope of [-.35,.49]){
+          m.push(u-.34,1.96,0,slope);
+          m.box(0,0,0,.085,.19,2.48,wood);
+          m.pop()
+        }
+      }
+    }
+    const corner=ruin?-1:1;
+    for(let i=0;i<5;i++){
+      const u=corner*(w-.29*i),len=1+rand()*2.2;
+      for(let j=0;j<len;j+=.31){
+        m.blob(u+.12*sin(j*6),H-j,d+.23,.16+.15*rand(),j>1.3?0x67703b:0x475332,1.24);
+        if(i<2)m.blob(corner*(w+.19),H-j,d-.42*i,.245,0x505b36,1.2)
+      }
+    }
+    if(ruin){
+      // Insegna scolorita, appesa per un'estremità.
+      m.push(-.26,3.19,d+.31,0,0,-.17);
+      m.box(0,0,0,1.95,.36,.1,wood);
+      for(let j=-1;j<=1;j++)m.box(j*.44,0,.06,.22,.21,.03,0xc3a475,.25,1);
+      m.pop()
+    }
+    m.box(1.9,3.38,d+.4,.12,.14,1,wood);lamp(1.9,2.65,d+.78);
+    // Tavolo da lavoro e scorte lungo le pareti, fuori dall'asse della porta.
+    const u=2.57;
+    m.box(u,.92,-.9,1.05,.14,2.58,oak);
+    for(const a of [-.37,.37])for(const b of [-1,1])m.box(u+a,.23,b-.9,.14,1.33,.14,wood);
+    block(u,-.9,1.05,2.58,1);
+    crock(m,u,1,-1.6,paint);crock(m,u+.14,1,-.38,0xad6d46);
+    m.cyl(u-.16,1,-1,.19,.25,.07,8,0xccb187);
+    barrel(m,-2.62,0,1.69);crate(m,-2.58,0,.58);
+    if(!ruin){
+      for(const h of [1.32,2.12]){
+        m.box(0,h,-d+.44,3.15,.12,.52,wood);
+        for(const a of [-1,1])beam(m,[a*1.16,h-.45,-d+.18],[a*1.16,h,-d+.65],.055,bark);
+        for(let i=0;i<3;i++)crock(m,-1+i*.54+rand()*.52,h+.06,-d+.46,i%2?paint:0x935835)
+      }
+    }
+    block(-2.61,1.12,1,2.1,.94);occ(x,z,5.3,.77)
+  }
+  function mill(village,x,z){
+    const {m,wall,lamp,block,roof}=site(x,z),d=3.25,w=2*d*Math.tan(PI/8);
+    village.homes.push({x,z,yaw:0,d});
+    for(let i=0;i<8;i++){
+      const a=i*PI/4;
+      m.push(0,0,0,0,a);
+      if(i%4){
+        wall(d*sin(a),d*cos(a),w,4.1,a);
+        m.box(0,1.72,d,w+.14,4.76,.49,0x948574);
+        for(let k=0;k<5;k++)m.box((rand()-.5)*1.13,.37+k*.68,d+.24,1.26,.46,.12,stone)
+      }else m.box(0,3.64,d,w+.1,.93,.55,wood);
+      m.box(0,4.13,d,w+.3,.34,.75,bark);
+      m.box(0,6.68,d-.17,w+.09,5,.43,0xc0a37c,.94,1);
+      m.box(w*.49,6.66,d-.11,.24,5.2,.53,wood);
+      m.box(0,9.17,d-.12,w+.3,.39,.73,wood);
+      m.box(0,6.56,d+.07,.66,1.53,.1,bark);
+      m.box(0,5.77,d+.14,1,.15,.46,stone);
+      m.box(0,6.55,d+.14,.064,1.56,.08,oak);
+      m.pop()
+    }
+    roof(4.95,6.6,3.16);
+    m.cyl(0,9.33,0,4,.46,3.34,8,0x75392e);
+    m.cyl(0,12.6,0,.52,.06,1.32,8,iron);
+    for(let i=0;i<8;i++)beam(m,[0,12.98,0],[4*cos(i*PI/4),9.32,4*sin(i*PI/4)],.09);
+    beam(m,[0,8.76,2.7],[0,8.76,4.85],.42,bark);
+    // Pale spezzate. La tela rimasta è fissata solo lungo le stecche.
+    for(let j=0;j<4;j++){
+      const n=[6,4,6,2][j];
+      m.push(0,8.76,4.26,0,0,.57+j*PI/2);
+      m.box(0,(n+1)*.46,0,.21,(n+1)*.92,.23,wood);
+      for(let k=0;k<=n;k++){
+        const h=1+k*.89;
+        m.box(.64,h,0,1.76,.093,.13,oak);
+        if(k==n)break;
+        m.box(1.39,h+.45,0,.07,.92,.11,wood);
+        if(k==n-1&&j!=0)continue;
+        m.wd=.09;m.box(.74,h+.45,.025,1.26,.86,.05,0xd7bd8a);m.wd=0
+      }
+      m.pop()
+    }
+    m.cyl(-1.91,.02,0,.91,.91,.55,12,stone);m.cyl(-1.91,.57,0,.22,.21,.03,8,bark);
+    block(-1.91,0,1.7,1.7,.57);
+    for(let i=0;i<3;i++){m.blob(2.23,.52,i-.9,.46,0xb99865,1.36);m.cyl(2.23,1.04,i-.9,.1,.19,.21,6,0xc5ac78)}
+    block(2.23,.1,.85,2.82,1.1);lamp(0,2.76,d+.05);occ(x,z,5.3,.85)
+  }
+  function dryingRack(x,z,yaw){
+    const {m,block}=site(x,z,yaw);
+    for(const a of [-2,2])m.cyl(a,-.75,0,.14,.085,3.54,6,wood);
+    beam(m,[-2.25,2.52,0],[2.25,2.52,0]);
+    for(let i=0;i<11;i++){
+      const u=i*.36-1.8,b=.53+u*u*.14;
+      beam(m,[u,2.54,0],[u,b,0],.021,0xb59869);
+      if(i<10)for(let k=0;k<4;k++){
+        const v=u+.36;
+        beam(m,[u,lerp(2.42,b,k/3),0],[v,lerp(2.42,.53+v*v*.14,k/3),0],.017,0x927c59)
+      }
+      if(i%3==1){
+        m.cyl(u,1.56,.09,.04,.16,.51,6,0x90a49c);
+        m.cyl(u,2.07,.09,.16,.026,.26,6,0x637b77);
+        m.box(u,2.37,.09,.045,.16,.06,0x789188,6,1)
+      }
+    }
+    block(0,0,4,.2,2.55);occ(x,z,2.5,.4)
+  }
+  function boat(x,z,yaw){
+    const {m,block}=site(x,z,yaw);
+    // Scafo capovolto sulla riva.
+    m.push(0,.14,0,0,0,-.17);
+    for(let i=-5;i<=5;i++){
+      const r=1-i*i*.032;
+      m.box(i*.46,.02,0,.46,1.26,1.93*r,i%3?0x476665:0x365353,1,.43);
+      m.box(i*.46,.64,0,.46,.21,.85*r,oak,1,.3)
+    }
+    m.box(0,.75,0,5.34,.14,.15,bark);m.pop();block(0,0,4.52,1.51,.85);occ(x,z,3,.65)
+  }
+  function well(x,z){
+    const {m}=site(x,z);
+    m.cyl(0,-.34,0,.96,.96,.83,10,0x262023);
+    for(let j=0;j<3;j++)for(let i=0;i<10;i++){
+      m.push(0,.16+j*.32,0,0,(i+j*.5)*TAU/10);
+      m.box(0,0,1,.606,.31,.36,rand()>.5?stone:0x6a6158);m.pop()
+    }
+    for(const a of [-1,1])m.box(a,1.32,0,.16,2.87,.2,wood);
+    beam(m,[-1.28,2.35,0],[1.28,2.35,0],.13,oak);
+    beam(m,[.3,2.36,0],[.3,.65,0],.029,0xb5a176);
+    cCirc(x,z,1.1,2.7);occ(x,z,2.35,.76)
+  }
+  function wheel(m,x,y,z,broken){
+    m.push(x,y,z,0,PI/2);
+    for(let i=0;i<(broken?7:10);i++){
+      m.push(0,0,0,0,0,i*TAU/10);
+      m.box(0,.78,0,.52,.11,.14,wood);
+      m.box(0,.844,0,.54,.04,.15,iron);
+      m.box(0,.39,0,.06,.74,.075,oak);
+      m.pop()
+    }
+    beam(m,[0,0,-.17],[0,0,.17],.16,bark);m.pop()
+  }
+  function cart(x,z,yaw){
+    const {m,block}=site(x,z,yaw);
+    m.push(0,.69,0,-.19,0,-.2);
+    beam(m,[-1.36,0,0],[1.32,0,0],.13,bark);
+    for(const a of [-1,1]){
+      wheel(m,a*1.14,0,0,a>0);
+      m.box(a*.56,-.01,-1.34,.14,.16,a>0?4.8:3.64,wood);
+      for(const b of [-1,1])m.box(a*.86,.63,b*1.13,.14,1.26,.14,bark);
+      for(let j=0;j<3;j++){
+        m.box(a*.87,.4+j*.27,0,.1,.23,a>0&&j?1.12:2.5,oak);
+        m.box(0,.4+j*.27,1.21,1.77,.23,.09,wood)
+      }
+    }
+    for(let i=-2;i<=2;i++)m.box(i*.35,.15,0,.33,.15,2.55,wood);
+    crate(m,-.25,.25,.49,.9);m.pop();
+    m.push(1.95,.09,-.34,.47,.45,-1.09);barrel(m,0,0,0);m.pop();
+    block(0,0,2.47,2.46,1.62);occ(x,z,3,.57)
+  }
+  function bones(x,z,yaw){
+    const {m,pos}=site(x,z,yaw),bone=0xd2c29f;
+    const ground=(u,v)=>hAt(...pos(u,v))-hAt(x,z);
+    m.push(0,.13,0,Math.atan((ground(0,-1)-ground(0,1))/2),0,Math.atan(ground(.5,0)-ground(-.5,0)));
+    m.blob(0,.11,-.87,.18,bone,1.06,.07);m.box(0,.09,-.709,.22,.21,.16,bone);
+    m.box(0,0,-.29,.087,.089,.96,bone);
+    for(const a of [-1,1]){
+      m.box(a*.073,.254,-.817,.077,.034,.084,bark);
+      m.blob(a*.114,0,.109,.123,bone,.63);
+      for(let i=0;i<5;i++){
+        const v=-.56+i*.095,u=a*(.186-i*.011);
+        beam(m,[0,0,v],[u,.097,v],.026,bone);beam(m,[u,.097,v],[a*.044,.21,v+.038],.024,bone)
+      }
+      beam(m,[a*.14,0,.12],[a*.21,0,.56],.06,bone);
+      for(const b of [0,.063])beam(m,[a*(.2+b),0,.56],[a*(.43+b),0,1.07],.034,bone);
+      beam(m,[a*.09,.02,-.58],[a*.45,0,-.28],.046,bone);
+      beam(m,[a*.45,0,-.28],[a*.64,0,a>0?-.63:.037],.035,bone)
+    }
+    m.push(.69,.045,.48,0,.26,.12);
+    m.cyl(0,0,0,.367,.39,.085,9,iron);m.cyl(0,.085,0,.339,.339,.021,9,0x7d4230);
+    m.blob(0,.13,0,.122,iron,.55);m.pop();m.pop();occ(x,z,1.62,.65)
+  }
+  function camp(){
+    // Il braciere e le tende dell'accampamento sono già collocati in 2_world.
+    const m=M(-46,122);
+    for(let i=0;i<3;i++)beam(m,[cos(i*TAU/3),0,sin(i*TAU/3)],[0,2.21,0],.058,bark);
+    beam(m,[0,2.2,0],[0,1.48,0],.025,iron);
+    m.cyl(0,1.09,0,.25,.41,.37,9,iron);m.cyl(0,1.46,0,.343,.343,.02,9,bark);
+    const supplies=site(-55.8,130,.42);
+    crate(supplies.m,0,0,0);crate(supplies.m,.08,.82,0,.8);barrel(supplies.m,1.1,0,0);
+    supplies.block(.5,0,2.02,.92,1.4);
+    const rack=site(-47,113,-.23);
+    for(const a of [-1,1])rack.m.box(a, .55,0,.15,2.2,.15,bark);
+    rack.m.box(0,1.4,0,2.62,.14,.13,oak);
+    for(let i=-2;i<=2;i++){
+      const u=i*.38,h=2.2+rand()*.65;
+      beam(rack.m,[u,-.26,.4],[u,h,-.1],.047,wood);
+      rack.m.cyl(u,h,-.1,.105,0,.45,4,0x989088)
+    }
+    rack.block(0,.08,2.18,.32,1.6);
+    cart(-39,113,-.84);bones(-46,133,-1.2);
+    // Un riparo improvvisato sul cammino per la Rocca.
+    const lean=site(-8,-43,PI/2);
+    for(const a of [-1,1]){
+      beam(lean.m,[2*a,-1.4,1.1],[2*a,2.43,1.1]);
+      beam(lean.m,[2*a,2.37,1.1],[2*a,-.42,-1.68]);
+      lean.block(a*2,1.1,.18,.18,2.4)
+    }
+    beam(lean.m,[-2.32,2.33,1.1],[2.32,2.33,1.1]);
+    lean.m.push(0,1,-.28,-.79);
+    for(let i=-2;i<=2;i++)lean.m.box(i*.8,0,0,.81,.065,4,i%2?0x814231:0x914b38);
+    lean.m.pop();lean.lamp(1.65,1.64,1.1);
+    lean.block(0,-1.16,4,1.14,1.6);
+    crate(lean.m,-1.28,-.12,.19);
+    lean.block(-1.28,.19,.98,.85,.7);
+    occ(-8,-43,3.62,.68);bones(-5.3,-43,.32)
+  }
+  const [plain,lake]=villages;
+  cottage(plain,65,138,PI/2,false,false);cottage(plain,85,138,-PI/2,false,true);
+  mill(plain,74,130);well(71,142);cart(61,142,-1.21);bones(63,143,1.36);
+  cottage(lake,-91,141,PI/2,true,true);cottage(lake,-74,140,-PI/2,true,false);
+  cottage(lake,-83,132,0,true,true);
+  dryingRack(-90,148,.24);dryingRack(-78,135,-.64);
+  boat(-97,136,.41);boat(-99,140,-.36);bones(-87,137,.7);
+  camp();cart(18,143,1.3);bones(19,144.8,1.64);
+  // Terra battuta sotto i tetti e sulle soglie, senza modificare la quota del suolo.
+  for(const village of villages)for(const {x,z,yaw,d} of village.homes){
+    const ci=Math.round((x-WORLD_MIN)/CELL),cj=Math.round((z-WORLD_MIN)/CELL);
+    for(let i=ci-3;i<=ci+3;i++)for(let j=cj-3;j<=cj+3;j++){
+      const dx=i*CELL+WORLD_MIN-x,dz=j*CELL+WORLD_MIN-z;
+      const u=abs(dx*cos(yaw)-dz*sin(yaw)),v=dx*sin(yaw)+dz*cos(yaw);
+      const k=j*GN+i;
+      if(u<=3.5&&abs(v)<=d||u<1.6&&v>d&&v<d+2.5)RDG[k]=max(RDG[k],.82)
+    }
+  }
+  return villages
+}
 
 /* ===== CORPI E ANIMAZIONI ===== */
 /* umano: 0 bacino 1 busto 2 testa 3 braccioDx 4 avambraccioDx 5 braccioSx 6 avambraccioSx 7 cosciaDx 8 stincoDx 9 cosciaSx 10 stincoSx 11 arma 12 scudo 13-14 mantello 15-16 piedi 17 orlo */
@@ -4102,6 +5062,9 @@ function mapSymbol(g,type,x,y,angle=0,col){
     g.rotate(PI-angle);
     dot(0,0,11,'#211d1888',col||'#fff3c8');
     shape([0,-14,8,9,0,5,-8,9],col||'#fff',dark,2)
+  }else if(type=='village'){
+    dot(0,0,10,dark,'#e1ba80');
+    shape([-7,0,0,-6,7,0,5,0,5,5,1.5,5,1.5,1,-1.5,1,-1.5,5,-5,5,-5,0],'#f4d296')
   }else if(type=='passage'){
     dot(0,0,11,dark,'#8de4da');
     shape([-7,5,-7,-2,-4,-7,4,-7,7,-2,7,5,4,5,4,-1,2,-4,-2,-4,-4,-1,-4,5],'#8de4da');
@@ -4165,6 +5128,9 @@ function mapPoints(){
     marks.push({type:'passage',...room.exit,n:'Uscita'});
     for(const t of room.traps)marks.push({type:'trap',x:t.x,z:t.z,n:room.theme=='roots'?'Grata incandescente':room.theme=='ossuary'?'Lance di ghiaccio':room.cave?'Schegge di vetro':'Grata a punte'})
   }else for(const d of DEPTHS)marks.push({type:'passage',...d.entry,n:d.name+(WF(d.boss)?' ✓':'')});
+  if(!room&&mapView.zoom>=1.55&&!mapView.hidden.has('zone')){
+    for(const {x,z,n} of hamlets)marks.push({type:'village',x,z,n})
+  }
   for(const [x,z,n] of goals())marks.push({type:'goal',x,z,n});
   for(const id of BID)if(id!='king'&&!BOSS[id].seal&&!WF(id)&&(!ET[id].night||nightArenaOpen())){
     const a=ARENAS[BOSS[id].a];if(depthAt(a.x)===room)marks.push({type:'boss',x:a.x,z:a.z,n:ET[id].n,night:a.night})
@@ -4213,7 +5179,7 @@ function placeSymbols(g,marks,w,space){
 }
 function mapInfo(mark){
   const info=$('#mapInfo'),pin=chartTarget(S.pin),room=depthAt(PL.x);
-  const names={goal:'Obiettivo',boss:'Boss facoltativo',fire:'Falò acceso',mate:'Compagno',drop:'Ceneri perdute',passage:room?'Passaggio':'Sotterraneo',trap:'Trappola'};
+  const names={village:'Villaggio abbandonato',goal:'Obiettivo',boss:'Boss facoltativo',fire:'Falò acceso',mate:'Compagno',drop:'Ceneri perdute',passage:room?'Passaggio':'Sotterraneo',trap:'Trappola'};
   const target=mark&&mark.type!='player'?mark:pin;
   const location=zoneW(PL.x,PL.z);
   const title=target?(names[target.type]||'Meta personale'):'Posizione attuale';
@@ -4331,7 +5297,7 @@ function drawMap(){
   for(const m of marks){
     if(m.u<0||m.v<0||m.u>w||m.v>w)continue;
     mapSymbol(g,m.type,m.u,m.v,m.yaw,m.col);
-    if(m!==hover&&(['goal','drop','mate'].includes(m.type)||room&&m.type=='boss'||m.night||v.zoom>=1.55&&['boss','fire','passage'].includes(m.type)))
+    if(m!==hover&&(['goal','drop','mate'].includes(m.type)||room&&m.type=='boss'||m.night||v.zoom>=1.55&&['boss','fire','passage','village'].includes(m.type)))
       label(m.n,m.u,m.v,m.type)
   }
   if(!room&&!v.hidden.has('zone')&&v.zoom<2.6){

@@ -29,6 +29,10 @@ I mantelli reagiscono al vento, alle svolte e alla corsa. Sulle pendenze gli sti
 
 Il meteo dipende dalla zona e dall’ora della partita condivisa. Nella Piana dei Caduti puoi vedere il temporale a mezzogiorno. Quando la pioggia si ferma, le pozzanghere si asciugano gradualmente. Nelle Alture dell’Aurora la neve si accumula sui pendii e sulle rocce. Per vedere le increspature, entra nel Lago delle Voci e nuota verso l’isola.
 
+Dalla Cappella del Risveglio, segui la strada verso est per raggiungere il **Borgo del Mulino** o quella verso il Lago delle Voci per **Riva delle Reti**. Puoi entrare nelle case e attraversare il mulino. Apri la mappa con **M** e ingrandisci almeno al 155% per vedere i simboli dei due villaggi e usarli come mete. Il filtro dei nomi delle zone nasconde anche questi simboli.
+
+Alla Rocca Cinerea cerca il rosone sopra la saracinesca e gli stendardi sulle torri. A Vael, le arcate spezzate seguono il viale tra i palazzi in rovina.
+
 Scegli il profilo in **Opzioni → Grafica**. Per vedere come cambia la luce, prova ad attendere al primo falò fino al tramonto e poi alla notte.
 
 | Profilo | Cosa cambia |
@@ -149,6 +153,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `0_shell.html` | Pagina e stile |
 | `1_core.js` | Motore WebGL, mesh, particelle |
 | `2_world.js` | Terreno, zone, edifici, collisioni |
+| `2c_fortress.js`, `2d_hamlets.js` | Rocca, rovine, santuari, villaggi e accampamenti |
 | `1c_frontier.js`, `4ac_frontier.js` | Paesaggi, nemici e attacchi delle Saline e delle Alture |
 | `4ab_realms.js` | Avversari e reliquie delle Radici e dell’Ossario |
 | `1b_depths.js`, `2b_depths.js`, `4e_depths.js` | Piante, geometria e interazioni dei sotterranei |
@@ -182,6 +187,6 @@ node test/quattro.mjs
 node test/voce.mjs
 ```
 
-La prova in solitaria verifica le pose, le trasformazioni, il meteo e le onde. Le opzioni `--pose` e `--meteo` salvano immagini di queste scene in cartelle temporanee.
+La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Le opzioni `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
 
 La prova controlla anche i quattro profili grafici e misura il contrasto dell’ombra del giocatore al mattino e al pomeriggio. Con `node test/solo.mjs --luci` salva anche sei immagini nella cartella temporanea indicata dal comando e simula due configurazioni WebGL con funzionalità ridotte.

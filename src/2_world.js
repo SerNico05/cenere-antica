@@ -80,12 +80,12 @@ function addCol(c){const d=depthAt(c.x);if(d){c.on=true;d.walls.push(c);return c
 const colsAt=(x,z)=>depthAt(x)?.walls||COL[clamp(Math.floor((z-WORLD_MIN)/8),0,NCOL-1)*NCOL+clamp(Math.floor((x-WORLD_MIN)/8),0,NCOL-1)];
 const cCirc=(x,z,r,h=20)=>addCol({k:0,x,z,r,top:hAt(x,z)+h});
 const cBox=(x,z,hx,hz,a,h=20)=>addCol({k:1,x,z,hx,hz,c:cos(a),s:sin(a),top:hAt(x,z)+h});
-function collide(e,r){for(const c of colsAt(e.x,e.z)){if(!c.on||e.y>c.top)continue;const dx=e.x-c.x,dz=e.z-c.z;
+function collide(e,r){for(const c of colsAt(e.x,e.z)){if(!c.on||c.ceiling!==undefined||e.y>c.top)continue;const dx=e.x-c.x,dz=e.z-c.z;
   if(!c.k){const d=hyp(dx,dz),R=r+c.r;if(d<R){if(d<.001)e.x+=R;else{e.x=c.x+dx/d*R;e.z=c.z+dz/d*R}}}
   else{let lx=dx*c.c+dz*c.s,lz=-dx*c.s+dz*c.c;const qx=clamp(lx,-c.hx,c.hx),qz=clamp(lz,-c.hz,c.hz),ex=lx-qx,ez=lz-qz,d=hyp(ex,ez);
     if(d>=r)continue;if(d<1e-5){const px=c.hx-abs(lx),pz=c.hz-abs(lz);if(px<pz)lx=(lx<0?-1:1)*(c.hx+r);else lz=(lz<0?-1:1)*(c.hz+r)}else{lx=qx+ex/d*r;lz=qz+ez/d*r}
     e.x=c.x+lx*c.c-lz*c.s;e.z=c.z+lx*c.s+lz*c.c}}}
-function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
+function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(c.ceiling!==undefined&&y<c.ceiling)||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
 function losClear(ax,ay,az,bx,by,bz){const d=hyp(bx-ax,by-ay,bz-az),n=Math.ceil(d/.8);for(let i=1;i<n;i++){const t=i/n,x=lerp(ax,bx,t),y=lerp(ay,by,t),z=lerp(az,bz,t);if(y<hAt(x,z)||solidAt(x,y,z,0))return false}return true}
 
 /* ---------- oggetti di scena ---------- */
@@ -275,6 +275,10 @@ for(let i=0;i<845;i++){
   else rock(x,z,R()<.14?rr(1.4,3):rr(.25,.95),w[8]>.5?0xb7c9da:w[1]>.5?0x555a49:0)
 }
 for(let i=0;i<70;i++){const x=rr(-110,110),z=rr(50,170);if(clear(x,z))stuckSword(x,z)}
+
+// Le aggiunte usano generatori indipendenti dalla sequenza della vegetazione.
+const hamlets=buildHamlets();
+buildFortress();
 
 /* ---------- terreno ---------- */
 // Al caricamento stima la parte di cielo nascosta dal rilievo in otto direzioni.

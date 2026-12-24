@@ -63,6 +63,22 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
      await H.ev('WEATHER.set("clear",true);WEATHER.auto();T.run();T.start(1)')
    }
  }
+ if(process.argv.includes('--borghi')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-borghi-');log('foto borghi',dir);
+   for(const [id,x,z,yaw,pitch,h] of [
+     ['mulino',75,153,Math.PI,-.17,16],['reti',-84,152,Math.PI,.17,16],
+     ['casa',73,138,-Math.PI/2,.08,19],['interno',66,138,-Math.PI/2,.27,16],['campo',-43,124,-2.61,.19,11],
+     ['carro',16,146,2.88,.27,14],['rocca',0,-65,Math.PI,-.18,19],['vael',114,13,Math.PI/2,.02,16]
+   ]){
+     const foto=await H.ev(`
+       T.start(3);T.shot();EN=[];S.hour=${h};T.go(${x},${z},${yaw},${pitch});CAM.ty=PL.y+1.55;
+       T.sim(.15);WEATHER.set('clear',true);updEnv(0,1);
+       for(let i=0;i<5;i++)render(.01);
+       return cv.toDataURL('image/jpeg',.94).split(',')[1]`);
+     fs.writeFileSync(dir+'/'+id+'.jpg',Buffer.from(foto,'base64'));
+     await H.ev('WEATHER.auto();T.run();T.start(1)')
+   }
+ }
  if(process.argv.includes('--frontiere')){
    // Fotografie della partita e fondale della carta interattiva della wiki.
    for(const [id,h,x,z,yaw,pitch] of [
@@ -106,6 +122,8 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  log('grafica',await H.ev(fs.readFileSync(new URL('grafica.js',import.meta.url),'utf8')));
  log('animazioni',await H.ev(fs.readFileSync(new URL('animazioni.js',import.meta.url),'utf8')));
  log('meteo',await H.ev(fs.readFileSync(new URL('meteo.js',import.meta.url),'utf8')));
+ log('borghi',await H.ev(fs.readFileSync(new URL('borghi.js',import.meta.url),'utf8')));
+ log('fortezza',await H.ev(fs.readFileSync(new URL('fortezza.js',import.meta.url),'utf8')));
  log('controller',await H.ev(fs.readFileSync(new URL('controller.js',import.meta.url),'utf8')));
  log('frontiere',await H.ev(fs.readFileSync(new URL('frontiere.js',import.meta.url),'utf8')));
  log('giorno e notte',await H.ev(fs.readFileSync(new URL('ciclo.js',import.meta.url),'utf8')));
