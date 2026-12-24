@@ -58,7 +58,7 @@ function updEnv(dt,snap){
   }
   if(!E.w.some(Boolean))snap=true;
   const w=zoneW(PL.x,PL.z),k=snap?1:1-Math.exp(-dt*.9);for(let i=0;i<ENV.length;i++)E.w[i]=lerp(E.w[i],w[i],k);const s=E.w.reduce((a,b)=>a+b)||1;
-  for(const c of['fog','top','sun','sky','gnd','glow'])for(let a=0;a<3;a++){let v=0;for(let i=0;i<ENV.length;i++)v+=ENV[i][c][a]*E.w[i];E[c][a]=v/s}let d=0;for(let i=0;i<ENV.length;i++)d+=ENV[i].den*E.w[i];E.den=d/s;lightCycle(worldHour());weatherTick(dt,snap);
+  for(const c of['fog','top','sun','sky','gnd','glow'])for(let a=0;a<3;a++){let v=0;for(let i=0;i<ENV.length;i++)v+=ENV[i][c][a]*E.w[i];E[c][a]=v/s}let d=0;for(let i=0;i<ENV.length;i++)d+=ENV[i].den*E.w[i];E.den=d/s;lightCycle(G.mode=='film'&&film.ending?film.hour:worldHour());weatherTick(dt,snap);
   if(CAM.y<WATER){
     E.fog=[.035,.25,.32];E.top=[.12,.52,.56];E.glow=[.18,.55,.62];E.den=1/24;
     E.sun=[.52,.94,1];E.sky=[.38,.75,.83];E.gnd=[.12,.35,.42];
@@ -111,6 +111,7 @@ function combatLights(c){
   }
 }
 function pickLights(){const c=[];
+  if(G.mode=='film'&&film.light)c.push(film.light);
   if(O.q>0)combatLights(c);
   if(depthAt(PL.x))c.push([-9,PL.x,PL.y+2.25,PL.z,9,[1.22,.92,.72],1]);
   else if(E.night>.02)c.push([-3,PL.x,PL.y+2.3,PL.z,10,[.55,.56,.67],E.night]);
@@ -118,7 +119,7 @@ function pickLights(){const c=[];
     const d=hyp(e.x-CAM.x,e.z-CAM.z);
     if(d<34)c.push([d-8,e.x,e.y+1.6,e.z,e.bid?10:5,e.T.col,.85])
   }
-  for(const l of LIGHTS){if(l.fire&&!S.fires[l.fire.id])continue;const d=hyp(l.x-CAM.x,l.z-CAM.z);if(d<60)c.push([d-l.r*.5,l.x,l.y,l.z,l.r,l.c,l.fl?.86+.14*sin(G.t*11+l.x)*sin(G.t*7.3+l.z):1])}
+  for(const l of LIGHTS){if(l.fire&&!S.fires[l.fire.id]||G.mode=='film'&&film.cold===1)continue;const d=hyp(l.x-CAM.x,l.z-CAM.z);if(d<60)c.push([d-l.r*.5,l.x,l.y,l.z,l.r,l.c,l.fl?.86+.14*sin(G.t*11+l.x)*sin(G.t*7.3+l.z):1])}
   for(const b of PRJ)if(b.k!='arrow'&&b.k!='rock'&&b.life>0)c.push([hyp(b.x-CAM.x,b.z-CAM.z)-9,b.x,b.y,b.z,8,PCL[b.k],1.3]);
   for(const h of HZ)if(h.k=='pillar'){
     const d=hyp(h.x-CAM.x,h.z-CAM.z),t=h.t-h.dl;
@@ -129,7 +130,7 @@ function pickLights(){const c=[];
   if(G.boss&&(G.boss.type=='king'||G.boss.ph2)){const b=G.boss,k=b.T.col||(b.type=='king'?PCL.fire:b.type=='serin'?PCL.moon:[.5,.7,.2]);c.push([-5,b.x,b.y+2*b.T.scale,b.z,11,k,1.1])}
   for(const r of RPS)if(r.ok&&r.mount)c.push([hyp(r.x-CAM.x,r.z-CAM.z)-5,r.x,r.y+1.5,r.z,7,[.35,.5,.75],.7]);if(PL.mount)c.push([-2,PL.x,PL.y+1.5,PL.z,7,[.35,.5,.75],.7]);
   c.sort((a,b)=>a[0]-b[0]);LP.fill(0);LC.fill(0);for(let i=0;i<min(4,c.length);i++){const l=c[i];LP[i*4]=l[1];LP[i*4+1]=l[2];LP[i*4+2]=l[3];LP[i*4+3]=1/(l[4]*l[4]);for(let a=0;a<3;a++)LC[i*3+a]=l[5][a]*l[6]}}
-function useP(P,far,mul=1){const u=shadows.use(P);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3f(u.uCam,CAM.x,CAM.y,CAM.z);gl.uniform3fv(u.uSun,E.dir);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform4f(u.uFP,E.den,far,G.t,mul);gl.uniform4fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);if(u.uWeath){const wf=weatherUniforms(depthAt(PL.x));gl.uniform4f(u.uWeath,wf[0],wf[1],wf[2],wf[3])}if(u.uClipY)gl.uniform1f(u.uClipY,-999);return u}
+function useP(P,far,mul=1){const u=shadows.use(P);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3f(u.uCam,CAM.x,CAM.y,CAM.z);gl.uniform3fv(u.uSun,E.dir);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform4f(u.uFP,E.den,far,G.t,mul);gl.uniform4fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);if(u.uWeath){const wf=weatherUniforms(depthAt(PL.x));gl.uniform4f(u.uWeath,wf[0],wf[1],wf[2],wf[3])}if(u.uCold)gl.uniform1f(u.uCold,G.mode=='film'?film.cold||0:0);if(u.uClipY)gl.uniform1f(u.uClipY,-999);return u}
 function drawEnt(u,e){const f=e.flash>0?e.flash/.16*.55:0;gl.uniform4f(u.uTint,1,.75,.55,f);gl.uniform1f(u.uDis,e.dis||0);drawBody(u,e)}
 function blob(x,z,r,a){const n=10,d=hyp(x-CAM.x,z-CAM.z);if(d>55)return;const o=.04+d*.003,offset=shadows.active?0:r*.35,cx=x-E.dir[0]*offset,cz=z-E.dir[2]*offset;if(shadows.active){r*=.83;a*=.72}let px,py,pz;for(let i=0;i<=n;i++){const t=i/n*TAU,X=cx+cos(t)*r*1.15,Z=cz+sin(t)*r*1.15,Y=hAt(X,Z)+o;if(i){dv(x,hAt(x,z)+o,z,0,0,0,a);dv(px,py,pz,0,0,0,0);dv(X,Y,Z,0,0,0,0)}px=X;py=Y;pz=Z}}
 function disc(x,z,r,c,a,ra){const n=18;let p=null;const y0=hAt(x,z)+.08;for(let i=0;i<=n;i++){const t=i/n*TAU,X=x+cos(t)*r,Z=z+sin(t)*r,q=[X,hAt(X,Z)+.08,Z,x+cos(t)*r*.86,0,z+sin(t)*r*.86];q[4]=hAt(q[3],q[5])+.09;if(p){dv(x,y0,z,c[0]*a*.4,c[1]*a*.4,c[2]*a*.4,a*.35);dv(p[0],p[1],p[2],c[0]*a,c[1]*a,c[2]*a,a*.5);dv(X,q[1],Z,c[0]*a,c[1]*a,c[2]*a,a*.5);
@@ -139,6 +140,7 @@ const WCOL={kat:[.5,.68,1],king:[1,.45,.12],dual:[.85,.25,.2],maul:[.7,.6,.45]};
 function drawTrail(e){const T=e.tr;if(!T||T.length<2)return;const c=e===PL||e.pid!==undefined?(e.ch>=.8?[1,.75,.3]:WCOL[e===PL?S.wp:e.wp]||[.75,.72,.65]):e.type=='king'?[1,.42,.1]:e.type=='serin'?[.45,.62,1]:e.atk&&e.atk.nb?[1,.2,.12]:[.6,.5,.42];
   for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],f=a[6]/.16*.75,g=b[6]/.16*.75;dv(a[0],a[1],a[2],0,0,0,0);dv(a[3],a[4],a[5],c[0]*f,c[1]*f,c[2]*f,f*.2);dv(b[3],b[4],b[5],c[0]*g,c[1]*g,c[2]*g,g*.2);dv(a[0],a[1],a[2],0,0,0,0);dv(b[3],b[4],b[5],c[0]*g,c[1]*g,c[2]*g,g*.2);dv(b[0],b[1],b[2],0,0,0,0)}}
 function drawFlames(){
+  if(G.mode=='film'&&film.cold===1)return;
   for(const l of LIGHTS){
     if(!l.fl||l.fire&&!S.fires[l.fire.id]||hyp(l.x-CAM.x,l.z-CAM.z)>45)continue;
     const t=G.t*6+l.x,y=l.y-.68;

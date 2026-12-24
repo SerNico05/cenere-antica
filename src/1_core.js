@@ -104,10 +104,11 @@ void main(){
  vec3 spec=uSunC*(.23*pow(max(dot(m,normalize(uSun+e)),0.),19.)+rim*.22*max(dot(-e,uSun),0.));
  col=mix(col+spec,uTint.rgb,uTint.a);
  direct=(direct+spec)*(1.-uTint.a);`:
-  WORLD_POS+`attribute vec4 c;varying vec3 wP;varying mediump vec3 wN;varying mediump float wF;
+  WORLD_POS+`attribute vec4 c;uniform float uCold;varying vec3 wP;varying mediump vec3 wN;varying mediump float wF;
 void main(){
  vec3 w=worldPos(),m=n.xyz,direct;
- vec3 col=lit(w,m,c.rgb,max(-n.w,0.),direct);
+ float em=max(-n.w,0.);
+ vec3 col=lit(w,m,c.rgb*(1.-uCold*em*.91),em*(1.-uCold),direct);
  float grazing=1.-clamp(dot(m,normalize(uCam-w)),0.,1.);
  vec3 spec=uSunC*max(dot(m,uSun),0.)*grazing*grazing*.105;
  col+=spec;direct+=spec;wP=w;wN=m;`;

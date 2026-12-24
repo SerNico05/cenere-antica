@@ -290,7 +290,7 @@ const BOSS_LORE={
   text:'Soren era il fratello maggiore di Aldren e Nera, legittimo erede di Vael prima che il Gelo Senza Nome gli fermasse il respiro in gioventù. Fu sepolto nell’Ossario a nord-est perché il popolo non vedesse il ghiaccio che gli affiorava sulle labbra.\n\nQuando il Rogo risvegliò i morti del regno, Soren si rialzò nella propria cripta, stretto fra il freddo che lo uccise e la fiamma che gli impedisce di tornare a dormire.'
  },
  king:{
-  intro:['«...Lira? No... sei un’altra ombra mandata da mia sorella. Vieni. Fammi almeno sentire la lama.»','Aldren, Re di Cenere'],
+  intro:['«L\'ennesima ombra che viene a giudicare la mia morale. Vieni. Fammi almeno sentire la lama.»','Aldren, Re di Cenere'],
   ph2:['«Io volevo soltanto salvarli! Volevo che non avessero più freddo!»','Aldren, Re di Cenere'],
   death:['«...Nera... non piangere più... la torcia... è finalmente spenta...»','Ultimo respiro di Re Aldren'],
   title:'Ricordo del Re di Cenere',
@@ -977,7 +977,18 @@ function talkStoryNpc(npc){
 
 /* ---------- Tre Finali Drammatici ---------- */
 function playEnding(kind){
-  S.f.st_ending=kind;save();
+  // Conserva anche l'epilogo dei salvataggi precedenti alla galleria.
+  if(endingFilms.includes(S.f.st_ending))S.f['film_'+S.f.st_ending]=1;
+  S.f.st_ending=kind;S.f['film_'+kind]=1;save();
+  if(!NET.on&&O.films!==0&&playFilm(kind,()=>{
+    G.mode='story';endingPages(kind)
+  })){
+    cinEl.className='';STUI.mode=null;STUI.onDone=null;
+    return
+  }
+  endingPages(kind)
+}
+function endingPages(kind){
   const m=Math.floor(S.time/60),stats=`Tempo ${Math.floor(m/60)} h ${m%60} min  ·  Morti ${S.deaths}  ·  Livello ${lvl()}  ·  Memorie ${memFound()}/${MEMS.length}`;
   const afterActions=[
     {t:'Continua a esplorare le Terre di Cenere',pri:1,f:finishCin},

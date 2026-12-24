@@ -129,6 +129,20 @@ try{
  await H.ev('hitEnemy(G.boss,5000,0)');await W(750);
  for(const p of [H,C])if(!await p.ev("return !G.boss&&S.f.talRoot&&S.f.talRime&&WF('malcor')&&WF('soren')"))throw Error('Bottino dei due regni');
  log('Radici e Ossario in parallelo','ok');
+ // La scelta del singolo giocatore non deve fermare il compagno.
+ for(const [p,i,id] of [[H,0,'usurp'],[C,1,'winter']]){
+   const ok=await p.ev(`ending();
+     const buttons=()=>document.querySelectorAll('#st-cin .bar button');
+     buttons()[${i}].click();
+     if(film||!live()||!S.f.film_${id})return false;
+     buttons()[0].click();
+     if(!buttons()[1].disabled)return false;
+     buttons()[0].click();return G.mode=='play'&&NET.on`);
+   if(!ok)throw Error('Epilogo in gruppo '+id)
+ }
+ await W(450);
+ if(!await H.ev("return S.f.st_ending=='usurp'&&!film")||!await C.ev("return S.f.st_ending=='winter'&&!film"))throw Error('Scelte condivise al trono');
+ log('Finali indipendenti in gruppo','ok');
  // uscita
  await H.ev(`netEnd('x')`);await W(1200);log('ospite dopo uscita',await C.ev('return [NET.on,NET.cl,G.mode,EN.length,GATE.on,document.querySelector("#tip").textContent]'));log('host dopo uscita',await H.ev('return [NET.on,G.mode,EN.length]'));
  log('errori host',H.exc);log('errori ospite',C.exc);

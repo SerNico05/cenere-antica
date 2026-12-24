@@ -1,5 +1,6 @@
 /* Scene in tempo reale. Le riprese usano gli stessi modelli, luci e terreno del gioco. */
-const filmList=['wake','beast','serin','triad','gate','king'];
+const endingFilms=['usurp','winter','oath'];
+const filmList=['wake','beast','serin','triad','gate','king',...endingFilms];
 let film=null;
 const reel=document.createElement('div');
 reel.id='reel';reel.hidden=true;
@@ -51,9 +52,10 @@ function filmScript(id){
     {duration:2.1,from:[-4,1.66,2.55,-2.8,1.7,0,32],to:[-2.37,1.23,3.05,-2.61,1.4,.1,44],roles:{triadBlade:{pose:'slash1',start:0,end:.34}},glow:[1,.22,.11],caption:'Se un cuore tace, gli altri lo portano.'},
     {duration:3.65,from:[.31,1.32,3.6,0,2,1.25,37],to:[0,1.46,10.3,0,1.13,.3,42],pose:'gs1',start:0,end:.31,glow:[1,.58,.21]}
   ]};
-  return bossFilm(id)
+  return endingFilms.includes(id)?endingFilm(id):bossFilm(id)
 }
-function filmStage(id){
+function filmStage(id,set){
+  if(endingFilms.includes(id))return endingStage(id,set);
   if(id=='wake')return {x:-.3,z:178,yaw:PI,roles:[['hero',0,0],['keeper',-4.9,.5]]};
   if(id=='gate')return {x:0,z:-92,yaw:0,roles:[]};
   if(id=='triad')return {x:cloister.x,z:cloister.z,yaw:PI/2,
@@ -61,16 +63,18 @@ function filmStage(id){
   const b=BOSS[id],a=ARENAS[b.a];
   return {x:b.x,z:b.z,yaw:Math.atan2(a.x-b.x,a.z-b.z),roles:[[id,0,0]]}
 }
-function filmActor([type,u,v]){
+function filmActor([type,u,v,mesh]){
   const e=mkE(ET[type]||{scale:1,r:.36,w:1},0,0);
-  e.mesh=type=='hero'?'p_sword':type;e.type=type;
+  e.mesh=mesh||(type=='hero'?'p_sword':type);e.type=type;
   if(type.startsWith('triad'))e.bid='triad';
   e.u=u;e.v=v;e.time=0;e.vis=true;
   return e
 }
 function filmGallery(){
   const entries=filmList.map(id=>{
-    const f=filmScript(id),ready=f&&(id=='wake'||S.f['film_'+id]||S.f[id]||S.f['mem_boss_'+id]);
+    const f=filmScript(id),ready=f&&(S.f['film_'+id]||(endingFilms.includes(id)
+      ? S.f.st_ending===id
+      : id=='wake'||S.f[id]||S.f['mem_boss_'+id]));
     return {t:ready?f.title:'Scena da scoprire',off:!ready,r:ready?Math.round(f.shots.reduce((t,s)=>t+s.duration,0))+' s':'',f:()=>playFilm(id,filmGallery)}
   });
   menu('Scene','Rivedi i momenti della tua storia.',[...entries,{t:'Indietro',f:pauseM}],{back:pauseM})
@@ -85,8 +89,7 @@ function playFilm(id,back=null){
   if(film||NET.on||!filmList.includes(id)||!back&&G.mode!='play')return false;
   const script=filmScript(id);
   if(!script)return false;
-  const stage=filmStage(id);
-  film={...script,id,stage,back,index:0,t:0,elapsed:0,actors:stage.roles.map(filmActor),
+  film={...script,id,back,index:0,t:0,elapsed:0,ending:endingFilms.includes(id),
     camera:{...CAM},environment:structuredClone(E),weather:{...WEATHER},particles:PT.d,particleIndex:PT.i,zone:G.zone,
     shotsInAir:PRJ.splice(0),hazards:HZ.splice(0)};
   PT.d=new Float32Array(PT.d.length);PT.i=0;
@@ -126,6 +129,16 @@ function frameFilm(dt){
     if(!shot)return skipFilm()
   }
   const u=clamp(f.t/shot.duration,0,1),k=lerp(u,sstep(0,1,u),.61);
+  if(!f.stage||f.shot.set!==shot.set){
+    f.stage=filmStage(f.id,shot.set);
+    f.actors=f.stage.roles.map(filmActor);
+    PT.d.fill(0);PT.i=0;
+    f.snap=true
+  }
+  if(f.ending&&f.shot!==shot){
+    WEATHER.set(f.id=='winter'&&f.index>0?'snow':'clear',true);
+    f.hour=shot.hour??(f.id=='winter'?22:18.5)
+  }
   const a=shot.from.map((v,i)=>lerp(v,shot.to[i],k));
   const [x,y,z]=filmPoint(a[0],a[1],a[2]),[tx,ty,tz]=filmPoint(a[3],a[4],a[5]);
   const cy=max(y,hAt(x,z)+.23),len=hyp(tx-x,ty-cy,tz-z)||1;
@@ -144,17 +157,20 @@ function frameFilm(dt){
     const [x0,z0,x1,z1]=part.move||[0,0,0,0];
     const [X,,Z]=filmPoint(e.u+lerp(x0,x1,k),0,e.v+lerp(z0,z1,k));
     e.x=X;e.z=Z;e.y=hAt(X,Z);e.time=f.elapsed;
-    e.yaw=f.stage.yaw+(e.type=='keeper'?1.23:-.085*e.u);
+    e.yaw=f.stage.yaw+(part.yaw??(f.ending?0:e.type=='keeper'?1.23:-.085*e.u));
+    e.dis=part.dissolve?sstep(...part.dissolve,u):0;
+    if(f.ending&&endingProp(f,e,u))continue;
     e.clip=CL[part.pose]||null;e.ct=e.clip?e.clip.dur*lerp(part.start??0,part.end??1,k):0;
     e.state=e.clip?'atk':'idle';e.spd=hyp(x1-x0,z1-z0)/shot.duration;
-    animate(e,f.elapsed?dt:.3);
-    if(shot.glow&&(shot.roles?part.pose:i===0)){
+    animate(e,f.snap ? .3 : dt);
+    if(shot.glow&&e.dis<1&&(shot.roles?part.pose:i===0)){
       const s=e.T.scale;
       for(let j=rnd();j<dt*48;j++)emit(X+rnd(-.65,.65)*s,e.y+rnd(.2,1.65)*s,Z+rnd(-.6,.6)*s,
         rnd(-.22,.22),rnd(.5,1.35),rnd(-.2,.2),rnd(.34,.96),.11,...shot.glow)
     }
   }
-  if(f.id=='gate')gateEmbers(f,dt)
+  if(f.id=='gate')gateEmbers(f,dt);
+  if(f.ending)endingEffects(f,u,dt)
 }
 // Tutto ciò che dipende dalla posizione del giocatore (bioma, ombre, riflessi)
 // usa l'origine del set solo per la durata del disegno.
@@ -164,7 +180,9 @@ function drawFilm(dt){
   try{
     G.t+=f.elapsed;G.boss=null;EN=f.actors;
     Object.assign(PL,{x,y:hAt(x,z),z,mount:0,swim:0});
-    updEnv(dt,f.elapsed<=dt);render(dt)
+    updEnv(dt,f.snap);f.snap=false;
+    if(f.ending)endingLight(f);
+    render(dt)
   }finally{
     Object.assign(PL,hero);EN=cast;G.boss=boss;G.t=t
   }
@@ -180,6 +198,7 @@ function gateEmbers(f,dt){
   if(f.elapsed>=5.13&&f.elapsed-dt<5.13)burst(0,18,-91.6,145,9,.88,.36,[1,.68,.26],2,0)
 }
 function drawFilmFx(){
+  if(film.ending){drawEndingFx(film);return}
   if(film.id=='triad'){drawOath();return}
   if(film.id!='gate')return;
   const t=film.elapsed,fade=sstep(5.36,5,t);

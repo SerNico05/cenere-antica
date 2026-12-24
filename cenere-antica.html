@@ -274,10 +274,11 @@ void main(){
  vec3 spec=uSunC*(.23*pow(max(dot(m,normalize(uSun+e)),0.),19.)+rim*.22*max(dot(-e,uSun),0.));
  col=mix(col+spec,uTint.rgb,uTint.a);
  direct=(direct+spec)*(1.-uTint.a);`:
-  WORLD_POS+`attribute vec4 c;varying vec3 wP;varying mediump vec3 wN;varying mediump float wF;
+  WORLD_POS+`attribute vec4 c;uniform float uCold;varying vec3 wP;varying mediump vec3 wN;varying mediump float wF;
 void main(){
  vec3 w=worldPos(),m=n.xyz,direct;
- vec3 col=lit(w,m,c.rgb,max(-n.w,0.),direct);
+ float em=max(-n.w,0.);
+ vec3 col=lit(w,m,c.rgb*(1.-uCold*em*.91),em*(1.-uCold),direct);
  float grazing=1.-clamp(dot(m,normalize(uCam-w)),0.,1.);
  vec3 spec=uSunC*max(dot(m,uSun),0.)*grazing*grazing*.105;
  col+=spec;direct+=spec;wP=w;wN=m;`;
@@ -4914,7 +4915,7 @@ function updEnv(dt,snap){
   }
   if(!E.w.some(Boolean))snap=true;
   const w=zoneW(PL.x,PL.z),k=snap?1:1-Math.exp(-dt*.9);for(let i=0;i<ENV.length;i++)E.w[i]=lerp(E.w[i],w[i],k);const s=E.w.reduce((a,b)=>a+b)||1;
-  for(const c of['fog','top','sun','sky','gnd','glow'])for(let a=0;a<3;a++){let v=0;for(let i=0;i<ENV.length;i++)v+=ENV[i][c][a]*E.w[i];E[c][a]=v/s}let d=0;for(let i=0;i<ENV.length;i++)d+=ENV[i].den*E.w[i];E.den=d/s;lightCycle(worldHour());weatherTick(dt,snap);
+  for(const c of['fog','top','sun','sky','gnd','glow'])for(let a=0;a<3;a++){let v=0;for(let i=0;i<ENV.length;i++)v+=ENV[i][c][a]*E.w[i];E[c][a]=v/s}let d=0;for(let i=0;i<ENV.length;i++)d+=ENV[i].den*E.w[i];E.den=d/s;lightCycle(G.mode=='film'&&film.ending?film.hour:worldHour());weatherTick(dt,snap);
   if(CAM.y<WATER){
     E.fog=[.035,.25,.32];E.top=[.12,.52,.56];E.glow=[.18,.55,.62];E.den=1/24;
     E.sun=[.52,.94,1];E.sky=[.38,.75,.83];E.gnd=[.12,.35,.42];
@@ -4967,6 +4968,7 @@ function combatLights(c){
   }
 }
 function pickLights(){const c=[];
+  if(G.mode=='film'&&film.light)c.push(film.light);
   if(O.q>0)combatLights(c);
   if(depthAt(PL.x))c.push([-9,PL.x,PL.y+2.25,PL.z,9,[1.22,.92,.72],1]);
   else if(E.night>.02)c.push([-3,PL.x,PL.y+2.3,PL.z,10,[.55,.56,.67],E.night]);
@@ -4974,7 +4976,7 @@ function pickLights(){const c=[];
     const d=hyp(e.x-CAM.x,e.z-CAM.z);
     if(d<34)c.push([d-8,e.x,e.y+1.6,e.z,e.bid?10:5,e.T.col,.85])
   }
-  for(const l of LIGHTS){if(l.fire&&!S.fires[l.fire.id])continue;const d=hyp(l.x-CAM.x,l.z-CAM.z);if(d<60)c.push([d-l.r*.5,l.x,l.y,l.z,l.r,l.c,l.fl?.86+.14*sin(G.t*11+l.x)*sin(G.t*7.3+l.z):1])}
+  for(const l of LIGHTS){if(l.fire&&!S.fires[l.fire.id]||G.mode=='film'&&film.cold===1)continue;const d=hyp(l.x-CAM.x,l.z-CAM.z);if(d<60)c.push([d-l.r*.5,l.x,l.y,l.z,l.r,l.c,l.fl?.86+.14*sin(G.t*11+l.x)*sin(G.t*7.3+l.z):1])}
   for(const b of PRJ)if(b.k!='arrow'&&b.k!='rock'&&b.life>0)c.push([hyp(b.x-CAM.x,b.z-CAM.z)-9,b.x,b.y,b.z,8,PCL[b.k],1.3]);
   for(const h of HZ)if(h.k=='pillar'){
     const d=hyp(h.x-CAM.x,h.z-CAM.z),t=h.t-h.dl;
@@ -4985,7 +4987,7 @@ function pickLights(){const c=[];
   if(G.boss&&(G.boss.type=='king'||G.boss.ph2)){const b=G.boss,k=b.T.col||(b.type=='king'?PCL.fire:b.type=='serin'?PCL.moon:[.5,.7,.2]);c.push([-5,b.x,b.y+2*b.T.scale,b.z,11,k,1.1])}
   for(const r of RPS)if(r.ok&&r.mount)c.push([hyp(r.x-CAM.x,r.z-CAM.z)-5,r.x,r.y+1.5,r.z,7,[.35,.5,.75],.7]);if(PL.mount)c.push([-2,PL.x,PL.y+1.5,PL.z,7,[.35,.5,.75],.7]);
   c.sort((a,b)=>a[0]-b[0]);LP.fill(0);LC.fill(0);for(let i=0;i<min(4,c.length);i++){const l=c[i];LP[i*4]=l[1];LP[i*4+1]=l[2];LP[i*4+2]=l[3];LP[i*4+3]=1/(l[4]*l[4]);for(let a=0;a<3;a++)LC[i*3+a]=l[5][a]*l[6]}}
-function useP(P,far,mul=1){const u=shadows.use(P);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3f(u.uCam,CAM.x,CAM.y,CAM.z);gl.uniform3fv(u.uSun,E.dir);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform4f(u.uFP,E.den,far,G.t,mul);gl.uniform4fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);if(u.uWeath){const wf=weatherUniforms(depthAt(PL.x));gl.uniform4f(u.uWeath,wf[0],wf[1],wf[2],wf[3])}if(u.uClipY)gl.uniform1f(u.uClipY,-999);return u}
+function useP(P,far,mul=1){const u=shadows.use(P);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3f(u.uCam,CAM.x,CAM.y,CAM.z);gl.uniform3fv(u.uSun,E.dir);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform4f(u.uFP,E.den,far,G.t,mul);gl.uniform4fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);if(u.uWeath){const wf=weatherUniforms(depthAt(PL.x));gl.uniform4f(u.uWeath,wf[0],wf[1],wf[2],wf[3])}if(u.uCold)gl.uniform1f(u.uCold,G.mode=='film'?film.cold||0:0);if(u.uClipY)gl.uniform1f(u.uClipY,-999);return u}
 function drawEnt(u,e){const f=e.flash>0?e.flash/.16*.55:0;gl.uniform4f(u.uTint,1,.75,.55,f);gl.uniform1f(u.uDis,e.dis||0);drawBody(u,e)}
 function blob(x,z,r,a){const n=10,d=hyp(x-CAM.x,z-CAM.z);if(d>55)return;const o=.04+d*.003,offset=shadows.active?0:r*.35,cx=x-E.dir[0]*offset,cz=z-E.dir[2]*offset;if(shadows.active){r*=.83;a*=.72}let px,py,pz;for(let i=0;i<=n;i++){const t=i/n*TAU,X=cx+cos(t)*r*1.15,Z=cz+sin(t)*r*1.15,Y=hAt(X,Z)+o;if(i){dv(x,hAt(x,z)+o,z,0,0,0,a);dv(px,py,pz,0,0,0,0);dv(X,Y,Z,0,0,0,0)}px=X;py=Y;pz=Z}}
 function disc(x,z,r,c,a,ra){const n=18;let p=null;const y0=hAt(x,z)+.08;for(let i=0;i<=n;i++){const t=i/n*TAU,X=x+cos(t)*r,Z=z+sin(t)*r,q=[X,hAt(X,Z)+.08,Z,x+cos(t)*r*.86,0,z+sin(t)*r*.86];q[4]=hAt(q[3],q[5])+.09;if(p){dv(x,y0,z,c[0]*a*.4,c[1]*a*.4,c[2]*a*.4,a*.35);dv(p[0],p[1],p[2],c[0]*a,c[1]*a,c[2]*a,a*.5);dv(X,q[1],Z,c[0]*a,c[1]*a,c[2]*a,a*.5);
@@ -4995,6 +4997,7 @@ const WCOL={kat:[.5,.68,1],king:[1,.45,.12],dual:[.85,.25,.2],maul:[.7,.6,.45]};
 function drawTrail(e){const T=e.tr;if(!T||T.length<2)return;const c=e===PL||e.pid!==undefined?(e.ch>=.8?[1,.75,.3]:WCOL[e===PL?S.wp:e.wp]||[.75,.72,.65]):e.type=='king'?[1,.42,.1]:e.type=='serin'?[.45,.62,1]:e.atk&&e.atk.nb?[1,.2,.12]:[.6,.5,.42];
   for(let i=1;i<T.length;i++){const a=T[i-1],b=T[i],f=a[6]/.16*.75,g=b[6]/.16*.75;dv(a[0],a[1],a[2],0,0,0,0);dv(a[3],a[4],a[5],c[0]*f,c[1]*f,c[2]*f,f*.2);dv(b[3],b[4],b[5],c[0]*g,c[1]*g,c[2]*g,g*.2);dv(a[0],a[1],a[2],0,0,0,0);dv(b[3],b[4],b[5],c[0]*g,c[1]*g,c[2]*g,g*.2);dv(b[0],b[1],b[2],0,0,0,0)}}
 function drawFlames(){
+  if(G.mode=='film'&&film.cold===1)return;
   for(const l of LIGHTS){
     if(!l.fl||l.fire&&!S.fires[l.fire.id]||hyp(l.x-CAM.x,l.z-CAM.z)>45)continue;
     const t=G.t*6+l.x,y=l.y-.68;
@@ -6405,7 +6408,7 @@ const BOSS_LORE={
   text:'Soren era il fratello maggiore di Aldren e Nera, legittimo erede di Vael prima che il Gelo Senza Nome gli fermasse il respiro in gioventù. Fu sepolto nell’Ossario a nord-est perché il popolo non vedesse il ghiaccio che gli affiorava sulle labbra.\n\nQuando il Rogo risvegliò i morti del regno, Soren si rialzò nella propria cripta, stretto fra il freddo che lo uccise e la fiamma che gli impedisce di tornare a dormire.'
  },
  king:{
-  intro:['«...Lira? No... sei un’altra ombra mandata da mia sorella. Vieni. Fammi almeno sentire la lama.»','Aldren, Re di Cenere'],
+  intro:['«L\'ennesima ombra che viene a giudicare la mia morale. Vieni. Fammi almeno sentire la lama.»','Aldren, Re di Cenere'],
   ph2:['«Io volevo soltanto salvarli! Volevo che non avessero più freddo!»','Aldren, Re di Cenere'],
   death:['«...Nera... non piangere più... la torcia... è finalmente spenta...»','Ultimo respiro di Re Aldren'],
   title:'Ricordo del Re di Cenere',
@@ -7092,7 +7095,18 @@ function talkStoryNpc(npc){
 
 /* ---------- Tre Finali Drammatici ---------- */
 function playEnding(kind){
-  S.f.st_ending=kind;save();
+  // Conserva anche l'epilogo dei salvataggi precedenti alla galleria.
+  if(endingFilms.includes(S.f.st_ending))S.f['film_'+S.f.st_ending]=1;
+  S.f.st_ending=kind;S.f['film_'+kind]=1;save();
+  if(!NET.on&&O.films!==0&&playFilm(kind,()=>{
+    G.mode='story';endingPages(kind)
+  })){
+    cinEl.className='';STUI.mode=null;STUI.onDone=null;
+    return
+  }
+  endingPages(kind)
+}
+function endingPages(kind){
   const m=Math.floor(S.time/60),stats=`Tempo ${Math.floor(m/60)} h ${m%60} min  ·  Morti ${S.deaths}  ·  Livello ${lvl()}  ·  Memorie ${memFound()}/${MEMS.length}`;
   const afterActions=[
     {t:'Continua a esplorare le Terre di Cenere',pri:1,f:finishCin},
@@ -8037,7 +8051,8 @@ window.CINEMA={state:CIN,destroy:destroyAll};
 })();
 
 /* Scene in tempo reale. Le riprese usano gli stessi modelli, luci e terreno del gioco. */
-const filmList=['wake','beast','serin','triad','gate','king'];
+const endingFilms=['usurp','winter','oath'];
+const filmList=['wake','beast','serin','triad','gate','king',...endingFilms];
 let film=null;
 const reel=document.createElement('div');
 reel.id='reel';reel.hidden=true;
@@ -8089,9 +8104,10 @@ function filmScript(id){
     {duration:2.1,from:[-4,1.66,2.55,-2.8,1.7,0,32],to:[-2.37,1.23,3.05,-2.61,1.4,.1,44],roles:{triadBlade:{pose:'slash1',start:0,end:.34}},glow:[1,.22,.11],caption:'Se un cuore tace, gli altri lo portano.'},
     {duration:3.65,from:[.31,1.32,3.6,0,2,1.25,37],to:[0,1.46,10.3,0,1.13,.3,42],pose:'gs1',start:0,end:.31,glow:[1,.58,.21]}
   ]};
-  return bossFilm(id)
+  return endingFilms.includes(id)?endingFilm(id):bossFilm(id)
 }
-function filmStage(id){
+function filmStage(id,set){
+  if(endingFilms.includes(id))return endingStage(id,set);
   if(id=='wake')return {x:-.3,z:178,yaw:PI,roles:[['hero',0,0],['keeper',-4.9,.5]]};
   if(id=='gate')return {x:0,z:-92,yaw:0,roles:[]};
   if(id=='triad')return {x:cloister.x,z:cloister.z,yaw:PI/2,
@@ -8099,16 +8115,18 @@ function filmStage(id){
   const b=BOSS[id],a=ARENAS[b.a];
   return {x:b.x,z:b.z,yaw:Math.atan2(a.x-b.x,a.z-b.z),roles:[[id,0,0]]}
 }
-function filmActor([type,u,v]){
+function filmActor([type,u,v,mesh]){
   const e=mkE(ET[type]||{scale:1,r:.36,w:1},0,0);
-  e.mesh=type=='hero'?'p_sword':type;e.type=type;
+  e.mesh=mesh||(type=='hero'?'p_sword':type);e.type=type;
   if(type.startsWith('triad'))e.bid='triad';
   e.u=u;e.v=v;e.time=0;e.vis=true;
   return e
 }
 function filmGallery(){
   const entries=filmList.map(id=>{
-    const f=filmScript(id),ready=f&&(id=='wake'||S.f['film_'+id]||S.f[id]||S.f['mem_boss_'+id]);
+    const f=filmScript(id),ready=f&&(S.f['film_'+id]||(endingFilms.includes(id)
+      ? S.f.st_ending===id
+      : id=='wake'||S.f[id]||S.f['mem_boss_'+id]));
     return {t:ready?f.title:'Scena da scoprire',off:!ready,r:ready?Math.round(f.shots.reduce((t,s)=>t+s.duration,0))+' s':'',f:()=>playFilm(id,filmGallery)}
   });
   menu('Scene','Rivedi i momenti della tua storia.',[...entries,{t:'Indietro',f:pauseM}],{back:pauseM})
@@ -8123,8 +8141,7 @@ function playFilm(id,back=null){
   if(film||NET.on||!filmList.includes(id)||!back&&G.mode!='play')return false;
   const script=filmScript(id);
   if(!script)return false;
-  const stage=filmStage(id);
-  film={...script,id,stage,back,index:0,t:0,elapsed:0,actors:stage.roles.map(filmActor),
+  film={...script,id,back,index:0,t:0,elapsed:0,ending:endingFilms.includes(id),
     camera:{...CAM},environment:structuredClone(E),weather:{...WEATHER},particles:PT.d,particleIndex:PT.i,zone:G.zone,
     shotsInAir:PRJ.splice(0),hazards:HZ.splice(0)};
   PT.d=new Float32Array(PT.d.length);PT.i=0;
@@ -8164,6 +8181,16 @@ function frameFilm(dt){
     if(!shot)return skipFilm()
   }
   const u=clamp(f.t/shot.duration,0,1),k=lerp(u,sstep(0,1,u),.61);
+  if(!f.stage||f.shot.set!==shot.set){
+    f.stage=filmStage(f.id,shot.set);
+    f.actors=f.stage.roles.map(filmActor);
+    PT.d.fill(0);PT.i=0;
+    f.snap=true
+  }
+  if(f.ending&&f.shot!==shot){
+    WEATHER.set(f.id=='winter'&&f.index>0?'snow':'clear',true);
+    f.hour=shot.hour??(f.id=='winter'?22:18.5)
+  }
   const a=shot.from.map((v,i)=>lerp(v,shot.to[i],k));
   const [x,y,z]=filmPoint(a[0],a[1],a[2]),[tx,ty,tz]=filmPoint(a[3],a[4],a[5]);
   const cy=max(y,hAt(x,z)+.23),len=hyp(tx-x,ty-cy,tz-z)||1;
@@ -8182,17 +8209,20 @@ function frameFilm(dt){
     const [x0,z0,x1,z1]=part.move||[0,0,0,0];
     const [X,,Z]=filmPoint(e.u+lerp(x0,x1,k),0,e.v+lerp(z0,z1,k));
     e.x=X;e.z=Z;e.y=hAt(X,Z);e.time=f.elapsed;
-    e.yaw=f.stage.yaw+(e.type=='keeper'?1.23:-.085*e.u);
+    e.yaw=f.stage.yaw+(part.yaw??(f.ending?0:e.type=='keeper'?1.23:-.085*e.u));
+    e.dis=part.dissolve?sstep(...part.dissolve,u):0;
+    if(f.ending&&endingProp(f,e,u))continue;
     e.clip=CL[part.pose]||null;e.ct=e.clip?e.clip.dur*lerp(part.start??0,part.end??1,k):0;
     e.state=e.clip?'atk':'idle';e.spd=hyp(x1-x0,z1-z0)/shot.duration;
-    animate(e,f.elapsed?dt:.3);
-    if(shot.glow&&(shot.roles?part.pose:i===0)){
+    animate(e,f.snap ? .3 : dt);
+    if(shot.glow&&e.dis<1&&(shot.roles?part.pose:i===0)){
       const s=e.T.scale;
       for(let j=rnd();j<dt*48;j++)emit(X+rnd(-.65,.65)*s,e.y+rnd(.2,1.65)*s,Z+rnd(-.6,.6)*s,
         rnd(-.22,.22),rnd(.5,1.35),rnd(-.2,.2),rnd(.34,.96),.11,...shot.glow)
     }
   }
-  if(f.id=='gate')gateEmbers(f,dt)
+  if(f.id=='gate')gateEmbers(f,dt);
+  if(f.ending)endingEffects(f,u,dt)
 }
 // Tutto ciò che dipende dalla posizione del giocatore (bioma, ombre, riflessi)
 // usa l'origine del set solo per la durata del disegno.
@@ -8202,7 +8232,9 @@ function drawFilm(dt){
   try{
     G.t+=f.elapsed;G.boss=null;EN=f.actors;
     Object.assign(PL,{x,y:hAt(x,z),z,mount:0,swim:0});
-    updEnv(dt,f.elapsed<=dt);render(dt)
+    updEnv(dt,f.snap);f.snap=false;
+    if(f.ending)endingLight(f);
+    render(dt)
   }finally{
     Object.assign(PL,hero);EN=cast;G.boss=boss;G.t=t
   }
@@ -8218,6 +8250,7 @@ function gateEmbers(f,dt){
   if(f.elapsed>=5.13&&f.elapsed-dt<5.13)burst(0,18,-91.6,145,9,.88,.36,[1,.68,.26],2,0)
 }
 function drawFilmFx(){
+  if(film.ending){drawEndingFx(film);return}
   if(film.id=='triad'){drawOath();return}
   if(film.id!='gate')return;
   const t=film.elapsed,fade=sstep(5.36,5,t);
@@ -8388,6 +8421,231 @@ function bossFilm(id){
   };
 
   return null
+}
+
+/* I tre destini della brace. Gli oggetti di scena appartengono solo alla ripresa. */
+function endingFilm(id){
+  if(id=='winter')return winterFilm();
+  if(id=='usurp')return {title:'L’Eredità della Cenere',sub:'Finale I',shots:[
+    {duration:3.1,from:[-.56,.24,1.96,0,.19,.84,36],to:[.37,.78,2.52,0,.69,.65,40],
+     pose:'sit',start:1,end:.55,caption:'È ancora calda.'},
+    {duration:3.5,from:[1.32,1.12,2.43,0,1.26,.42,38],to:[-.45,1.76,1.68,0,1.76,0,35],
+     pose:'sit',start:.55,end:0,caption:'Per un istante ricordi il tuo nome.'},
+    {duration:3.7,set:'seat',from:[-.83,3.54,2.64,0,3.9,0,39],to:[1.1,2.4,8.4,0,3.4,0,42],
+     pose:'sit',start:.64,end:1,caption:'Poi l’Albero lo reclama.'},
+    {duration:4.4,set:'grave',hour:18.9,from:[-1.6,.37,2.3,0,.24,0,43],to:[-6,2.2,5.7,1,1,-1.7,51],
+     caption:'A sud, la terra si muove di nuovo.'}
+  ]};
+  const bowed={pose:'sit',start:1,end:1};
+  return {title:'Il Giuramento Spezzato',sub:'Finale III',shots:[
+    {duration:3.2,from:[-2.75,1.62,4.4,-.54,1.3,.5,42],to:[-2.31,.88,3.66,-.52,1.28,.5,44],
+     roles:{hero:{pose:'sit',start:0,end:1,yaw:2.33},king:bowed},caption:'«Aldren. Ricordi come si chiamava?»'},
+    {duration:2.9,from:[-.65,1.36,2.97,0,1.88,.22,39],to:[.27,1.91,3.1,0,1.86,.31,39],
+     roles:{hero:{...bowed,yaw:2.33},king:{pose:'sit',start:1,end:.54}},caption:'«Lira.»'},
+    {duration:3.5,from:[2.1,1.15,3.6,-.18,1.21,.37,44],to:[3.5,2.28,5.8,-.53,1.27,.42,43],
+     roles:{hero:{...bowed,yaw:2.33},king:{...bowed,dissolve:[.06,.87]}},caption:'«Ti avevo promesso di tornare.»'},
+    {duration:3.2,set:'chapel',hour:6.7,from:[-.55,.42,1.05,0,.18,0,33],to:[1.3,.88,2.3,-.17,.23,0,39],
+     caption:'Nera ha lasciato il mantello.'},
+    {duration:4.5,set:'road',hour:7.3,from:[.7,1.64,2.3,0,1.33,-1,50],to:[4.9,4.8,9.3,0,1,-4,52],
+     yaw:PI,move:[0,0,0,-4.7]}
+  ]}
+}
+
+function endingStage(id,set){
+  // Le armi del salvataggio rimangono in inventario durante la regia.
+  MESH.unarmed??=human({...PLR,wp:'none',shield:0});
+  const hero=['hero',0,0,'unarmed'];
+  if(set=='chapel')return {x:NPC.x,z:NPC.z,yaw:0,roles:id=='winter'?[['keeper',0,0]]:[['mantle',0,0]]};
+  if(set=='road')return {x:1.75,z:179,yaw:0,roles:[hero]};
+  if(set=='grave')return {x:-8,z:173,yaw:0,roles:[]};
+  const stage={x:BOSS.king.x,z:BOSS.king.z,yaw:0};
+  if(id=='winter')return {...stage,roles:[hero,['fallenSword',-.46,.36]]};
+  if(id=='oath')return {...stage,roles:[['hero',-1.28,1.28,'unarmed'],['king',0,0]]};
+  if(set=='seat')stage.z=-203.34;
+  return {...stage,roles:[['hero',0,0,'p_king'],['diadem',0,0]]}
+}
+
+function endingMesh(type){
+  const m=new MB(1200,true);
+  if(type=='diadem'){
+    for(let i=0;i<12;i++){
+      const a=i*TAU/12,b=a+TAU/12;
+      const p=(t,h,r=.198)=>[r*sin(t),h,r*cos(t)];
+      m.em=.36;
+      m.limb(p(a,0),p(b,0),.035,.035,6,0xe39c42);
+      m.limb(p(a,.04),p(a,i%2?.16:.26,.24),.036,.003,5,0xffcb62);
+      m.em=1;m.blob(...p(a,.04,.22),.021,0xff4b10,1.6)
+    }
+  }else if(type=='mantle'){
+    m.box(0,.07,0,.71,.094,.5,0x645648,.95,.94);
+    for(let i=0;i<=12;i++){
+      const x=(i-6)*.05,y=.154+.018*cos(i*1.5),z=.235+.024*sin(i*.88);
+      m.limb([x,y,-.21],[x,y-.024,z],.05,.05,7,0x8a7a62);
+      m.limb([x,y-.024,z],[x,.063,z+.076],.05,.036,7,0x776453);
+      m.limb([x,.082,z+.105],[x+.046,.082,z+.105],.009,.009,4,0xc99b3f)
+    }
+    for(let i=0;i<32;i++)m.blob(.088*cos(i)*sin(i*.28),.21,.06*sin(i),.022,i%2?0x4e4644:0x80716b);
+    m.cyl(.17,.182,.12,.064,.06,.032,8,0xc99b3f);
+    m.blob(.17,.222,.12,.03,0x842e20,.64)
+  }else weapon(m,'sword',{});
+  return m.done()
+}
+
+function endingProp(f,e,u){
+  const seat=f.shot.set=='seat';
+  if(e.type=='hero'&&seat)e.lift=2.58;
+  if(!['diadem','mantle','fallenSword'].includes(e.type))return false;
+  MESH[e.mesh]??=endingMesh(e.type);
+  let pitch=0,roll=0;
+  if(e.type=='diadem'){
+    const [x,y,z]=affPt(f.actors[0].B,24,0,.215,-.015);
+    const k=seat?1:f.index===0?.34*sstep(.24,1,u):.34+.66*sstep(0,.9,u);
+    e.x=x;e.y=lerp(hAt(x,z)+.058,y,k)+.48*sin(k*PI);
+    e.z=z+.82*(1-sstep(.42,.91,k));e.yaw=(1-k)*PI;
+    roll=(1-k)*sin(k*7)*.23
+  }else if(e.type=='fallenSword'){
+    const k=f.index?1:clamp((u-.25)/.24,0,1);
+    const hand=affPt(f.actors[0].B,132,0,0,0);
+    e.x=lerp(hand[0],e.x,k);e.z=lerp(hand[2],e.z,k);
+    e.y=lerp(hand[1],e.y+.05,k*k);
+    pitch=.48*(1-k);roll=PI/2;e.yaw=-.87
+  }
+  aff(e.B,0,AI,0,e.x,e.y,e.z,pitch,e.yaw,roll,1);
+  return true
+}
+
+function endingEffects(f,u,dt){
+  const {id,index,actors,shot}=f;
+  f.cold=id=='usurp'?0:id=='winter'?index?1:sstep(.35,1,u):index<2?0:index===2?sstep(0,.8,u):1;
+  f.light=null;
+  if(id=='usurp'){
+    const crown=actors[1],x=crown?.x??f.stage.x,z=crown?.z??f.stage.z;
+    const y=crown?.y??hAt(x,z),fire=shot.set=='seat',heat=fire?1:.42;
+    f.light=[-16,x,y+.23,z+.45,fire?7:3,[1,.38,.07],heat*(2+.3*sin(f.elapsed*9))];
+    for(let j=rnd();j<dt*(fire?210:42);j++){
+      const r=fire?.74:.24;
+      emit(x+rnd(-r,r),y+(fire?rnd(-1.26,.18):.06),z+rnd(-r,r),rnd(-.28,.28),rnd(.5,2.3),0,rnd(.5,1.6),rnd(.04,.14),1,.4,.06)
+    }
+  }
+  for(const e of actors)if(e.dis>0&&e.dis<1){
+    const s=e.T.scale;
+    for(let j=rnd();j<dt*240;j++)emit(e.x+rnd(-.3,.3)*s,e.y+rnd(.22,1.47)*s,e.z+rnd(-.25,.25)*s,
+      rnd(.16,.76),rnd(.21,1.3),rnd(-.38,.38),rnd(.52,1.73),rnd(.043,.13),.79,.81,.94,.33)
+  }
+  if(id=='oath'&&index===1&&f.t>=1.32&&f.t-dt<1.32)burst(...filmPoint(0,1.54,.48),135,4,.86,.12,[1,.82,.49],3)
+}
+
+function endingLight(f){
+  if(f.id!='winter')return;
+  const k=f.cold;
+  for(const key of ['sun','fog','top','glow','gnd','sky']){
+    const c=E[key],v=(c[0]+c[1]+c[2])/3;
+    for(let i=0;i<3;i++)c[i]=lerp(c[i],v*(.69+.31*i)+(key=='fog'?.12:0),k)
+  }
+  E.den=lerp(E.den,.04,k)
+}
+
+function drawEndingFx(f){
+  const t=f.elapsed;
+  if(f.id=='winter'){
+    if(f.index===0)return;
+    // Fiocchi distribuiti a profondità diverse attorno alla camera.
+    for(let i=0;i<485;i++){
+      const d=1.3+hs(i,1)*18,w=.008+hs(i,2)*.012;
+      const a=hs(i,3)*18-9+.51*sin(t*1.6+i)+.21*sin(t*4+i);
+      const x=CAM.x+CAM.dx*d+CAMR[0]*a,z=CAM.z+CAM.dz*d+CAMR[2]*a;
+      const y=CAM.y+5-((hs(i,4)*10+t*(.85+hs(i,5)))%10);
+      const k=(.38+.53*hs(i,6))*(1-sstep(9,20,d));
+      for(const [u,v] of [[-1,0],[0,-1],[1,0],[1,0],[0,1],[-1,0]])dv(x+u*w*CAMR[0],y+v*w,z+u*w*CAMR[2],.81*k,.88*k,k,k)
+    }
+  }else if(f.id=='usurp'){
+    if(f.shot.set!='seat'&&f.shot.set!='grave')return;
+    const fire=f.shot.set=='seat',k=fire?sstep(0,2.4,f.t):.32+.17*sin(t*5);
+    for(let i=0;i<36;i++){
+      const a=i*TAU/36+t*.72,r=fire?.58:.41;
+      const [x,y,z]=filmPoint(r*sin(a),fire?2.54:.05,r*cos(a));
+      const h=k*(1.46+.47*sin(5*t+i*3)+.49*cos(i*11+t*4)),w=k*.23;
+      for(const [u,v,g] of [[-1,0,.24],[1,0,.18],[0,.58,.38],[-.47,.26,.45],[.5,.23,.36],[.74,1,0]])
+        dv(x+CAMR[0]*w*u,y+h*v,z+CAMR[2]*w*u,g*k,.38*g*k,.034*g*k,g*.38)
+    }
+  }else if(f.index<2){
+    // Catene di Vark. Le due estremità si separano al nome di Lira.
+    const recoil=f.index?sstep(1.32,2.48,f.t):0;
+    for(const s of [-1,1])for(let i=0;i<32;i++){
+      const p=i*.174+recoil*(2+i*.13),fade=(1-recoil)*sstep(32,19,i);
+      const [x,y,z]=filmPoint(s*p,1.48-.24*sin(i*.27)+p*.24-recoil*(1+i*.11),.73-p*.22);
+      const slope=.24-.37*cos(i*.27);
+      const ring=(j,r)=>{
+        const a=j*TAU/10,h=.077*r*sin(a),k=fade*(.51+.43*cos(a)+recoil);
+        const dx=.132*r*cos(a);
+        dv(x+s*dx,y+slope*dx+h*(i%2?.43:1),z-.22*dx+(i%2?h:0),k,.64*k,.31*k,fade)
+      };
+      for(let j=0;j<10;j++){
+        ring(j,1);ring(j+1,1);ring(j,.69);
+        ring(j,.69);ring(j+1,1);ring(j+1,.69)
+      }
+    }
+  }
+}
+
+/* ===== REGIA 3D DEL FINALE II: L'ULTIMO INVERNO =====
+   Fornisce winterFilm() al motore 9a_films.js.
+   Inizia nella Sala del Trono (hero disarmato al centro, +Z verso il cortile)
+   e stacca alla Cappella del Risveglio (set:'chapel', origine su Nera a 4.6,177.5,
+   falò spento a -4.6,0,-1.5 e Cappella verso +Z). */
+
+function winterFilm(){
+  return{
+    title:'L’Ultimo Inverno',
+    sub:'Finale II',
+    shots:[
+      {
+        duration:3.2,
+        hour:18.6,
+        from:[-2.15,1.52,3.25, -0.12,1.22,0.0,  42],
+        to:  [-1.45,0.68,2.25, -0.44,0.22,0.36, 36],
+        pose:'invoke',start:.78,end:1.0,
+        caption:'La lama scivola nella polvere. Basta fuoco.'
+      },
+      {
+        duration:3.2,
+        hour:19.4,
+        from:[-1.8,1.65,4.6,   0.0,1.65,-4.5,  44],
+        to:  [-2.8,3.55,7.8,   0.0,2.55,-9.5,  52],
+        move:[0,.2,0,2.3],
+        caption:'L’Albero tace. Scende la prima neve vera.'
+      },
+      {
+        duration:3.1,
+        set:'chapel',
+        hour:21.4,
+        yaw:-1.88,
+        from:[-6.4,1.02,-2.4, -2.4,0.75,-0.8,  42],
+        to:  [-2.9,1.38,1.85, -0.1,1.15,0.0,   36],
+        pose:'sit',start:0.0,end:.66,
+        caption:'Alla Cappella si spegne anche il primo falò.'
+      },
+      {
+        duration:3.4,
+        set:'chapel',
+        hour:22.0,
+        yaw:-1.65,
+        from:[-2.05,1.08,1.85, 0.0,1.05,0.0,   36],
+        to:  [1.45,1.35,2.25,  0.0,1.08,0.0,   38],
+        pose:'sit',start:.66,end:.96,
+        dissolve:[.22,.84],
+        caption:'Finalmente il freddo sembra gentile.'
+      },
+      {
+        duration:3.5,
+        set:'chapel',
+        hour:22.4,
+        dissolve:[-1,0],
+        from:[-3.4,1.35,-5.6, -3.8,2.2,10.0,   46],
+        to:  [-4.4,3.35,-10.4,-4.4,2.8,14.0,   54]
+      }
+    ]
+  }
 }
 
 </script></body></html>

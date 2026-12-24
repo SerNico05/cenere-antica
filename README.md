@@ -27,6 +27,8 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 
 Dopo il prologo si apre **Il risveglio**. Al primo incontro di ogni ciclo vedrai le scene di Ulmarg, Serin, dei Tre Giurati e di Aldren. Quando apri la Rocca, i tre Sigilli si spezzano davanti al cancello.
 
+Dopo la scelta al trono, ciascuno dei tre finali ha una scena dedicata. I finali che hai raggiunto restano in galleria anche nei cicli successivi. Rivederli lascia invariata la scelta della partita in corso.
+
 Premi **Invio** o **Spazio** per saltare la scena. Sul controller usa **A** o **✕**. In **Opzioni → Scene automatiche** puoi disattivare la riproduzione. Puoi sempre rivedere le scene sbloccate in **Pausa → Scene** durante una partita in solitaria. In cooperativa si sbloccano senza interrompere gli scontri.
 
 ## Grafica
@@ -191,6 +193,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `7_story.js` | Cronaca, memorie, viandanti e finali |
 | `8_cinema.js` | Bagliori, raggi, nebbia, occlusione ambientale e colori per zona |
 | `9a_films.js`, `9b_boss_scenes.js` | Scene 3D, regia, pose, sottotitoli e galleria |
+| `9c_endings.js`, `9d_winter.js` | Regia, effetti e oggetti di scena dei tre finali |
 
 Se cambi i messaggi di rete, le armi o i boss, aumenta `NVER` in `4c_net.js`: impedisce a versioni diverse di collegarsi fra loro.
 
@@ -205,6 +208,6 @@ node test/quattro.mjs
 node test/voce.mjs
 ```
 
-La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 22 inquadrature su due profili grafici. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
+La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 36 inquadrature su due profili grafici, le scelte al trono e la galleria dei finali. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
 
 La prova controlla anche i quattro profili grafici e misura il contrasto dell’ombra del giocatore al mattino e al pomeriggio. Con `node test/solo.mjs --luci` salva anche sei immagini nella cartella temporanea indicata dal comando e simula due configurazioni WebGL con funzionalità ridotte.
