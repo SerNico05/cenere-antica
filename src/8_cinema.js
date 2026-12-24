@@ -447,7 +447,7 @@ render=function(dt){
   // 2. Post-processing WebGL1
   const w=CIN.w,h=CIN.h,bw=CIN.bw,bh=CIN.bh,sw=CIN.sw,sh=CIN.sh;
   const room=depthAt(PL.x),under=CAM.y<WATER,night=E.night||0;
-  const asp=w/h,fov=asp<1?1.25:.98,tanH=Math.tan(fov*.5);
+  const asp=w/h,fov=viewFov(asp),tanH=Math.tan(fov*.5);
   const prof=sampleProfile(room);
 
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);

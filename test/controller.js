@@ -58,6 +58,9 @@ try{
     tap(1);check(!CHT.open&&!IN.buf,'Chiudi chat');
     tap(14);check(MI.title=='Chat vocale'&&icons('#menu .list')=='←','Menu voce');tap(1)
   }finally{NET.on=0;voxTick(.2)}
+  playFilm('wake');tick();
+  check(G.mode=='film'&&icons('#reel').length,'Comando per saltare la scena');
+  tap(0);check(G.mode=='play'&&!film&&!IN.buf,'Salta scena senza saltare col personaggio');
   tap(1);check(take('roll'),'Schivata in gioco');
   pad1.buttons[7].pressed=true;tick();check(IN.heavyHeld&&take('heavy'),'Carica il colpo');
   pads=[];tick();check(!GP.layout&&!IN.heavyHeld&&!icons('#equip')&&text('#prompt b')=='E','Scollegamento');

@@ -258,7 +258,7 @@ function weatherRenderRefl(room,far){
   for(let i=0;i<3;i++){_wR[i]=CAMR[i];_wU[i]=CAMU[i]}
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)_wP[i][j]=PLN[i][j];
 
-  const asp=cv.width/cv.height,fov=asp<1?1.25:.98,t=Math.tan(fov*.5);
+  const asp=cv.width/cv.height,fov=viewFov(asp),t=Math.tan(fov*.5);
   const rY=2*WATER-CAM.y,rDy=-CAM.dy;
   setVP(CAM.x,rY,CAM.z,CAM.dx,rDy,CAM.dz,fov,asp,.15,1100);
 
@@ -307,8 +307,8 @@ function weatherRenderRefl(room,far){
   };
   if(CAM.l>1)reflEnt(PL);
   if(PL.mount)reflEnt(ELK);
-  if(hyp(NPC.x-PL.x,NPC.z-PL.z)<50)reflEnt(NPC);
-  if(window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active)reflEnt(e);
+  if(G.mode!='film'&&hyp(NPC.x-PL.x,NPC.z-PL.z)<50)reflEnt(NPC);
+  if(G.mode!='film'&&window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active)reflEnt(e);
   for(const r of RPS)if(r.ok){reflEnt(r);if(r.mount)reflEnt(r.elk)}
   for(const e of EN)if(!e.far&&hyp(e.x-CAM.x,e.z-CAM.z)<55)reflEnt(e);
 

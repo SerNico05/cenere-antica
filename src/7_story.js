@@ -1034,7 +1034,11 @@ titleMenu=function(){
       return{...it,f:()=>{
         const startNew=()=>{
           S=newS();
-          openCinema(PROLOGUE,{theme:'ash',chime:'dread',onDone:()=>{begin();setTimeout(()=>whisper('Ti risvegli fra ventisei fosse senza nome. Nera ti attende presso il falò.','Cappella del Risveglio',7),900)}})
+          openCinema(PROLOGUE,{theme:'ash',chime:'dread',onDone:()=>{
+            begin();
+            const welcome=()=>whisper('Ti risvegli fra ventisei fosse senza nome. Nera ti attende presso il falò.','Cappella del Risveglio',7);
+            if(visitFilm('wake'))film.done=welcome;else welcome()
+          }})
         };
         if(hasSave())menu('Ricominciare?','La partita salvata verrà cancellata.',[{t:'No, torna indietro',f:titleMenu},{t:'Sì, nuova partita',f:startNew}],{cls:'title'});
         else startNew()
@@ -1064,6 +1068,7 @@ pause=function(){
   const idx=items.findIndex(it=>it.t=='Opzioni');
   const entry={t:'Cronaca delle Ceneri',r:'{book} · '+memFound()+'/'+MEMS.length,f:()=>openChronicle(pauseM)};
   if(idx>=0)items.splice(idx,0,entry);else items.splice(1,0,entry);
+  if(!NET.on)items.splice(items.indexOf(entry)+1,0,{t:'Scene',off:PL.state=='dead',f:filmGallery});
   menu(MI.title,MI.sub,items,{back:MI.back,cls:MI.cls})
 };
 
@@ -1116,7 +1121,7 @@ dieP=function(){
 
 const origGateFx=gateFx;
 gateFx=function(){
-  origGateFx();
+  origGateFx();G.gateFilm=1;
   setTimeout(()=>whisper('I tre Sigilli si spezzano. Oltre le mura, il fuoco non ha mai smesso di piangere.','Rocca Cinerea',7),1600)
 };
 
@@ -1254,6 +1259,7 @@ ambientFx=function(dt){
 const origRender=render;
 render=function(dt){
   origRender(dt);
+  if(G.mode=='film')return;
   const room=depthAt(PL.x),q=QL[O.q],far=room?94:q.dist*RS.dm;
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
   let u=useP(PK,far);

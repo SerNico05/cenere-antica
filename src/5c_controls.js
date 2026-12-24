@@ -96,6 +96,10 @@ function pad(dt){
   if(step)GP.repeat=dir==GP.dir?.16:.36;
   GP.dir=dir;
   if(G.mode!='play'||CHT.open)resetPadActions();
+  if(G.mode=='film'){
+    if(down('accept')||down('back')||down('pause'))skipFilm();
+    return
+  }
   // La storia può coprire anche il menu del titolo.
   if(window.STORY?.pad?.(down,step,ry,dt))return;
   if(MI){

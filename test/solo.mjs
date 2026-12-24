@@ -10,6 +10,19 @@ const log=(k,v)=>console.log(k.padEnd(26),typeof v=='string'?v:JSON.stringify(v)
 
 try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js',import.meta.url),'utf8')+';return 1');
  await H.ev(`T.start(1);return 1`);
+ if(process.argv.includes('--scene')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-scene-');log('foto scene',dir);
+   for(const id of await H.ev('return filmList')){
+     const count=await H.ev(`T.start(3);S.hour=16.5;WEATHER.set('clear',true);playFilm('${id}');return film.shots.length`);
+     for(let i=0;i<count;i++){
+       await H.ev(`film.index=${i};film.t=film.shots[film.index].duration*.52;film.elapsed=film.shots.slice(0,film.index).reduce((t,s)=>t+s.duration,film.t);
+         frameFilm(.15);drawFilm(.016)`);
+       const shot=await H.c('Page.captureScreenshot',{format:'jpeg',quality:92});
+       fs.writeFileSync(dir+'/'+id+i+'.jpg',Buffer.from(shot.data,'base64'))
+     }
+     await H.ev('skipFilm();WEATHER.auto();T.start(1)')
+   }
+ }
  if(process.argv.includes('--luci')){
    const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-luci-');log('foto',dir);
    for(const [id,h,x,z,yaw,pitch] of [
@@ -139,6 +152,7 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
      await H.ev('WEATHER.auto();T.run();T.start(1)')
    }
  }
+ log('scene',await H.ev(fs.readFileSync(new URL('scene.js',import.meta.url),'utf8')));
  log('borghi',await H.ev(fs.readFileSync(new URL('borghi.js',import.meta.url),'utf8')));
  log('fortezza',await H.ev(fs.readFileSync(new URL('fortezza.js',import.meta.url),'utf8')));
  log('controller',await H.ev(fs.readFileSync(new URL('controller.js',import.meta.url),'utf8')));

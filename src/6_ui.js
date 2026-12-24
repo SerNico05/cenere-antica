@@ -111,7 +111,7 @@ In acqua · {dive} scendi · {jump} risali · {use} raccogli
 {map} mappa · {pause} pausa · {filters} scorri i menu
 In gruppo · Premi {chat} per la chat scritta · {voice} microfono`];
 function titleMenu(){G.mode='title';$('#hud').classList.add('hid');const it=[];if(hasSave())it.push({t:'Continua',f:()=>{loadS();begin()}});it.push({t:'Nuova partita',f:()=>{if(hasSave())menu('Ricominciare?','La partita salvata verrà cancellata.',[{t:'No, torna indietro',f:titleMenu},{t:'Sì, nuova partita',f:()=>{S=newS();begin()}}],{cls:'title'});else{S=newS();begin()}}},{t:'Gioca con altri',f:()=>coopM_(titleMenu)},{t:'Opzioni',f:()=>options(titleMenu)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:titleMenu}],{back:titleMenu})});menu('CENERE<br>ANTICA','Tre Sigilli. Un cancello. Un re che non vuole spegnersi.',it,{cls:'title'})}
-function begin(){LIFE++;initAudio();G.zone=-1;G.mode='play';G.boss=null;PL.dis=0;for(const k in BOSS)if(S.f[k]&&BOSS[k].wp)addWp(BOSS[k].wp);toFire(S.fire,!NET.cl);updEnv(0,1);$('#hud').classList.remove('hid');HB.d=1;soV=S.souls;GATE.on=!WF('gate');if(NET.cl){EN=[];NET.em.clear();PRJ.length=HZ.length=0;G.boss=G.lock=null}closeMenu();lockP();save()}
+function begin(){LIFE++;G.gateFilm=0;initAudio();G.zone=-1;G.mode='play';G.boss=null;PL.dis=0;for(const k in BOSS)if(S.f[k]&&BOSS[k].wp)addWp(BOSS[k].wp);toFire(S.fire,!NET.cl);updEnv(0,1);$('#hud').classList.remove('hid');HB.d=1;soV=S.souls;GATE.on=!WF('gate');if(NET.cl){EN=[];NET.em.clear();PRJ.length=HZ.length=0;G.boss=G.lock=null}closeMenu();lockP();save()}
 function pause(){if(G.mode!='play')return;menu('Pausa',NET.on?`Siete in ${RPS.length+1}: il mondo non si ferma.`+(NET.cl?' Solo chi ospita può invitare altri.':''):'',[{t:'Riprendi',f:closeMenu},...(NET.on?[...RPS.map(r=>({t:'Raggiungi '+r.name,off:inFight()||!r.ok||r.state=='dead'||PL.state=='dead',f:()=>{dismount();closeMenu();nearTo(r.x,r.z)}})),...(NET.cl?[]:[{t:'Invita un altro',r:`${RPS.length+1} di ${MAXP}`,off:RPS.length>=MAXP-1,f:()=>hostM(pauseM)}]),{t:'Chat vocale',r:['non attiva','spento','acceso'][micS()],f:()=>voiceM(pauseM)},{t:NET.cl?'Lascia il gruppo':'Sciogli il gruppo',f:()=>{closeMenu();netEnd('Collegamento chiuso.')}}]:[{t:'Invita un collega',off:!!G.boss,f:()=>hostM(pauseM)}]),{t:'Opzioni',f:()=>options(pauseM)},{t:'Comandi',f:()=>menu('Comandi',CTRL,[{t:'Indietro',f:pauseM}],{back:pauseM})},{t:document.fullscreenElement?'Esci da schermo intero':'Schermo intero',f:()=>{fullS();closeMenu()}},{t:'Salva e torna al titolo',off:inFight(),f:()=>{save();netEnd();titleMenu()}}],{back:closeMenu})}
 const pauseM=()=>{G.mode='play';pause()};
 const fullS=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
@@ -119,7 +119,7 @@ function options(back){const r=()=>options(back),pc=v=>Math.round(v*100)+'%',cyc
   menu('Opzioni',QL[O.q].desc,[{t:'Grafica',r:QL[O.q].n,f:()=>{setQ((O.q+1)%QL.length);r()}},{t:'Adatta da sola per restare fluida',r:O.auto?'Sì':'No',f:()=>{O.auto=O.auto?0:1;setQ(O.q);r()}},{t:'Volume effetti',r:pc(O.vol),f:()=>{O.vol=cyc(O.vol,.1,1);setVol();saveO();r()}},{t:'Volume musica',r:pc(O.mus),f:()=>{O.mus=cyc(O.mus,.1,1);setVol();saveO();r()}},{t:'Sensibilità visuale',r:pc(O.sens),f:()=>{O.sens=O.sens>=2?.4:Math.round((O.sens+.2)*10)/10;saveO();r()}},{t:'Inverti asse verticale',r:O.inv?'Sì':'No',f:()=>{O.inv=O.inv?0:1;saveO();r()}},{t:'Simboli controller',r:O.padStyle=='ps'?'PlayStation':O.padStyle=='xbox'?'Xbox':'Automatici',f:()=>{
     O.padStyle=O.padStyle=='xbox'?'ps':O.padStyle=='ps'?'auto':'xbox';saveO();
     if(GP.layout)setLayout(padLayout());r()
-  }},{t:'Mostra FPS',r:O.fps?'Sì':'No',f:()=>{O.fps=O.fps?0:1;$('#fps').textContent='';saveO();r()}},{t:'Schermo intero',r:document.fullscreenElement?'Sì':'No',f:()=>{fullS();setTimeout(r,250)}},{t:'Indietro',f:back}],{back})}
+  }},{t:'Scene automatiche',r:O.films===0?'No':'Sì',f:()=>{O.films=O.films===0?1:0;saveO();r()}},{t:'Mostra FPS',r:O.fps?'Sì':'No',f:()=>{O.fps=O.fps?0:1;$('#fps').textContent='';saveO();r()}},{t:'Schermo intero',r:document.fullscreenElement?'Sì':'No',f:()=>{fullS();setTimeout(r,250)}},{t:'Indietro',f:back}],{back})}
 function restAt(f){S.fire=f.id;toFire(f.id);if(NET.cl)send({t:'rest'});else if(NET.on&&!activeBoss()){respawnAll();send({t:'note',x:cleanN(O.name)+' riposa al falò: i nemici sono tornati.'})}PL.yaw=Math.atan2(f.x-PL.x,f.z-PL.z);setSt(PL,'sit',CL.sit);save();snd('fire');fireMenu(f)}
 function fireMenu(f){const b=()=>fireMenu(f),c=xpCost();menu(f.n,`Livello ${lvl()}   Ceneri ${S.souls.toLocaleString('it')}`,[{t:'Sali di livello',r:`costo ${c}`,f:()=>levelM(b)},{t:'Potenzia l\'arma',r:`pietre ${S.stone}`,f:()=>forgeM(b)},{t:'Cambia arma',r:WPN[S.wp].n,f:()=>weapM(b)},{t:'Viaggia',f:()=>travelM(b)},
   {t:'Attendi al falò',r:NET.cl?'Solo chi ospita':activeBoss()?'Scontro in corso':hourLabel(),off:NET.cl||activeBoss(),f:()=>timeMenu(b)},
@@ -188,7 +188,17 @@ let last=0,svT=0;
 function step(dt){G.started=1;readIn(dt);if(NET.on)G.hs=min(G.hs,.05);let d=dt;if(G.hs>0){G.hs-=dt;d*=.06}d*=G.slow;const n=d>.026?Math.ceil(d/.026):1;for(let i=0;i<n&&live();i++)update(d/n)}
 function frame(t){requestAnimationFrame(frame);loop(t,1)}
 function loop(t,draw){const ms=t-last;last=t;const dt=clamp(ms/1000,.001,.1);if(draw)governor(ms);
-  if(live()){step(dt);svT+=dt;if(svT>25){svT=0;if(PL.state!='dead')save()}}
+  if(film){
+    pad(dt);
+    if(film&&draw&&!document.hidden){frameFilm(dt);if(film)drawFilm(dt)}
+    return
+  }
+  if(live()){step(dt);
+    if(G.mode=='play'&&PL.state!='dead'){
+      if(G.gateFilm){G.gateFilm=0;if(WF('gate')&&visitFilm('gate'))return}
+      if(G.boss&&PL.inA&&visitFilm(G.boss.bid))return
+    }
+    svT+=dt;if(svT>25){svT=0;if(PL.state!='dead')save()}}
   else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}NPC.time+=dt;animate(NPC,dt)}
   netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt);if(G.mode=='map'&&NET.on&&performance.now()-mapView.last>100)drawMap()}music()}
 PL.mesh='p_sword';PL.x=1.2;PL.z=181.5;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;respawnAll();updEnv(0,1);resize();

@@ -149,10 +149,10 @@ const shadows=(()=>{
       if(touches(c.x+CH*.5,(c.y0+c.y1)*.5,c.z+CH*.5,CH*.5+6,(c.y1-c.y0)*.5))drawMesh(c.m)
     }
     gl.useProgram(castSkin.p);gl.uniformMatrix4fv(castSkin.u.uLightVP,false,vp);
-    actor(PL);if(PL.mount)actor(ELK);actor(NPC);
+    if(G.mode!='film'){actor(PL);if(PL.mount)actor(ELK);actor(NPC)}
     for(const r of RPS)if(r.ok){actor(r);if(r.mount)actor(r.elk)}
     for(const e of EN)if(!e.far)actor(e);
-    if(window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active&&!depthAt(e.x))actor(e);
+    if(G.mode!='film'&&window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active&&!depthAt(e.x))actor(e);
     gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,texture);gl.activeTexture(gl.TEXTURE0);
     active=true
   }
