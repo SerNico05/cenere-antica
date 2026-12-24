@@ -10,6 +10,8 @@ const log=(k,v)=>console.log(k.padEnd(26),typeof v=='string'?v:JSON.stringify(v)
 
 try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js',import.meta.url),'utf8')+';return 1');
  await H.ev(`T.start(1);return 1`);
+ await H.c('Runtime.evaluate',{expression:'initAudio()',userGesture:true});
+ log('audio',await H.ev(fs.readFileSync(new URL('audio.js',import.meta.url),'utf8')));
  if(process.argv.includes('--scene')){
    const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-scene-');log('foto scene',dir);
    for(const id of await H.ev('return filmList')){

@@ -1,10 +1,14 @@
-/* ===== AUDIO PROCEDURALE ===== */
+/* ===== AUDIO E SUONI DI GIOCO ===== */
 let AC=null,MG,SG,MU,NB;
 function initAudio(){if(AC){if(AC.state=='suspended')AC.resume();return}try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){return}
   MG=AC.createGain();const cp=AC.createDynamicsCompressor();MG.connect(cp);cp.connect(AC.destination);SG=AC.createGain();SG.connect(MG);MU=AC.createGain();MU.connect(MG);
   NB=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=NB.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-  const w=AC.createBufferSource();w.buffer=NB;w.loop=true;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=320;f.Q.value=.6;const g=AC.createGain();g.gain.value=.05;const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=.09;lg.gain.value=170;l.connect(lg);lg.connect(f.frequency);l.start();w.connect(f);f.connect(g);g.connect(SG);w.start();setVol()}
-const setVol=()=>{if(AC){MG.gain.value=O.vol;MU.gain.value=O.mus*.5}};
+  soundscape.init();setVol()}
+function setVol(){
+  if(!AC)return;
+  MG.gain.value=O.vol;MU.gain.value=O.mus;
+  soundscape.volumes()
+}
 function nz(t,dur,v,f0,f1,q=1,type='bandpass'){const s=AC.createBufferSource();s.buffer=NB;const f=AC.createBiquadFilter();f.type=type;f.Q.value=q;f.frequency.setValueAtTime(f0,t);f.frequency.exponentialRampToValueAtTime(max(20,f1),t+dur);const g=AC.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+min(.02,dur*.2));g.gain.exponentialRampToValueAtTime(.0008,t+dur);s.connect(f);f.connect(g);g.connect(SG);s.start(t,rnd(1));s.stop(t+dur+.02)}
 function tn(t,dur,v,f0,f1,type='sine',out=SG,at=.005){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(max(15,f1),t+dur);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+at);g.gain.exponentialRampToValueAtTime(.0008,t+dur);o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.02)}
 const SFX={
@@ -20,16 +24,11 @@ const SFX={
  item(t,v){for(const[i,f]of[659,988].entries())tn(t+i*.09,.7,.11*v,f,f,'sine',SG,.01)},ui(t,v){tn(t,.07,.06*v,520,440,'triangle')},ok(t,v){tn(t,.25,.09*v,440,660,'triangle')},
  fireon(t,v){nz(t,1.6,.5*v,180,1500,.6);for(const f of[146.8,220,293.7,440])tn(t+.1,3,.1*v,f,f,'triangle',SG,.4)},win(t,v){for(const[i,f]of[146.8,220,293.7,349.2,440].entries())tn(t+i*.11,4.5,.13*v,f,f,'triangle',SG,.3)},death(t,v){for(const f of[73.4,110,116.5,146.8])tn(t,4,.2*v,f,f*.94,'sawtooth',SG,.5);nz(t,2.6,.3*v,300,60,.5,'lowpass')}};
 const SL={};
-function snd(k,e){if(!AC||AC.state!='running')return;const t=AC.currentTime;if(SL[k]&&t-SL[k]<.035)return;SL[k]=t;let v=1;if(e){const d=hyp(e.x-PL.x,e.z-PL.z);v=1/(1+d*d*.006);if(v<.04)return}SFX[k](t,v)}
-// musica generativa: pad lenti in esplorazione, ostinato nei boss
-const MUS={t:0,b:0};
-function padN(f,t,d,v,cut){const g=AC.createGain(),fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=cut;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+d*.35);g.gain.linearRampToValueAtTime(.0001,t+d);fl.connect(g);g.connect(MU);for(const x of[.996,1.004]){const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=f*x;o.connect(fl);o.start(t);o.stop(t+d+.05)}}
-function music(){if(!AC||AC.state!='running'||O.mus<=0)return;const t=AC.currentTime,N=s=>73.42*Math.pow(2,s/12);
-  if(G.boss&&G.mode!='title'){if(MUS.m!='b'){MUS.m='b';MUS.t=t+.1;MUS.b=0}const st=G.boss.ph2?.19:.225;while(MUS.t<t+.35){const b=MUS.b,T=MUS.t,ch=[0,0,-4,-2,0,0,3,1][(b/16|0)%8];
-      if(b%2==0||G.boss.ph2)tn(T,.2,.2,N(ch+[0,0,12,0,7,0,12,3][b%8]),N(ch),'sawtooth',MU);if(b%8==0||b%8==5){tn(T,.28,.9,120,34,'sine',MU)}if(b%16==12){tn(T,.3,.5,90,40,'triangle',MU)}
-      if(b%16==0)for(const s of[12,15,19,24])padN(N(ch+s),T,st*17,.1,900);if(b%32==20)padN(N(ch+31),T,st*12,.09,1500);MUS.b++;MUS.t+=st}}
-  else{if(MUS.m!='e'){MUS.m='e';MUS.t=t+1;MUS.b=0}if(MUS.t<t+.3){const r=[0,-2,3,-4][G.zone>0?G.zone-1:0]||0,c=[[0,7,15],[-4,8,15],[3,10,19],[-2,10,17],[0,7,14],[5,12,20]][MUS.b++%6];for(const s of c)padN(N(r+s+12),MUS.t,9,.085,G.combat?700:480);if(rnd()<.6)for(let i=0;i<3;i++)tn(MUS.t+2+i*rnd(.5,1.1),2.6,.07,N(r+24+[0,3,7,10,12][rnd(5)|0]),N(r+24),'sine',MU,.02);MUS.t+=6.6}}}
-
+function snd(k,e){if(!AC||AC.state!='running')return;const t=AC.currentTime;if(SL[k]&&t-SL[k]<.035)return;SL[k]=t;let v=1;if(e){const d=hyp(e.x-PL.x,e.z-PL.z);v=1/(1+d*d*.006);if(v<.04)return}SFX[k](t,v);
+  if(k=='parry')soundscape.effect('steel',v*.62);
+  if(k=='fireon')soundscape.effect('flame',v*.81);
+  if(k=='break')soundscape.effect('chains',v*.53)
+}
 /* ===== HUD ===== */
 let toastQ=0,tipT=0,bigT=0,zoneTm=0;
 const tipEl=$('#tip'),bigEl=$('#big'),zoneEl=$('#zone');
@@ -116,7 +115,7 @@ function pause(){if(G.mode!='play')return;menu('Pausa',NET.on?`Siete in ${RPS.le
 const pauseM=()=>{G.mode='play';pause()};
 const fullS=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}};
 function options(back){const r=()=>options(back),pc=v=>Math.round(v*100)+'%',cyc=(v,s,m)=>{v=Math.round((v+s)*100)/100;return v>m+.001?0:v};
-  menu('Opzioni',QL[O.q].desc,[{t:'Grafica',r:QL[O.q].n,f:()=>{setQ((O.q+1)%QL.length);r()}},{t:'Adatta da sola per restare fluida',r:O.auto?'Sì':'No',f:()=>{O.auto=O.auto?0:1;setQ(O.q);r()}},{t:'Volume effetti',r:pc(O.vol),f:()=>{O.vol=cyc(O.vol,.1,1);setVol();saveO();r()}},{t:'Volume musica',r:pc(O.mus),f:()=>{O.mus=cyc(O.mus,.1,1);setVol();saveO();r()}},{t:'Sensibilità visuale',r:pc(O.sens),f:()=>{O.sens=O.sens>=2?.4:Math.round((O.sens+.2)*10)/10;saveO();r()}},{t:'Inverti asse verticale',r:O.inv?'Sì':'No',f:()=>{O.inv=O.inv?0:1;saveO();r()}},{t:'Simboli controller',r:O.padStyle=='ps'?'PlayStation':O.padStyle=='xbox'?'Xbox':'Automatici',f:()=>{
+  menu('Opzioni',QL[O.q].desc,[{t:'Grafica',r:QL[O.q].n,f:()=>{setQ((O.q+1)%QL.length);r()}},{t:'Adatta da sola per restare fluida',r:O.auto?'Sì':'No',f:()=>{O.auto=O.auto?0:1;setQ(O.q);r()}},{t:'Volume generale',r:pc(O.vol),f:()=>{O.vol=cyc(O.vol,.1,1);setVol();saveO();r()}},{t:'Volume effetti',r:pc(O.effects),f:()=>{O.effects=cyc(O.effects,.1,1);setVol();saveO();r()}},{t:'Volume ambiente',r:pc(O.amb),f:()=>{O.amb=cyc(O.amb,.1,1);setVol();saveO();r()}},{t:'Volume musica',r:pc(O.mus),f:()=>{O.mus=cyc(O.mus,.1,1);setVol();saveO();r()}},{t:'Sensibilità visuale',r:pc(O.sens),f:()=>{O.sens=O.sens>=2?.4:Math.round((O.sens+.2)*10)/10;saveO();r()}},{t:'Inverti asse verticale',r:O.inv?'Sì':'No',f:()=>{O.inv=O.inv?0:1;saveO();r()}},{t:'Simboli controller',r:O.padStyle=='ps'?'PlayStation':O.padStyle=='xbox'?'Xbox':'Automatici',f:()=>{
     O.padStyle=O.padStyle=='xbox'?'ps':O.padStyle=='ps'?'auto':'xbox';saveO();
     if(GP.layout)setLayout(padLayout());r()
   }},{t:'Scene automatiche',r:O.films===0?'No':'Sì',f:()=>{O.films=O.films===0?1:0;saveO();r()}},{t:'Mostra FPS',r:O.fps?'Sì':'No',f:()=>{O.fps=O.fps?0:1;$('#fps').textContent='';saveO();r()}},{t:'Schermo intero',r:document.fullscreenElement?'Sì':'No',f:()=>{fullS();setTimeout(r,250)}},{t:'Indietro',f:back}],{back})}
@@ -190,7 +189,7 @@ function frame(t){requestAnimationFrame(frame);loop(t,1)}
 function loop(t,draw){const ms=t-last;last=t;const dt=clamp(ms/1000,.001,.1);if(draw)governor(ms);
   if(film){
     pad(dt);
-    if(film&&draw&&!document.hidden){frameFilm(dt);if(film)drawFilm(dt)}
+    if(film&&draw&&!document.hidden){frameFilm(dt);if(film){drawFilm(dt);soundscape.tick()}}
     return
   }
   if(live()){step(dt);
@@ -200,7 +199,7 @@ function loop(t,draw){const ms=t-last;last=t;const dt=clamp(ms/1000,.001,.1);if(
     }
     svT+=dt;if(svT>25){svT=0;if(PL.state!='dead')save()}}
   else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}NPC.time+=dt;animate(NPC,dt)}
-  netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt);if(G.mode=='map'&&NET.on&&performance.now()-mapView.last>100)drawMap()}music()}
+  netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt);if(G.mode=='map'&&NET.on&&performance.now()-mapView.last>100)drawMap()}soundscape.tick()}
 PL.mesh='p_sword';PL.x=1.2;PL.z=181.5;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;respawnAll();updEnv(0,1);resize();
 $('#load').remove();titleMenu();requestAnimationFrame(t=>{last=t;frame(t)});
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();save();location.reload()});

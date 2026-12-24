@@ -37,7 +37,8 @@ function triggerLightning(seed){
     }
     px=nx;py=ny;pz=nz
   }
-  W.bolt={segs,t:0,dur:.36}
+  W.bolt={segs,t:0,dur:.36};
+  if(G.mode=='play'&&AC)soundscape.thunder(dist,ang-G.cy)
 }
 
 // Meteo coerente tra tutti i giocatori in base all'orario condiviso worldHour() e al bioma.

@@ -5,7 +5,7 @@ const QL=[
   {n:'Media',res:.85,dist:235,gr:44,cl:1,shadow:1024,desc:'Ombre dinamiche, raggi di luce, foschia e riflessi sull’acqua.'},
   {n:'Alta',res:1,dist:330,gr:64,cl:1,shadow:2048,desc:'Ombre più morbide e lontane, luce diffusa e occlusione ambientale.'}
 ];
-let O={q:2,auto:1,vol:.7,mus:.5,sens:1,inv:0,fps:0};try{O={...O,...JSON.parse(localStorage.getItem(OPT)||'{}')}}catch(e){}
+let O={q:2,auto:1,vol:.7,mus:.5,effects:1,amb:.7,sens:1,inv:0,fps:0};try{O={...O,...JSON.parse(localStorage.getItem(OPT)||'{}')}}catch(e){}
 const saveO=()=>{try{localStorage.setItem(OPT,JSON.stringify(O))}catch(e){}};
 const RS={s:1,dm:1,acc:0,n:0,good:0,cap:1,fps:60,no:0,ref:0,floor:0}; // s moltiplicatore risoluzione, dm distanza
 function resize(){const q=QL[O.q],k=q.res*RS.s,w=max(320,Math.round(innerWidth*k)),h=max(180,Math.round(innerHeight*k));if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}}

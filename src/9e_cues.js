@@ -1,0 +1,67 @@
+/* ===== SINCRONIZZAZIONE EFFETTI SONORI DELLE 9 CUTSCENE =====
+   Fornisce filmCues(id): array ordinato di [shotIndex, secondsInShot, sampleName, volume].
+   Campioni supportati: thunder, steel, chains, stone, flame, chime, roar. */
+
+function filmCues(id){
+  if(id=='wake')return[
+    [0,.65,'chime',.42],
+    [1,.45,'flame',.52],
+    [2,.35,'thunder',.38]
+  ];
+  if(id=='beast')return[
+    [0,.40,'stone',.38],
+    [1,1.15,'roar',.58],
+    [2,.35,'roar',.95],
+    [2,1.20,'thunder',.48]
+  ];
+  if(id=='serin')return[
+    [0,.55,'chime',.48],
+    [1,.65,'steel',.62],
+    [2,.55,'steel',.86],
+    [3,.45,'chime',.56]
+  ];
+  if(id=='triad')return[
+    [0,.50,'chime',.55],
+    [1,.45,'chime',.72],
+    [2,.40,'steel',.78],
+    [3,.55,'steel',.68],
+    [3,1.05,'flame',.58]
+  ];
+  if(id=='gate')return[
+    [0,.45,'chime',.46],
+    [1,.24,'chime',.68],
+    [1,1.03,'chains',.72],
+    [1,1.82,'chains',.85],
+    [1,2.33,'flame',.90],
+    [2,.15,'stone',.88],
+    [2,1.25,'thunder',.52]
+  ];
+  if(id=='king')return[
+    [0,.55,'chains',.55],
+    [1,.50,'flame',.76],
+    [2,.95,'steel',.84],
+    [2,1.35,'flame',.88],
+    [3,.30,'thunder',.64]
+  ];
+  if(id=='usurp')return[
+    [0,.85,'flame',.52],
+    [1,1.15,'chime',.48],
+    [2,.45,'flame',.92],
+    [2,1.20,'thunder',.70],
+    [3,.95,'stone',.68]
+  ];
+  if(id=='winter')return[
+    [0,1.53,'steel',.64],
+    [1,.55,'stone',.42],
+    [2,.75,'chime',.46],
+    [3,1.10,'chime',.38]
+  ];
+  if(id=='oath')return[
+    [0,.75,'chains',.44],
+    [1,1.30,'chains',.92],
+    [1,1.50,'chime',.68],
+    [2,.85,'flame',.42],
+    [3,.55,'chime',.44]
+  ];
+  return[]
+}

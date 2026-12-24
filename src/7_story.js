@@ -110,15 +110,9 @@ bindHint(cardEl.querySelector('button'),['Chiudi','{accept} Chiudi']);
 
 /* ---------- suono narrativo ---------- */
 function storyChime(kind='mem'){
-  if(!AC||AC.state!='running')return;
-  const t=AC.currentTime;
-  if(kind=='mem'){
-    for(const[i,f]of[293.66,349.23,440,523.25].entries())tn(t+i*.11,2.6,.065,f,f*.994,'sine',SG,.05);
-  }else if(kind=='dread'){
-    for(const f of[73.42,110,130.81])tn(t,3.4,.09,f,f*.97,'triangle',SG,.25);
-  }else if(kind=='end'){
-    for(const[i,f]of[146.83,220,261.63,329.63,293.66].entries())tn(t+i*.22,4.2,.085,f,f*.992,'triangle',SG,.18);
-  }
+  if(kind=='mem')soundscape.effect('chime',.36);
+  else if(kind=='dread')soundscape.effect('stone',.23);
+  else if(kind=='end')soundscape.effect('chime',.26)
 }
 
 /* ---------- dati narrativi ---------- */

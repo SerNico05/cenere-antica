@@ -20,8 +20,18 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 - Combo, colpi caricati, schivata, parata perfetta, colpo critico, magia
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
 - Gioco in gruppo da 2 a 4 persone, con chat scritta e vocale
-- Musica ed effetti sonori generati dal codice
+- Sette brani strumentali originali, suoni del meteo ed effetti sincronizzati con le scene
 - Ombre che seguono il sole e la luna, foschia nelle valli e luci che reagiscono agli attacchi
+
+## Audio
+
+In **Opzioni** puoi regolare separatamente il volume generale, gli effetti, l’ambiente e la musica. Il volume generale conserva il valore salvato nelle versioni precedenti.
+
+Di notte e nei sotterranei cambia il tema di esplorazione. Negli scontri con i boss entrano le percussioni. Ognuno dei tre finali ha un brano dedicato.
+
+La pioggia segue l’intensità del temporale. Il tuono arriva dopo il lampo, dalla direzione del fulmine. Nella neve si alza il vento, sott’acqua i suoni esterni si attutiscono e vicino ai falò accesi si sente la legna crepitare.
+
+I nuovi brani e campioni sono stati creati con Sound, tagliati e bilanciati per il gioco. Sono inclusi nell’HTML e funzionano offline.
 
 ## Scene in 3D
 
@@ -189,11 +199,13 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `5a_shadows.js` | Proiezione e filtro delle ombre dinamiche |
 | `5b_map.js` | Carta del mondo, filtri, zoom e meta personale |
 | `5c_controls.js` | Controller e suggerimenti per il dispositivo in uso |
-| `6_ui.js` | Audio, menu, bussola e comandi |
+| `6_ui.js` | Effetti di gioco, menu, bussola e comandi |
+| `6a_audio.js`, `audio/` | Mixer Web Audio e campioni MP3 incorporati da `build.py` |
 | `7_story.js` | Cronaca, memorie, viandanti e finali |
 | `8_cinema.js` | Bagliori, raggi, nebbia, occlusione ambientale e colori per zona |
 | `9a_films.js`, `9b_boss_scenes.js` | Scene 3D, regia, pose, sottotitoli e galleria |
 | `9c_endings.js`, `9d_winter.js` | Regia, effetti e oggetti di scena dei tre finali |
+| `9e_cues.js` | Tempi e volumi degli effetti per ciascuna inquadratura |
 
 Se cambi i messaggi di rete, le armi o i boss, aumenta `NVER` in `4c_net.js`: impedisce a versioni diverse di collegarsi fra loro.
 
@@ -207,6 +219,8 @@ node test/due.mjs
 node test/quattro.mjs
 node test/voce.mjs
 ```
+
+La prova in solitaria decodifica i 17 file audio nel browser, controlla il ritardo del tuono e verifica i 42 effetti delle scene, anche quando salti una sequenza.
 
 La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 36 inquadrature su due profili grafici, le scelte al trono e la galleria dei finali. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
 

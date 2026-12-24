@@ -100,11 +100,13 @@ function playFilm(id,back=null){
   reel.querySelector('strong').textContent=film.title;
   reel.querySelector('small').textContent=film.sub;
   frameFilm(0);
+  soundscape.startFilm(film);
   return true
 }
 function skipFilm(){
   if(!film)return;
   const f=film;film=null;
+  soundscape.endFilm();
   reel.hidden=true;document.body.classList.remove('screening');
   Object.assign(CAM,f.camera);Object.assign(E,f.environment);Object.assign(WEATHER,f.weather);
   PT.d=f.particles;PT.i=f.particleIndex;
