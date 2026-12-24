@@ -1,11 +1,16 @@
 /* ===== RENDER ===== */
-const QL=[{n:'Patata',res:.5,dist:120,gr:0,cl:0},{n:'Bassa',res:.66,dist:170,gr:28,cl:1},{n:'Media',res:.85,dist:235,gr:44,cl:1},{n:'Alta',res:1,dist:330,gr:64,cl:1}];
+const QL=[
+  {n:'Patata',res:.5,dist:120,gr:0,cl:0,shadow:0,desc:'Profilo leggero. Lascia attivo l’adattamento se il gioco va a scatti.'},
+  {n:'Bassa',res:.66,dist:170,gr:28,cl:1,shadow:0,desc:'Bagliori, luci di combattimento, colori per zona e pozzanghere.'},
+  {n:'Media',res:.85,dist:235,gr:44,cl:1,shadow:1024,desc:'Ombre dinamiche, raggi di luce, foschia e riflessi sull’acqua.'},
+  {n:'Alta',res:1,dist:330,gr:64,cl:1,shadow:2048,desc:'Ombre più morbide e lontane, luce diffusa e occlusione ambientale.'}
+];
 let O={q:2,auto:1,vol:.7,mus:.5,sens:1,inv:0,fps:0};try{O={...O,...JSON.parse(localStorage.getItem(OPT)||'{}')}}catch(e){}
 const saveO=()=>{try{localStorage.setItem(OPT,JSON.stringify(O))}catch(e){}};
 const RS={s:1,dm:1,acc:0,n:0,good:0,cap:1,fps:60,no:0,ref:0,floor:0}; // s moltiplicatore risoluzione, dm distanza
 function resize(){const q=QL[O.q],k=q.res*RS.s,w=max(320,Math.round(innerWidth*k)),h=max(180,Math.round(innerHeight*k));if(cv.width!=w||cv.height!=h){cv.width=w;cv.height=h}}
 addEventListener('resize',resize);
-function setQ(i){O.q=i;RS.s=1;RS.dm=1;RS.cap=1;RS.good=RS.no=RS.down=RS.floor=0;resize();for(const c of CHK)if(c.gr&&!QL[i].gr){gl.deleteBuffer(c.gr.b);c.gr=null}saveO()}
+function setQ(i){O.q=i;RS.s=1;RS.dm=1;RS.cap=1;RS.good=RS.no=RS.down=RS.floor=0;resize();for(const c of CHK)if(c.gr&&!QL[i].gr){gl.deleteBuffer(c.gr.b);c.gr=null}if(i<2)weatherFreeRefl();saveO()}
 // regola da sola risoluzione e distanza per restare fluida
 function governor(ms){if(ms>400)return;RS.acc+=ms;RS.n++;if(RS.acc<1200)return;const a=RS.acc/RS.n;RS.fps=1000/a;RS.acc=RS.n=0;if(!O.auto||document.hidden)return;
   // se ridurre non aiuta il limite non e la scheda video (risparmio energetico, vsync a 30): si torna indietro
@@ -48,11 +53,12 @@ function updEnv(dt,snap){
       if(G.mode=='play')zoneT(room.name);
       G.zone=id
     }
+    weatherTick(dt,snap);
     return
   }
   if(!E.w.some(Boolean))snap=true;
   const w=zoneW(PL.x,PL.z),k=snap?1:1-Math.exp(-dt*.9);for(let i=0;i<ENV.length;i++)E.w[i]=lerp(E.w[i],w[i],k);const s=E.w.reduce((a,b)=>a+b)||1;
-  for(const c of['fog','top','sun','sky','gnd','glow'])for(let a=0;a<3;a++){let v=0;for(let i=0;i<ENV.length;i++)v+=ENV[i][c][a]*E.w[i];E[c][a]=v/s}let d=0;for(let i=0;i<ENV.length;i++)d+=ENV[i].den*E.w[i];E.den=d/s;lightCycle(worldHour());
+  for(const c of['fog','top','sun','sky','gnd','glow'])for(let a=0;a<3;a++){let v=0;for(let i=0;i<ENV.length;i++)v+=ENV[i][c][a]*E.w[i];E[c][a]=v/s}let d=0;for(let i=0;i<ENV.length;i++)d+=ENV[i].den*E.w[i];E.den=d/s;lightCycle(worldHour());weatherTick(dt,snap);
   if(CAM.y<WATER){
     E.fog=[.035,.25,.32];E.top=[.12,.52,.56];E.glow=[.18,.55,.62];E.den=1/24;
     E.sun=[.52,.94,1];E.sky=[.38,.75,.83];E.gnd=[.12,.35,.42];
@@ -61,7 +67,51 @@ function updEnv(dt,snap){
   let z=0;for(let i=1;i<ENV.length;i++)if(w[i]>w[z])z=i;if(z!=G.zone&&w[z]>.75&&G.mode=='play'){if(G.zone>=0||z==0)zoneT(ZN[z]);G.zone=z}}
 
 const LP=new Float32Array(16),LC=new Float32Array(12);
+// Le luci condividono i quattro posti dello shader. Quelle di breve durata
+// seguono le pose e gli impatti già sincronizzati fra i giocatori.
+function combatLights(c){
+  function light(x,y,z,r,col,power,priority){
+    if(power<=.02)return;
+    const d=hyp(x-CAM.x,y-CAM.y,z-CAM.z);
+    if(d<34)c.push([d-priority*min(1,power*1.6),x,y,z,r,col,power])
+  }
+  function player(p,wp){
+    if(p.state=='dead'||p.swim)return;
+    const t=p.ct;
+    if(p.state=='cast'){
+      const glow=sstep(0,.37,t)*(1-sstep(.41,.6,t));
+      light(p.x+sin(p.yaw)*.8,p.y+1.45,p.z+cos(p.yaw)*.8,5,PCL.fire,glow*1.05,10)
+    }else if(p.state=='heal'){
+      const glow=sstep(.24,.62,t)*(1-sstep(.64,1.05,t));
+      light(p.x,p.y+1.24,p.z,4,[1,.65,.22],glow*.84,9)
+    }else if(p.state=='crit'){
+      light(p.x+sin(p.yaw),p.y+1,p.z+cos(p.yaw),5,[1,.38,.12],1-sstep(0,.22,abs(t-.46)),10)
+    }else{
+      const hit=p.state=='atk'&&p.clip?.hit;
+      const charge=hit?sstep(.08,.82,p.ch||0)*(1-sstep(hit[0],hit[1]+.14,t)):0;
+      const col=wp=='king'?PCL.fire:wp=='kat'?PCL.moon:wp=='hex'?PCL.hex:null;
+      if(!col&&!charge)return;
+      const swing=hit?sstep(hit[0]-.18,hit[0],t)*(1-sstep(hit[1],hit[1]+.2,t)):0;
+      const tip=affPt(p.B,132,0,0,WP[wp].len*.78);
+      light(...tip,4.2,col||[1,.74,.34],(col ? .17+.52*swing : 0)+charge*.64,10)
+    }
+  }
+  player(PL,S.wp);
+  for(const p of RPS)if(p.ok)player(p,p.wp);
+  for(const e of EN){
+    if(e.far)continue;
+    const y=e.y+(e.lift||0)+e.T.scale;
+    if(e.flash>0)light(e.x,y,e.z,4,[1,.55,.29],.65*sstep(0,.16,e.flash),9);
+    const hit=e.bid&&e.state=='atk'&&e.clip?.hit;
+    if(hit){
+      const glow=sstep(hit[0]-.23,hit[0],e.ct)*(1-sstep(hit[1],hit[1]+.23,e.ct));
+      const d=e.T.scale;
+      light(e.x+sin(e.yaw)*d,y,e.z+cos(e.yaw)*d,6,e.T.col||PCL.fire,.74*glow,10)
+    }
+  }
+}
 function pickLights(){const c=[];
+  if(O.q>0)combatLights(c);
   if(depthAt(PL.x))c.push([-9,PL.x,PL.y+2.25,PL.z,9,[1.22,.92,.72],1]);
   else if(E.night>.02)c.push([-3,PL.x,PL.y+2.3,PL.z,10,[.55,.56,.67],E.night]);
   for(const e of EN)if(e.T.night&&e.state!='dead'){
@@ -70,13 +120,18 @@ function pickLights(){const c=[];
   }
   for(const l of LIGHTS){if(l.fire&&!S.fires[l.fire.id])continue;const d=hyp(l.x-CAM.x,l.z-CAM.z);if(d<60)c.push([d-l.r*.5,l.x,l.y,l.z,l.r,l.c,l.fl?.86+.14*sin(G.t*11+l.x)*sin(G.t*7.3+l.z):1])}
   for(const b of PRJ)if(b.k!='arrow'&&b.k!='rock'&&b.life>0)c.push([hyp(b.x-CAM.x,b.z-CAM.z)-9,b.x,b.y,b.z,8,PCL[b.k],1.3]);
-  for(const h of HZ)if(h.k=='pillar'&&h.hit)c.push([0,h.x,h.y+1.5,h.z,8,h.c,1.3]);
+  for(const h of HZ)if(h.k=='pillar'){
+    const d=hyp(h.x-CAM.x,h.z-CAM.z),t=h.t-h.dl;
+    if(d>36)continue;
+    const power=h.hit?1.32*(1-sstep(.06,.25,t)):O.q>0?.52*sstep(-.4,0,t):0;
+    if(power>.02)c.push([d-8*power,h.x,h.y+(h.hit?1.5:.65),h.z,h.hit?8:4,h.c,power])
+  }
   if(G.boss&&(G.boss.type=='king'||G.boss.ph2)){const b=G.boss,k=b.T.col||(b.type=='king'?PCL.fire:b.type=='serin'?PCL.moon:[.5,.7,.2]);c.push([-5,b.x,b.y+2*b.T.scale,b.z,11,k,1.1])}
   for(const r of RPS)if(r.ok&&r.mount)c.push([hyp(r.x-CAM.x,r.z-CAM.z)-5,r.x,r.y+1.5,r.z,7,[.35,.5,.75],.7]);if(PL.mount)c.push([-2,PL.x,PL.y+1.5,PL.z,7,[.35,.5,.75],.7]);
   c.sort((a,b)=>a[0]-b[0]);LP.fill(0);LC.fill(0);for(let i=0;i<min(4,c.length);i++){const l=c[i];LP[i*4]=l[1];LP[i*4+1]=l[2];LP[i*4+2]=l[3];LP[i*4+3]=1/(l[4]*l[4]);for(let a=0;a<3;a++)LC[i*3+a]=l[5][a]*l[6]}}
-function useP(P,far,mul=1){gl.useProgram(P.p);const u=P.u;gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3f(u.uCam,CAM.x,CAM.y,CAM.z);gl.uniform3fv(u.uSun,E.dir);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform4f(u.uFP,E.den,far,G.t,mul);gl.uniform4fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);return u}
-function drawEnt(u,e){const m=MESH[e.mesh];gl.uniform4fv(u.uB,e.B);const f=e.flash>0?e.flash/.16*.55:0;gl.uniform4f(u.uTint,1,.75,.55,f);gl.uniform1f(u.uDis,e.dis||0);drawMesh(m)}
-function blob(x,z,r,a){const n=10,d=hyp(x-CAM.x,z-CAM.z);if(d>55)return;const o=.04+d*.003,cx=x-E.dir[0]*r*.35,cz=z-E.dir[2]*r*.35;let px,py,pz;for(let i=0;i<=n;i++){const t=i/n*TAU,X=cx+cos(t)*r*1.15,Z=cz+sin(t)*r*1.15,Y=hAt(X,Z)+o;if(i){dv(x,hAt(x,z)+o,z,0,0,0,a);dv(px,py,pz,0,0,0,0);dv(X,Y,Z,0,0,0,0)}px=X;py=Y;pz=Z}}
+function useP(P,far,mul=1){const u=shadows.use(P);gl.uniformMatrix4fv(u.uVP,false,VP);gl.uniform3f(u.uCam,CAM.x,CAM.y,CAM.z);gl.uniform3fv(u.uSun,E.dir);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uSky,E.sky);gl.uniform3fv(u.uGnd,E.gnd);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform4f(u.uFP,E.den,far,G.t,mul);gl.uniform4fv(u.uLP,LP);gl.uniform3fv(u.uLC,LC);if(u.uWeath){const wf=weatherUniforms(depthAt(PL.x));gl.uniform4f(u.uWeath,wf[0],wf[1],wf[2],wf[3])}if(u.uClipY)gl.uniform1f(u.uClipY,-999);return u}
+function drawEnt(u,e){const f=e.flash>0?e.flash/.16*.55:0;gl.uniform4f(u.uTint,1,.75,.55,f);gl.uniform1f(u.uDis,e.dis||0);drawBody(u,e)}
+function blob(x,z,r,a){const n=10,d=hyp(x-CAM.x,z-CAM.z);if(d>55)return;const o=.04+d*.003,offset=shadows.active?0:r*.35,cx=x-E.dir[0]*offset,cz=z-E.dir[2]*offset;if(shadows.active){r*=.83;a*=.72}let px,py,pz;for(let i=0;i<=n;i++){const t=i/n*TAU,X=cx+cos(t)*r*1.15,Z=cz+sin(t)*r*1.15,Y=hAt(X,Z)+o;if(i){dv(x,hAt(x,z)+o,z,0,0,0,a);dv(px,py,pz,0,0,0,0);dv(X,Y,Z,0,0,0,0)}px=X;py=Y;pz=Z}}
 function disc(x,z,r,c,a,ra){const n=18;let p=null;const y0=hAt(x,z)+.08;for(let i=0;i<=n;i++){const t=i/n*TAU,X=x+cos(t)*r,Z=z+sin(t)*r,q=[X,hAt(X,Z)+.08,Z,x+cos(t)*r*.86,0,z+sin(t)*r*.86];q[4]=hAt(q[3],q[5])+.09;if(p){dv(x,y0,z,c[0]*a*.4,c[1]*a*.4,c[2]*a*.4,a*.35);dv(p[0],p[1],p[2],c[0]*a,c[1]*a,c[2]*a,a*.5);dv(X,q[1],Z,c[0]*a,c[1]*a,c[2]*a,a*.5);
     for(const k of[[p,0],[q,0],[q,3],[p,0],[q,3],[p,3]])dv(k[0][k[1]],k[0][k[1]+1]+.01,k[0][k[1]+2],c[0]*ra,c[1]*ra,c[2]*ra,0)}p=q}}
 function trail(e,dt){const c=e.clip;e.tr=e.tr||[];for(const t of e.tr)t[6]-=dt;while(e.tr.length&&e.tr[0][6]<=0)e.tr.shift();if(e.T.q||!c||!c.hit||e.state=='dead')return;if(e.ct>c.hit[0]-.05&&e.ct<c.hit[1]+.05){const wp=e===PL?S.wp:e.pid!==undefined?e.wp:{guard:'sword',hollow:'sword',knight:'gs',giant:'club',veglia:'halb',serin:'kat',king:'king',gorm:'maul',vark:'maul',neride:'spear',drowned:'spear',cinder:'staff',oswin:'halb',iriel:'kat',nivara:'spear',shade:'staff',salmar:'anchor',salter:'spear',eidra:'staff',seer:'staff',malcor:'gs',soren:'spear',rootborn:'sword',frostkin:'spear'}[e.type];if(!wp||wp=='bow'||wp=='hex')return;const L=WP[wp].len,o=c.lh?144:132,a=affPt(e.B,o,0,0,L*.35),b=affPt(e.B,o,0,0,L);e.tr.push([...a,...b,.16])}}
@@ -97,6 +152,7 @@ function drawFlames(){
   }
 }
 function ambientFx(dt){
+  weatherAmbient(dt);
   if(E.night>.1&&!depthAt(PL.x)&&rnd()<dt*22*E.night){
     const x=PL.x+rnd(-14,14),z=PL.z+rnd(-14,14);
     emit(x,max(WATER,hAt(x,z))+rnd(.35,2.4),z,rnd(-.3,.3),.12,rnd(-.3,.3),rnd(2,4),.15,.42,.76,1)
@@ -121,9 +177,12 @@ function ambientFx(dt){
 const VIS=[];let frameN=0;
 function render(dt){frameN++;updCam(dt);const room=depthAt(PL.x),q=QL[O.q],far=room?94:q.dist*RS.dm,asp=cv.width/cv.height;
   setVP(CAM.x,CAM.y,CAM.z,CAM.dx,CAM.dy,CAM.dz,asp<1?1.25:.98,asp,.15,1100);pickLights();
+  shadows.draw(room,q.shadow);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,window.SCENE_FB||null);
   gl.viewport(0,0,cv.width,cv.height);gl.depthMask(true);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
   // blocchi statici, dal piu vicino
   VIS.length=0;for(let i=0;i<CHK.length;i++){const c=CHK[i],dx=max(c.x-CAM.x,0,CAM.x-c.x-CH),dz=max(c.z-CAM.z,0,CAM.z-c.z-CH),d=hyp(dx,dz);c.d=d;if(d<far&&boxVis(c.x-6,c.y0,c.z-6,c.x+CH+6,c.y1,c.z+CH+6))VIS.push(c)}VIS.sort((a,b)=>a.d-b.d);
+  weatherRenderRefl(room,far);
   let u=useP(PK,far);for(const e of EN){e.vis=!e.far&&hyp(e.x-CAM.x,e.z-CAM.z)<min(far,130)&&sphVis(e.x,e.y+e.T.scale+(e.lift||0),e.z,2.2*e.T.scale);if(e.vis)drawEnt(u,e)}
   if(CAM.l>1)drawEnt(u,PL);if(PL.mount)drawEnt(u,ELK);if(hyp(NPC.x-PL.x,NPC.z-PL.z)<60)drawEnt(u,NPC);for(const r of RPS)if(r.ok&&hyp(r.x-CAM.x,r.z-CAM.z)<min(far,140)&&sphVis(r.x,r.y+1.2,r.z,2.6)){drawEnt(u,r);if(r.mount)drawEnt(u,r.elk)}
   for(const b of PRJ)if(b.k=='arrow'||b.k=='wave'||b.k=='rock'){aff(b.B,0,AI,0,b.x,b.y,b.z,b.k=='arrow'?-Math.atan2(b.vy,hyp(b.vx,b.vz)):b.k=='rock'?b.life*5:0,Math.atan2(b.vx,b.vz),0,1);if(b.k=='wave')gl.disable(gl.CULL_FACE);gl.uniform4fv(u.uB,b.B);gl.uniform4f(u.uTint,0,0,0,0);gl.uniform1f(u.uDis,0);drawMesh(MESH[b.k]);gl.enable(gl.CULL_FACE)}
@@ -138,10 +197,10 @@ function render(dt){frameN++;updCam(dt);const room=depthAt(PL.x),q=QL[O.q],far=r
   // albero lontano
   if(!room&&E.w[1]<.9&&CAM.y>=WATER){gl.disable(gl.CULL_FACE);u=useP(PS,1e6,.11);gl.uniform3f(u.uGr,0,0,0);TREEM&&drawMesh(TREEM)}
   // cielo
-  gl.disable(gl.CULL_FACE);gl.useProgram(PY.p);u=PY.u;const t=Math.tan((asp<1?1.25:.98)/2);gl.uniform3f(u.uR,CAMR[0]*t*asp,0,CAMR[2]*t*asp);gl.uniform3f(u.uU,CAMU[0]*t,CAMU[1]*t,CAMU[2]*t);gl.uniform3f(u.uD,CAM.dx,CAM.dy,CAM.dz);gl.uniform3fv(u.uSun,E.solar);gl.uniform3fv(u.uMoon,E.moon);gl.uniform1f(u.uNight,CAM.y<WATER?0:E.night);gl.uniform1f(u.uAurora,E.night*E.w[8]);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform3fv(u.uTop,E.top);gl.uniform2f(u.uT,G.t,CAM.y<WATER?0:q.cl);
+  gl.disable(gl.CULL_FACE);gl.useProgram(PY.p);u=PY.u;const t=Math.tan((asp<1?1.25:.98)/2);gl.uniform3f(u.uR,CAMR[0]*t*asp,0,CAMR[2]*t*asp);gl.uniform3f(u.uU,CAMU[0]*t,CAMU[1]*t,CAMU[2]*t);gl.uniform3f(u.uD,CAM.dx,CAM.dy,CAM.dz);gl.uniform3fv(u.uSun,E.solar);gl.uniform3fv(u.uMoon,E.moon);gl.uniform1f(u.uNight,CAM.y<WATER?0:E.night);gl.uniform1f(u.uAurora,E.night*E.w[8]);gl.uniform3fv(u.uSunC,E.sun);gl.uniform3fv(u.uFog,E.fog);gl.uniform3fv(u.uGlow,E.glow);gl.uniform3fv(u.uTop,E.top);gl.uniform2f(u.uT,G.t,CAM.y<WATER?0:q.cl);if(u.uSkyW)gl.uniform3f(u.uSkyW,CAM.y<WATER?0:WEATHER.clouds,CAM.y<WATER?0:WEATHER.flash,CAM.y<WATER?0:WEATHER.storm);
   gl.bindBuffer(gl.ARRAY_BUFFER,QUADB);gl.vertexAttribPointer(0,3,gl.FLOAT,false,12,0);gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.drawArrays(gl.TRIANGLES,0,3);gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);
   // trasparenze
-  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!room){useP(PW,far);drawMesh(WTR)}useP(PC,far);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!room){const wu=useP(PW,far);weatherBindWater(wu);drawMesh(WTR)}useP(PC,far);
   if(room)drawDepthFx(room);
   if(PL.mount)blob(PL.x,PL.z,1.2,.5);else blob(PL.x,PL.z,.55,.55/(1+max(0,PL.y-hAt(PL.x,PL.z))));blob(NPC.x,NPC.z,.5,.5);for(const r of RPS)if(r.ok)blob(r.x,r.z,r.mount?1.2:.55,.5);for(const e of EN)if(e.vis)blob(e.x,e.z,(e.T.q?.62:.55)*e.T.scale,.55*(1-e.dis)/(1+(e.lift||0)*.3));
   for(const h of HZ){if(h.k=='pillar'&&!h.hit){const k=clamp(h.t/h.dl,0,1);disc(h.x,h.z,h.R,h.c,.18+.4*k,.5+.5*k)}else if(h.k=='pool'){const k=min(1,h.t)*min(1,(h.life-h.t)*2);disc(h.x,h.z,h.R,[.3,.42,.08],.6*k,.25*k)}
@@ -153,6 +212,7 @@ function render(dt){frameN++;updCam(dt);const room=depthAt(PL.x),q=QL[O.q],far=r
   if(!WF('gate')&&hyp(PL.x,PL.z+92)<110){const s=(WF('beast')?1:0)+(WF('serin')?1:0),c=[.95,.6,.22];for(let i=0;i<8;i++)for(let j=0;j<4;j++){const f=(a,b)=>{const k=.42+.14*sin(a*1.9+G.t*1.3+b)*cos(b*1.4-G.t)-s*.1;dv(-6.4+a*1.6,13.7+b*2.5,-92,c[0]*k,c[1]*k,c[2]*k,k*.95)};f(i,j);f(i+1,j);f(i,j+1);f(i,j+1);f(i+1,j);f(i+1,j+1)}}
   // bagliore degli oggetti: colonna di luce
   for(const i of ITEMS){if(S.f[i.id])continue;const d=hyp(i.x-CAM.x,i.z-CAM.z);if(d>60)continue;const y=hAt(i.x,i.z),c=i.k=='stone'?[.5,.6,.75]:[1,.75,.25],a=.22+.06*sin(G.t*3+i.x),w=.12,rx=CAMR[0]*w,rz=CAMR[2]*w;for(const v of[[-1,0,0],[0,0,1],[0,2.6,0],[0,0,1],[1,0,0],[0,2.6,0]])dv(i.x+rx*v[0],y+v[1],i.z+rz*v[0],c[0]*a*v[2]*2,c[1]*a*v[2]*2,c[2]*a*v[2]*2,0)}
+  weatherDrawFx(room);
   dyFlush();
   u=useP(PP,far);gl.uniform1f(u.uPx,cv.height/(2*t));drawParticles(dt);
   gl.disable(gl.BLEND);gl.depthMask(true)}

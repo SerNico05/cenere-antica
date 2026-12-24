@@ -10,6 +10,59 @@ const log=(k,v)=>console.log(k.padEnd(26),typeof v=='string'?v:JSON.stringify(v)
 
 try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js',import.meta.url),'utf8')+';return 1');
  await H.ev(`T.start(1);return 1`);
+ if(process.argv.includes('--luci')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-luci-');log('foto',dir);
+   for(const [id,h,x,z,yaw,pitch] of [
+     ['falò',10,0,180,Math.PI,.28],['sole',17,-6,39,-1.98,-.085],
+     ['tramonto',18.4,-106,153,-1.69,-.08],['notte',2,0,180,Math.PI,.18],
+     ['boss',17.2,-282,9,-2.52,-.082],['cripta',10,526,12,-Math.PI/2,.12]
+   ]){
+     const foto=await H.ev(`
+       S=newS();S.hour=${h};S.fires.start=1;toFire('start');setQ(3);T.go(${x},${z},${yaw},${pitch});
+       T.shot();CAM.ty=PL.y+1.55;PL.inv=99;T.sim(.15);updEnv(.1,1);
+       for(let i=0;i<5;i++)render(.01);
+       return cv.toDataURL('image/jpeg',.94).split(',')[1]`);
+     fs.writeFileSync(dir+'/'+id+'.jpg',Buffer.from(foto,'base64'));
+   }
+   await H.ev('T.run();T.start(1)')
+ }
+ if(process.argv.includes('--pose')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-pose-');log('foto pose',dir);
+   for(const id of ['king','salmar','beast','eidra','nivara','elk','run']){
+     const foto=await H.ev(`
+       T.start(3);T.go(0,180,Math.PI,.17);CAM.ty=PL.y+1.55;T.sim(.15);T.shot();
+       const id='${id}';EN=[];
+       if(id=='elk'){S.f.elk=1;mountT();T.sim(.4);G.cy+=1.3}
+       else if(id=='run'){PL.spd=7;G.cy+=1.1;for(let i=0;i<60;i++){PL.time+=.016;animate(PL,.016)}}
+       else{
+         const e=spawnE(id,-1.7,id=='beast'?170:175);e.bid=id;e.yaw=.27;e.ph2=1;EN=[e];
+         for(let i=0;i<60;i++){e.time+=.016;animate(e,.016)}
+       }
+       updEnv(.1,1);for(let i=0;i<5;i++)render(.02);
+       return cv.toDataURL('image/jpeg',.94).split(',')[1]`);
+     fs.writeFileSync(dir+'/'+id+'.jpg',Buffer.from(foto,'base64'));
+     await H.ev('T.run();T.start(1)')
+   }
+ }
+ if(process.argv.includes('--meteo')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-meteo-');log('foto meteo',dir);
+   for(const [kind,x,z,yaw,pitch,h] of [
+     ['clear',-107,153,-1.85,.17,16],['swim',-136,155,-1.6,.38,16],
+     ['rain',0,180,Math.PI,.28,10],['snow',0,180,Math.PI,.19,10],['storm',-106,155,-1.65,-.16,16]
+   ]){
+     const foto=await H.ev(`
+       T.start(3);T.shot();S.hour=${h};T.go(${x},${z},${yaw},${pitch});CAM.ty=PL.y+1.55;
+       T.sim(.2);if('${kind}'=='swim'){PL.y=floatY;PL.vy=0;CAM.ty=PL.y+1.3}
+       updCam(.1);WEATHER.set('${kind=='swim'?'clear':kind}',true);
+       if(PL.swim)PL.spd=2;
+       for(let i=0;i<36;i++){if(PL.swim)PL.x-=.05;G.t+=.025;updEnv(.025);ambientFx(.025);animate(PL,.025)}
+       if('${kind}'=='storm')WEATHER.strike();
+       for(let i=0;i<5;i++){updEnv(.012);render(.012)}
+       return cv.toDataURL('image/jpeg',.94).split(',')[1]`);
+     fs.writeFileSync(dir+'/'+kind+'.jpg',Buffer.from(foto,'base64'));
+     await H.ev('WEATHER.set("clear",true);WEATHER.auto();T.run();T.start(1)')
+   }
+ }
  if(process.argv.includes('--frontiere')){
    // Fotografie della partita e fondale della carta interattiva della wiki.
    for(const [id,h,x,z,yaw,pitch] of [
@@ -50,6 +103,9 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
      await H.ev(`$('#hud').style.visibility='';G.slow=1;setQ(1)`)
    }
  }
+ log('grafica',await H.ev(fs.readFileSync(new URL('grafica.js',import.meta.url),'utf8')));
+ log('animazioni',await H.ev(fs.readFileSync(new URL('animazioni.js',import.meta.url),'utf8')));
+ log('meteo',await H.ev(fs.readFileSync(new URL('meteo.js',import.meta.url),'utf8')));
  log('controller',await H.ev(fs.readFileSync(new URL('controller.js',import.meta.url),'utf8')));
  log('frontiere',await H.ev(fs.readFileSync(new URL('frontiere.js',import.meta.url),'utf8')));
  log('giorno e notte',await H.ev(fs.readFileSync(new URL('ciclo.js',import.meta.url),'utf8')));
@@ -86,6 +142,28 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  log('pausa ferma il mondo',await H.ev(`G.mode='play';setSt(PL,'move');pause();const a=G.boss,t=S.time;await new Promise(r=>setTimeout(r,600));const r=S.time==t;closeMenu();wantLock=0;return r`));
  log('parata+critico',await H.ev(`S=newS();toFire('start');T.go(0,128,PI);const e=spawnE('hollow',0,125.8);e.id=0;e.yaw=0;e.seen=1;EN=[e];G.lock=e;e.cd=99;PL.inv=0;startA(e,ET.hollow.A[0]);T.sim(2,()=>{IN.guard=e.state=='atk'&&e.ct>.15});IN.guard=0;const p=e.state;T.sim(.1);press('use');T.sim(1.3);return [p,e.state,S.souls]`));
  log('titolo',await H.ev(`save();titleMenu();return MI.items.map(i=>i.t)`));await W(300);await H.shot('titolo');await H.ev(`coopM_(titleMenu)`);await W(300);await H.shot('due');
+ if(process.argv.includes('--luci')){
+   // Riparti in contesti WebGL privi di texture di profondità o di alta precisione.
+   await H.c('Page.enable');
+   for(const lowPrecision of [false,true]){
+     const {identifier}=await H.c('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+       const p=WebGLRenderingContext.prototype,ext=p.getExtension,prec=p.getShaderPrecisionFormat;
+       p.getExtension=function(n){return n=='WEBGL_depth_texture'?null:ext.call(this,n)};
+       if(${lowPrecision})p.getShaderPrecisionFormat=function(t,f){
+         return t==this.FRAGMENT_SHADER&&f==this.HIGH_FLOAT?{precision:0}:prec.call(this,t,f)
+       };
+       window.testFallback=true
+     })()`});
+     await H.c('Page.reload');await W(800);
+     await H.c('Page.removeScriptToEvaluateOnNewDocument',{identifier});
+     log(lowPrecision?'senza highp':'senza texture profondità',await H.ev(`
+       if(!window.testFallback)throw Error('Profilo WebGL di prova non attivo');
+       O.auto=0;setQ(3);G.cy=1.57;G.cp=-.2;updEnv(0,1);render(.01);
+       if(CINEMA.state.hasDepth||!CINEMA.state.active||shadows.active===${lowPrecision}||
+          gl.getError()!=gl.NO_ERROR)throw Error('Ripiego WebGL');
+       return 'ok'`));
+   }
+ }
  await H.c('Page.navigate',{url:new URL('wiki-cenere-antica.html',url).href});
  await W(600);
  const wiki=await H.ev(`

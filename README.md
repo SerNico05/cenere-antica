@@ -21,7 +21,24 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
 - Gioco in gruppo da 2 a 4 persone, con chat scritta e vocale
 - Musica ed effetti sonori generati dal codice
-- Qualità grafica che si adatta da sola al PC
+- Ombre che seguono il sole e la luna, foschia nelle valli e luci che reagiscono agli attacchi
+
+## Grafica
+
+I mantelli reagiscono al vento, alle svolte e alla corsa. Sulle pendenze gli stivali seguono l’inclinazione del terreno. In seconda fase ai guardiani crescono nuove forme, come le corna ramificate di Ulmarg e le ali di cristallo di Eidra. Le trasformazioni sono visive e lasciano invariati la portata e i tempi dei colpi.
+
+Il meteo dipende dalla zona e dall’ora della partita condivisa. Nella Piana dei Caduti puoi vedere il temporale a mezzogiorno. Quando la pioggia si ferma, le pozzanghere si asciugano gradualmente. Nelle Alture dell’Aurora la neve si accumula sui pendii e sulle rocce. Per vedere le increspature, entra nel Lago delle Voci e nuota verso l’isola.
+
+Scegli il profilo in **Opzioni → Grafica**. Per vedere come cambia la luce, prova ad attendere al primo falò fino al tramonto e poi alla notte.
+
+| Profilo | Cosa cambia |
+|---|---|
+| Patata | Risoluzione ridotta, ombre semplici ai piedi dei personaggi e nessun effetto a schermo intero |
+| Bassa | Bagliori su falò, cristalli e magie, colori per zona, luci di combattimento e pozzanghere |
+| Media | Ombre dinamiche di sole e luna fino a 1024 × 1024, raggi fra gli alberi, foschia nelle valli e riflessi del paesaggio sull’acqua |
+| Alta | Ombre più estese e morbide fino a 2048 × 2048, raggi più precisi e occlusione ambientale sui punti di contatto |
+
+**Adatta da sola per restare fluida** riduce la risoluzione, il dettaglio delle ombre e la distanza di disegno quando il gioco rallenta. I sotterranei mantengono le luci locali e le ombre di contatto. Se WebGL non permette di leggere la profondità, restano la nebbia di base e i raggi calcolati dalla luminosità del cielo. Se manca l’alta precisione, il gioco usa le ombre semplici.
 
 ## Comandi
 
@@ -136,16 +153,21 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `4ab_realms.js` | Avversari e reliquie delle Radici e dell’Ossario |
 | `1b_depths.js`, `2b_depths.js`, `4e_depths.js` | Piante, geometria e interazioni dei sotterranei |
 | `3_actors.js` | Corpi, armi, animazioni |
+| `3b_motion.js` | Abiti, mantelli, appoggio dei piedi e finimenti del cervo |
+| `3c_ascension.js` | Trasformazioni dei guardiani in seconda fase |
 | `4a_state.js` | Armi, nemici, boss, oggetti, salvataggio |
 | `4b_play.js` | Giocatore, intelligenza dei nemici, telecamera |
 | `4c_net.js` | Gioco in gruppo |
 | `4f_cycle.js` | Orologio, attesa ai falò e incontri notturni |
+| `4g_weather.js` | Vento, precipitazioni, fulmini, onde e riflessi |
 | `4d_chat.js` | Chat scritta e vocale |
-| `5_render.js` | Disegno e qualità automatica |
+| `5_render.js` | Disegno, luci locali e qualità automatica |
+| `5a_shadows.js` | Proiezione e filtro delle ombre dinamiche |
 | `5b_map.js` | Carta del mondo, filtri, zoom e meta personale |
 | `5c_controls.js` | Controller e suggerimenti per il dispositivo in uso |
 | `6_ui.js` | Audio, menu, bussola e comandi |
 | `7_story.js` | Cronaca, memorie, viandanti e finali |
+| `8_cinema.js` | Bagliori, raggi, nebbia, occlusione ambientale e colori per zona |
 
 Se cambi i messaggi di rete, le armi o i boss, aumenta `NVER` in `4c_net.js`: impedisce a versioni diverse di collegarsi fra loro.
 
@@ -159,3 +181,7 @@ node test/due.mjs
 node test/quattro.mjs
 node test/voce.mjs
 ```
+
+La prova in solitaria verifica le pose, le trasformazioni, il meteo e le onde. Le opzioni `--pose` e `--meteo` salvano immagini di queste scene in cartelle temporanee.
+
+La prova controlla anche i quattro profili grafici e misura il contrasto dell’ombra del giocatore al mattino e al pomeriggio. Con `node test/solo.mjs --luci` salva anche sei immagini nella cartella temporanea indicata dal comando e simula due configurazioni WebGL con funzionalità ridotte.

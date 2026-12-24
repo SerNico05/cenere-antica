@@ -98,10 +98,10 @@ const ST0=0x8d8474,ST1=0x7b7a80,STC=0x6b5f5b;
 
 // Riferimenti cartografici presi direttamente dalla geometria del mondo.
 const mapTrees=[],mapWalls=[],mapTowers=[];
-function tree(x,z,kind,s=1){mapTrees.push({x,z,kind,s});const m=M(x,z,R()*TAU,s,-.25);const sx=-SUN[0]*2.2,sz=-SUN[2]*2.2;
+function tree(x,z,kind,s=1){mapTrees.push({x,z,kind,s});const m=M(x,z,R()*TAU,s,-.25);
   if(kind==0){const b=rr(-.5,.5),h=rr(3.2,4.4);m.limb([0,0,0],[b,h,0],.42,.22,6,0x57402c,false);m.limb([b*.6,h*.6,0],[b+1.4,h+.8,.4],.14,.06,4,0x57402c,false);m.wd=.22;
-    const g=pick([0xc09a3c,0xb58434,0xa99a48,0xc8873a]);m.blob(b,h+1.1,0,1.9,g,.8);m.blob(b+1.4,h+.7,.6,1.35,g,.8);m.blob(b-1.2,h+.5,-.5,1.45,g,.8);m.blob(b+.1,h+2.2,.3,1.2,g,.85);occ(x+sx,z+sz,4.5*s,.5)}
-  else if(kind==1){m.cyl(0,0,0,.32,.16,3,5,0x40342a,false);m.wd=.12;const g=pick([0x33473a,0x3b4d38,0x2d4140]);for(let i=0;i<4;i++)m.cyl(0,1.7+i*1.55,0,2.1-i*.45,0,2.4,7,g);occ(x+sx*.7,z+sz*.7,4*s,.55)}
+    const g=pick([0xc09a3c,0xb58434,0xa99a48,0xc8873a]);m.blob(b,h+1.1,0,1.9,g,.8);m.blob(b+1.4,h+.7,.6,1.35,g,.8);m.blob(b-1.2,h+.5,-.5,1.45,g,.8);m.blob(b+.1,h+2.2,.3,1.2,g,.85);occ(x,z,3.8*s,.54)}
+  else if(kind==1){m.cyl(0,0,0,.32,.16,3,5,0x40342a,false);m.wd=.12;const g=pick([0x33473a,0x3b4d38,0x2d4140]);for(let i=0;i<4;i++)m.cyl(0,1.7+i*1.55,0,2.1-i*.45,0,2.4,7,g);occ(x,z,3.5*s,.57)}
   else{const g=kind==2?0x3f3a2e:0x211c1c,h=rr(3.5,5.5),b=rr(-.8,.8);m.limb([0,0,0],[b*.5,h*.5,.2],.4,.26,6,g,false);m.limb([b*.5,h*.5,.2],[b*1.6,h,-.2],.26,.06,5,g,false);
     for(let i=0;i<4;i++){const t=rr(.45,.9),a=rr(0,TAU),l=rr(1,2.2),o=[b*t*1.2,h*t,.1],p=[o[0]+cos(a)*l,o[1]+rr(.4,1.3),o[2]+sin(a)*l];m.limb(o,p,.11,.04,4,g,false);m.limb(p,[p[0]+rr(-.6,.6),p[1]+.8,p[2]+rr(-.6,.6)],.04,0,3,g,false);if(kind==2&&R()<.5){m.wd=.5;m.box(p[0],p[1]-.5,p[2],.25,1.1,.05,0x56603a,.3);m.wd=0}}
     if(kind==3){m.em=.9;for(let i=0;i<3;i++)m.box(rr(-.2,.2)+b*.3,rr(.4,h*.5),.3,.05,rr(.3,.8),.05,0xff6a20);m.em=0}occ(x,z,2.4*s,.35)}
@@ -277,6 +277,27 @@ for(let i=0;i<845;i++){
 for(let i=0;i<70;i++){const x=rr(-110,110),z=rr(50,170);if(clear(x,z))stuckSword(x,z)}
 
 /* ---------- terreno ---------- */
+// Al caricamento stima la parte di cielo nascosta dal rilievo in otto direzioni.
+// Su un piano inclinato gli angoli opposti si annullano. Le conche restano più scure.
+function bakeTerrainAO(){
+  const directions=[1,GN,GN+1,GN-1];
+  function horizon(k,step,scale){
+    const y=HG[k];
+    const slope=max(HG[k+step]-y,(HG[k+step*2]-y)*.5,(HG[k+step*4]-y)*.25)*scale;
+    return slope/Math.sqrt(1+slope*slope)
+  }
+  for(let j=4;j<GN-4;j++)for(let i=4;i<GN-4;i++){
+    const k=j*GN+i;
+    let sum=0;
+    for(const step of directions){
+      const scale=(step==1||step==GN?1:Math.SQRT1_2)/CELL;
+      sum+=max(0,horizon(k,step,scale)+horizon(k,-step,scale))
+    }
+    const a=OCC[k];
+    OCC[k]=a*.8+(1-a)*min(.28,sum*.068)
+  }
+}
+bakeTerrainAO();
 const TC=[0x8f8a47,0x4c5537,0x5d6a6c,0x574d49,0x46573c,0x638d79,0x63494b,0xe6c6ab,0xc1d4e5].map(rgb),ROCKC=rgb(0x6f675e),DIRT=rgb(0x8a6f4f),DIRTC=rgb(0x5f5450);
 function groundCol(x,z){const w=zoneW(x,z);const c=[0,0,0];for(let k=0;k<TC.length;k++)for(let a=0;a<3;a++)c[a]+=TC[k][a]*w[k];const n=.82+fbm(x*.06,z*.06,3)*.42;return[[c[0]*n,c[1]*n,c[2]*n],w]}
 for(let cj=0;cj<CNN;cj++)for(let ci=0;ci<CNN;ci++){const c=CHK[cj*CNN+ci],m=c.mb;m.at(0,0,0);m.wd=m.em=0;m.C=null;const S=CH/CELL;

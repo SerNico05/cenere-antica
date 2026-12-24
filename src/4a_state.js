@@ -31,7 +31,7 @@ function drinkFlask(p){
   if(S.f.talMoon&&isNight())p.fp=min(mFP(),p.fp+20);
   snd('heal')
 }
-const mkE=(T,x,z,yaw=0)=>({T,x,z,y:hAt(x,z),vy:0,yaw,pose:new Float32Array(T.q?QST:ST),B:new Float32Array(192),ph:rnd(6),time:rnd(9),state:'idle',t:0,spd:0,flash:0,dis:0,kx:0,kz:0,clip:null,ct:0});
+const mkE=(T,x,z,yaw=0)=>({T,x,z,y:hAt(x,z),vy:0,yaw,pose:new Float32Array(T.q?QST:ST),B:new Float32Array(216),ph:rnd(6),time:rnd(9),state:'idle',t:0,spd:0,flash:0,dis:0,kx:0,kz:0,clip:null,ct:0});
 const PL=mkE({scale:1,r:.36,w:1},0,180,PI);PL.hp=330;PL.st=100;PL.fp=60;PL.fl=4;PL.inv=0;PL.state='move';
 const TELK={scale:1.45,r:.6,q:1,elk:1},ELK=mkE(TELK,0,0);ELK.mesh='elk';
 const NPC=mkE({scale:1,r:.4,w:1},4.6,177.5,-1.9);NPC.mesh='keeper';

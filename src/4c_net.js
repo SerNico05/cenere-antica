@@ -169,7 +169,7 @@ function gotP(m,r){if(!r||!(m.q>r.q)||!Array.isArray(m.a)||m.a.length!=13||!fin(
   if(m.m&&!r.mount){r.elk.pose.set(QST);burst(a[0],a[1]+1,a[2],26,3,.8,.3,FXD.moon,0)}r.mount=m.m;r.ride=m.m?.5:0;r.state=String(m.s);if(r.state=='dead'&&d0!='dead'&&r.ok)tip(r.name+' è a terra. Tornerà dall\'ultimo falò.',4);
   if(!r.ok||hyp(r.x-a[0],r.z-a[2])>6){r.x=a[0];r.y=a[1];r.z=a[2];r.yaw=a[3];r.pose.set(m.o);r.ok=1}return 1}
 function updRP(r,dt){const n=r.net;if(!r.ok||!n)return;n.t+=dt;r.time+=dt;if(n.t<.25){n.x+=n.vx*dt;n.z+=n.vz*dt}const k=1-Math.exp(-15*dt),j=1-Math.exp(-24*dt);r.x=lerp(r.x,n.x,k);r.y=lerp(r.y,n.y,k);r.z=lerp(r.z,n.z,k);r.yaw+=angDiff(r.yaw,n.yaw)*k;r.rp=(r.rp||0)+angDiff(r.rp||0,n.rp)*j;r.sp=(r.sp||0)+angDiff(r.sp||0,n.sp)*j;r.gA=lerp(r.gA||0,n.gA,j);
-  for(let i=0;i<NP;i++)r.pose[i]+=(n.o[i]-r.pose[i])*j;if(r.clip){if(r.state=='atk')r.ct+=dt*r.as;if(r.clip.hit&&!r.sn&&r.state=='atk'&&r.ct>r.clip.hit[0]){r.sn=1;snd(r.wp=='gs'?'swingH':'swing',r)}}bones(r);
+  for(let i=0;i<NP;i++)r.pose[i]+=(n.o[i]-r.pose[i])*j;if(r.clip){if(r.state=='atk')r.ct+=dt*r.as;if(r.clip.hit&&!r.sn&&r.state=='atk'&&r.ct>r.clip.hit[0]){r.sn=1;snd(r.wp=='gs'?'swingH':'swing',r)}}bones(r,dt);
   if(r.mount){const e=r.elk;e.x=r.x-sin(r.yaw)*.1;e.z=r.z-cos(r.yaw)*.1;e.y=r.y;e.yaw=r.yaw;e.spd=r.spd;e.time+=dt;animate(e,dt)}}
 
 /* ---------- nemici: chi ospita manda, l'altro segue ---------- */
@@ -200,7 +200,7 @@ function pickTg(e,dt){if(!RPS.length)return PL;e.tgT=(e.tgT||0)-dt;const a=arena
   // i boss ogni tanto cambiano bersaglio, cosi nessuno resta al sicuro
   if(e.T.boss&&rnd()<.3){const L=[PL,...RPS].filter(q=>(q===PL||q.ok)&&q.state!='dead'&&eligible(q)&&hyp(q.x-e.x,q.z-e.z)<26);if(L.length)b=L[rnd(L.length)|0]}e.tg=b;e.tgT=e.T.boss?rnd(2,5):1.3}return e.tg}
 function anyIn(a,pad){const q=p=>p.state!='dead'&&inside(a,p,pad);return q(PL)||RPS.some(r=>r.ok&&q(r))}
-function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
+function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
 function eHit(e){const a=e.atk,c=e.clip,p=PL,T=e.T;if(e.state!='atk'||!a||!a.d||!c||!c.hit||e.hit||e.ct<c.hit[0]||e.ct>c.hit[1])return;const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);
   if(d<c.hit[2]*T.scale*(T.reach||1)+p.T.r&&(!depthAt(p.x)||losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z))&&abs(p.y-e.y-(e.lift||0)*.6)<1.5*T.scale+.5&&(d<T.r+.5||abs(angDiff(e.yaw,Math.atan2(dx,dz)))<c.hit[3])&&hurtP(a.d*e.dm*rnd(.94,1.06),e,{kb:a.kb,nb:a.nb}))e.hit=1}
 function pushP(e,p){if(p.state=='roll'||p.state=='dead'||e.lift>.4||e.bid&&!inside(arenaOf(e),p))return;const T=e.T,big=T.boss||T.scale>2,dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz),m=T.r*.9+p.T.r;if(d>=m||d<.01||p.y>=e.y+1.5*T.scale)return;const q=m-d;let k=NET.cl||big?1:.3;if(p!==PL){if(big)return;k=0}e.x-=dx/d*q*(1-k);e.z-=dz/d*q*(1-k);if(p===PL){p.x+=dx/d*q*k;p.z+=dz/d*q*k}}
