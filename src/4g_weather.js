@@ -308,7 +308,7 @@ function weatherRenderRefl(room,far){
   };
   if(CAM.l>1)reflEnt(PL);
   if(PL.mount)reflEnt(ELK);
-  if(G.mode!='film'&&hyp(NPC.x-PL.x,NPC.z-PL.z)<50)reflEnt(NPC);
+  if(G.mode!='film'&&!neraGone()&&hyp(NPC.x-PL.x,NPC.z-PL.z)<50)reflEnt(NPC);
   if(G.mode!='film'&&window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active)reflEnt(e);
   for(const r of RPS)if(r.ok){reflEnt(r);if(r.mount)reflEnt(r.elk)}
   for(const e of EN)if(!e.far&&hyp(e.x-CAM.x,e.z-CAM.z)<55)reflEnt(e);

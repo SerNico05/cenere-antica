@@ -251,7 +251,7 @@ function findNear(){const p=PL;if(p.state!='move')return null;if(!p.swim&&critT(
   for(const f of FIRES)if(hyp(p.x-f.x,p.z-f.z)<2.7)return{k:'fire',f,t:S.fires[f.id]?'Riposa al falò':'Accendi il falò'};
   for(const i of ITEMS)if(!S.f[i.id]&&hyp(p.x-i.x,p.z-i.z)<2&&abs(p.y-hAt(i.x,i.z))<2)return{k:'item',i,t:'Raccogli'};
   if(S.drop&&hyp(p.x-S.drop.x,p.z-S.drop.z)<2.4&&abs(p.y-hAt(S.drop.x,S.drop.z))<2.4)return{k:'drop',t:'Recupera le ceneri perdute'};
-  if(hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
+  if(!neraGone()&&hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
   if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:hasSeals()?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
 function interact(){const n=G.near;if(!n)return;
   if(n.k=='lever')pullLever(n.d);
@@ -281,5 +281,5 @@ function update(dt){G.t+=dt;S.time+=dt;tickClock(dt);const ox=PL.x,oz=PL.z;updP(
   const n={n:0};G.combat=0;for(const e of EN){if(e.state=='atk'&&!e.T.boss)n.n++;if(e.seen&&e.state!='dead'&&!e.far&&hyp(e.x-PL.x,e.z-PL.z)<30)G.combat++}
   const L=EN;for(const e of L.slice()){if(NET.cl)cliE(e,dt);else updE(e,dt,n);if(L!==EN)break}for(let i=EN.length-1;i>=0;i--)if(EN[i].gone)EN.splice(i,1);
   if(!NET.cl)focusBoss();
-  updPrj(dt);updHz(dt);updPfx(dt);updateDepth(dt);NPC.time+=dt;const nd=hyp(PL.x-NPC.x,PL.z-NPC.z);if(nd<60){if(nd<7)NPC.yaw=turnTo(NPC.yaw,Math.atan2(PL.x-NPC.x,PL.z-NPC.z),2*dt);animate(NPC,dt)}
+  updPrj(dt);updHz(dt);updPfx(dt);updateDepth(dt);if(!neraGone()){NPC.time+=dt;const nd=hyp(PL.x-NPC.x,PL.z-NPC.z);if(nd<60){if(nd<7)NPC.yaw=turnTo(NPC.yaw,Math.atan2(PL.x-NPC.x,PL.z-NPC.z),2*dt);animate(NPC,dt)}}
   G.near=findNear();for(let i=0;i<TIPS.length;i++){const t=TIPS[i];if(!S.f['tip'+i]&&hyp(PL.x-t[0],PL.z-t[1])<7&&G.mode=='play'){S.f['tip'+i]=1;tip(t[2],7);break}}}

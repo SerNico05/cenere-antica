@@ -743,6 +743,11 @@ function saySeq(speaker,lines,done){
 function neraMainLines(){
   const night=typeof isNight==='function'&&isNight();
   if(WF('king')){
+    if(S.f.st_ending=='usurp')return [
+      'Hai raccolto la sua corona... e l’Albero brucia di nuovo.',
+      'Credevo che abbattere mio fratello avrebbe spento tutto. E invece la brace ha semplicemente trovato un altro cuore da divorare.',
+      'Dietro questa cappella la terra di una ventottesima fossa sta già tremando... perdonami, senza nome.'
+    ];
     if(S.f.st_nera_truth)return [
       'Il fuoco si è spento... e mio fratello finalmente tace.',
       'Ho le dita fredde per la prima volta in un secolo. Strano... avevo dimenticato che il freddo potesse sembrare gentile.',
@@ -1179,6 +1184,9 @@ findNear=function(){
   if(vaeliaStage()==2&&!depthAt(p.x)&&hyp(p.x-VAELIA_ECHO.x,p.z-VAELIA_ECHO.z)<2.5&&abs(p.y-VAELIA_ECHO.y)<2.2){
     return{k:'vaeliaEcho',t:'Ascolta l’eco sulla riva'}
   }
+  if(neraGone()&&!depthAt(p.x)&&hyp(p.x-NPC.x,p.z-NPC.z)<2.7&&abs(p.y-NPC.y)<2.2){
+    return{k:'neraRemains',t:S.f.st_ending=='oath'?'Esamina il mantello di Nera':'Esamina la cenere di Nera'}
+  }
   if(WF('king')&&!depthAt(p.x)&&hyp(p.x,p.z+199.5)<4.5){
     return{k:'throne',t:'Avvicinati al Trono di Cenere'}
   }
@@ -1200,6 +1208,12 @@ interact=function(){
     if(inFight())return toast('Non mentre combatti',1.5);
     S.f.st_vaelia_echo=1;save();
     return openCard('Eco della Riva','Lamento di Vaelia','«Mamma... torno io da te. Qui sopra fa troppo silenzio.»','Sulla sabbia bagnata restano solo due impronte che entrano nell’acqua ferma e non tornano indietro.\n\nVaelia ha seguito le voci che aveva chiesto di spegnere.')
+  }
+  if(n&&n.k=='neraRemains'){
+    if(inFight())return toast('Non mentre combatti',1.5);
+    if(S.f.st_ending=='oath')
+      return openCard('Cappella del Risveglio','Il mantello di Nera','«Finalmente il freddo sembra gentile.»','Il mantello di Nera è ripiegato con cura sopra una manciata di cenere fredda.\n\nLe sue mani non portano più fuliggine: spezzato il giuramento col nome di Lira, ha finalmente raggiunto il fratello che aveva condannato.');
+    return openCard('Cappella del Risveglio','Cenere fredda','«Resta pure quanto vuoi... ma non voltarti quando non mi sentirai più rispondere.»','Dove Nera attendeva accanto al primo falò resta soltanto un pugno di cenere spenta.\n\nCon l’ultima brace dell’Albero si è dissolta anche la custode che ti aveva risvegliato.')
   }
   if(n&&n.k=='throne'){
     if(inFight())return toast('Non mentre combatti',1.5);
@@ -1270,8 +1284,12 @@ ambientFx=function(dt){
   if(vaeliaStage()==2&&!room&&hyp(VAELIA_ECHO.x-PL.x,VAELIA_ECHO.z-PL.z)<42&&rnd()<dt*12){
     emit(VAELIA_ECHO.x+rnd(-.2,.2),VAELIA_ECHO.y+.25,VAELIA_ECHO.z+rnd(-.2,.2),0,rnd(.4,1.1),0,1.2,.32,.45,.88,1)
   }
+  if(neraGone()&&!room&&hyp(NPC.x-PL.x,NPC.z-PL.z)<42&&rnd()<dt*7){
+    emit(NPC.x+rnd(-.32,.32),NPC.y+.14,NPC.z+rnd(-.32,.32),rnd(-.08,.08),rnd(.25,.65),rnd(-.08,.08),1.4,.22,.74,.72,.76)
+  }
 };
 
+const NERA_MANTLE=(()=>{const e=mkE({scale:1,r:.4,w:1},NPC.x,NPC.z,0);e.mesh='mantle';aff(e.B,0,AI,0,NPC.x,hAt(NPC.x,NPC.z),NPC.z,0,0,0,1);return e})();
 const origRender=render;
 render=function(dt){
   origRender(dt);
@@ -1279,12 +1297,17 @@ render=function(dt){
   const room=depthAt(PL.x),q=QL[O.q],far=room?94:q.dist*RS.dm;
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
   let u=useP(PK,far);
+  if(!room&&S.f.st_ending=='oath'&&hyp(NPC.x-CAM.x,NPC.z-CAM.z)<min(far,60)){
+    if(!MESH.mantle&&typeof endingMesh=='function')MESH.mantle=endingMesh('mantle');
+    if(MESH.mantle)drawEnt(u,NERA_MANTLE)
+  }
   for(const npc of Object.values(SNPC)){
     if(!npc.active||depthAt(npc.x)!==room)continue;
     if(hyp(npc.x-CAM.x,npc.z-CAM.z)<min(far,70)&&sphVis(npc.x,npc.y+1.1,npc.z,2.2))drawEnt(u,npc)
   }
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   useP(PC,far);
+  if(!room&&S.f.st_ending=='oath'&&hyp(NPC.x-CAM.x,NPC.z-CAM.z)<50)blob(NPC.x,NPC.z,.45,.36);
   for(const npc of Object.values(SNPC)){
     if(!npc.active||depthAt(npc.x)!==room)continue;
     if(hyp(npc.x-CAM.x,npc.z-CAM.z)<50)blob(npc.x,npc.z,.5,.48)

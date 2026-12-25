@@ -196,7 +196,7 @@ function render(dt){frameN++;if(G.mode!='film')updCam(dt);const room=depthAt(PL.
   VIS.length=0;for(let i=0;i<CHK.length;i++){const c=CHK[i],dx=max(c.x-CAM.x,0,CAM.x-c.x-CH),dz=max(c.z-CAM.z,0,CAM.z-c.z-CH),d=hyp(dx,dz);c.d=d;if(d<far+c.pad&&boxVis(c.x-c.pad,c.y0,c.z-c.pad,c.x+CH+c.pad,c.y1,c.z+CH+c.pad))VIS.push(c)}VIS.sort((a,b)=>a.d-b.d);
   weatherRenderRefl(room,far);
   let u=useP(PK,far);for(const e of EN){e.vis=!e.far&&hyp(e.x-CAM.x,e.z-CAM.z)<min(far,130)&&sphVis(e.x,e.y+e.T.scale+(e.lift||0),e.z,2.2*e.T.scale);if(e.vis)drawEnt(u,e)}
-  if(CAM.l>1)drawEnt(u,PL);if(PL.mount)drawEnt(u,ELK);if(G.mode!='film'&&hyp(NPC.x-PL.x,NPC.z-PL.z)<60)drawEnt(u,NPC);for(const r of RPS)if(r.ok&&hyp(r.x-CAM.x,r.z-CAM.z)<min(far,140)&&sphVis(r.x,r.y+1.2,r.z,2.6)){drawEnt(u,r);if(r.mount)drawEnt(u,r.elk)}
+  if(CAM.l>1)drawEnt(u,PL);if(PL.mount)drawEnt(u,ELK);if(G.mode!='film'&&!neraGone()&&hyp(NPC.x-PL.x,NPC.z-PL.z)<60)drawEnt(u,NPC);for(const r of RPS)if(r.ok&&hyp(r.x-CAM.x,r.z-CAM.z)<min(far,140)&&sphVis(r.x,r.y+1.2,r.z,2.6)){drawEnt(u,r);if(r.mount)drawEnt(u,r.elk)}
   for(const b of PRJ)if(b.k=='arrow'||b.k=='wave'||b.k=='rock'){aff(b.B,0,AI,0,b.x,b.y,b.z,b.k=='arrow'?-Math.atan2(b.vy,hyp(b.vx,b.vz)):b.k=='rock'?b.life*5:0,Math.atan2(b.vx,b.vz),0,1);if(b.k=='wave')gl.disable(gl.CULL_FACE);gl.uniform4fv(u.uB,b.B);gl.uniform4f(u.uTint,0,0,0,0);gl.uniform1f(u.uDis,0);drawMesh(MESH[b.k]);gl.enable(gl.CULL_FACE)}
   u=useP(PS,far);gl.uniform3f(u.uGr,0,0,0);if(room){
     drawMesh(room.mesh);
@@ -215,7 +215,7 @@ function render(dt){frameN++;if(G.mode!='film')updCam(dt);const room=depthAt(PL.
   // trasparenze
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!room){const wu=useP(PW,far);weatherBindWater(wu);drawMesh(WTR)}useP(PC,far);
   if(room)drawDepthFx(room);
-  if(G.mode!='film'){if(PL.mount)blob(PL.x,PL.z,1.2,.5);else blob(PL.x,PL.z,.55,.55/(1+max(0,PL.y-hAt(PL.x,PL.z))));blob(NPC.x,NPC.z,.5,.5)}for(const r of RPS)if(r.ok)blob(r.x,r.z,r.mount?1.2:.55,.5);for(const e of EN)if(e.vis)blob(e.x,e.z,(e.T.q?.62:.55)*e.T.scale,.55*(1-e.dis)/(1+(e.lift||0)*.3));
+  if(G.mode!='film'){if(PL.mount)blob(PL.x,PL.z,1.2,.5);else blob(PL.x,PL.z,.55,.55/(1+max(0,PL.y-hAt(PL.x,PL.z))));if(!neraGone())blob(NPC.x,NPC.z,.5,.5)}for(const r of RPS)if(r.ok)blob(r.x,r.z,r.mount?1.2:.55,.5);for(const e of EN)if(e.vis)blob(e.x,e.z,(e.T.q?.62:.55)*e.T.scale,.55*(1-e.dis)/(1+(e.lift||0)*.3));
   for(const h of HZ){if(h.k=='pillar'&&!h.hit){const k=clamp(h.t/h.dl,0,1);disc(h.x,h.z,h.R,h.c,.18+.4*k,.5+.5*k)}else if(h.k=='pool'){const k=min(1,h.t)*min(1,(h.life-h.t)*2);disc(h.x,h.z,h.R,h.c||[.3,.42,.08],.6*k,.25*k)}
     else if(h.k=='thread')drawFrostThread(h);
     else if(h.k=='ring'){if(h.t<(h.dl||0)){disc(h.x,h.z,1.25,h.c,.22,.52);continue}const n=30,f=max(0,1-h.r/h.R)*.8+.15;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,p=(t,r,y)=>{const x=h.x+cos(t)*r,z=h.z+sin(t)*r;return[x,hAt(x,z)+y,z]},A=p(a,h.r,.55),B=p(b,h.r,.55),C=p(a,h.r,.03),D=p(b,h.r,.03),c=h.c;for(const[v,m]of[[C,f],[D,f],[A,0],[A,0],[D,f],[B,0]])dv(v[0],v[1],v[2],c[0]*m,c[1]*m,c[2]*m,m*.3)}}}

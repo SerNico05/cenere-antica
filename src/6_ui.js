@@ -198,7 +198,7 @@ function loop(t,draw){const ms=t-last;last=t;const dt=clamp(ms/1000,.001,.1);if(
       if(G.boss&&PL.inA&&visitFilm(G.boss.bid))return
     }
     svT+=dt;if(svT>25){svT=0;if(PL.state!='dead')save()}}
-  else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}NPC.time+=dt;animate(NPC,dt)}
+  else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}if(!neraGone()){NPC.time+=dt;animate(NPC,dt)}}
   netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt);if(G.mode=='map'&&NET.on&&performance.now()-mapView.last>100)drawMap()}soundscape.tick()}
 PL.mesh='p_sword';PL.x=1.2;PL.z=181.5;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;respawnAll();updEnv(0,1);resize();
 $('#load').remove();titleMenu();requestAnimationFrame(t=>{last=t;frame(t)});

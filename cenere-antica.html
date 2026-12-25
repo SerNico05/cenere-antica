@@ -4324,6 +4324,7 @@ const mkE=(T,x,z,yaw=0)=>({T,x,z,y:hAt(x,z),vy:0,yaw,pose:new Float32Array(T.q?Q
 const PL=mkE({scale:1,r:.36,w:1},0,180,PI);PL.hp=330;PL.st=100;PL.fp=60;PL.fl=4;PL.inv=0;PL.state='move';
 const TELK={scale:1.45,r:.6,q:1,elk:1},ELK=mkE(TELK,0,0);ELK.mesh='elk';
 const NPC=mkE({scale:1,r:.4,w:1},4.6,177.5,-1.9);NPC.mesh='keeper';
+const neraGone=()=>!!(S?.f&&(S.f.st_ending=='winter'||S.f.st_ending=='oath'));
 
 /* attacchi: c clip, s velocita, d danno, r/m distanza max/min, w peso, g affondo, ch concatenato, kb atterra, nb non parabile, ph solo fase 2, ev eventi */
 const ET={
@@ -5378,7 +5379,7 @@ function findNear(){const p=PL;if(p.state!='move')return null;if(!p.swim&&critT(
   for(const f of FIRES)if(hyp(p.x-f.x,p.z-f.z)<2.7)return{k:'fire',f,t:S.fires[f.id]?'Riposa al falò':'Accendi il falò'};
   for(const i of ITEMS)if(!S.f[i.id]&&hyp(p.x-i.x,p.z-i.z)<2&&abs(p.y-hAt(i.x,i.z))<2)return{k:'item',i,t:'Raccogli'};
   if(S.drop&&hyp(p.x-S.drop.x,p.z-S.drop.z)<2.4&&abs(p.y-hAt(S.drop.x,S.drop.z))<2.4)return{k:'drop',t:'Recupera le ceneri perdute'};
-  if(hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
+  if(!neraGone()&&hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
   if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:hasSeals()?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
 function interact(){const n=G.near;if(!n)return;
   if(n.k=='lever')pullLever(n.d);
@@ -5408,7 +5409,7 @@ function update(dt){G.t+=dt;S.time+=dt;tickClock(dt);const ox=PL.x,oz=PL.z;updP(
   const n={n:0};G.combat=0;for(const e of EN){if(e.state=='atk'&&!e.T.boss)n.n++;if(e.seen&&e.state!='dead'&&!e.far&&hyp(e.x-PL.x,e.z-PL.z)<30)G.combat++}
   const L=EN;for(const e of L.slice()){if(NET.cl)cliE(e,dt);else updE(e,dt,n);if(L!==EN)break}for(let i=EN.length-1;i>=0;i--)if(EN[i].gone)EN.splice(i,1);
   if(!NET.cl)focusBoss();
-  updPrj(dt);updHz(dt);updPfx(dt);updateDepth(dt);NPC.time+=dt;const nd=hyp(PL.x-NPC.x,PL.z-NPC.z);if(nd<60){if(nd<7)NPC.yaw=turnTo(NPC.yaw,Math.atan2(PL.x-NPC.x,PL.z-NPC.z),2*dt);animate(NPC,dt)}
+  updPrj(dt);updHz(dt);updPfx(dt);updateDepth(dt);if(!neraGone()){NPC.time+=dt;const nd=hyp(PL.x-NPC.x,PL.z-NPC.z);if(nd<60){if(nd<7)NPC.yaw=turnTo(NPC.yaw,Math.atan2(PL.x-NPC.x,PL.z-NPC.z),2*dt);animate(NPC,dt)}}
   G.near=findNear();for(let i=0;i<TIPS.length;i++){const t=TIPS[i];if(!S.f['tip'+i]&&hyp(PL.x-t[0],PL.z-t[1])<7&&G.mode=='play'){S.f['tip'+i]=1;tip(t[2],7);break}}}
 
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
@@ -6262,7 +6263,7 @@ function weatherRenderRefl(room,far){
   };
   if(CAM.l>1)reflEnt(PL);
   if(PL.mount)reflEnt(ELK);
-  if(G.mode!='film'&&hyp(NPC.x-PL.x,NPC.z-PL.z)<50)reflEnt(NPC);
+  if(G.mode!='film'&&!neraGone()&&hyp(NPC.x-PL.x,NPC.z-PL.z)<50)reflEnt(NPC);
   if(G.mode!='film'&&window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active)reflEnt(e);
   for(const r of RPS)if(r.ok){reflEnt(r);if(r.mount)reflEnt(r.elk)}
   for(const e of EN)if(!e.far&&hyp(e.x-CAM.x,e.z-CAM.z)<55)reflEnt(e);
@@ -6571,7 +6572,7 @@ function render(dt){frameN++;if(G.mode!='film')updCam(dt);const room=depthAt(PL.
   VIS.length=0;for(let i=0;i<CHK.length;i++){const c=CHK[i],dx=max(c.x-CAM.x,0,CAM.x-c.x-CH),dz=max(c.z-CAM.z,0,CAM.z-c.z-CH),d=hyp(dx,dz);c.d=d;if(d<far+c.pad&&boxVis(c.x-c.pad,c.y0,c.z-c.pad,c.x+CH+c.pad,c.y1,c.z+CH+c.pad))VIS.push(c)}VIS.sort((a,b)=>a.d-b.d);
   weatherRenderRefl(room,far);
   let u=useP(PK,far);for(const e of EN){e.vis=!e.far&&hyp(e.x-CAM.x,e.z-CAM.z)<min(far,130)&&sphVis(e.x,e.y+e.T.scale+(e.lift||0),e.z,2.2*e.T.scale);if(e.vis)drawEnt(u,e)}
-  if(CAM.l>1)drawEnt(u,PL);if(PL.mount)drawEnt(u,ELK);if(G.mode!='film'&&hyp(NPC.x-PL.x,NPC.z-PL.z)<60)drawEnt(u,NPC);for(const r of RPS)if(r.ok&&hyp(r.x-CAM.x,r.z-CAM.z)<min(far,140)&&sphVis(r.x,r.y+1.2,r.z,2.6)){drawEnt(u,r);if(r.mount)drawEnt(u,r.elk)}
+  if(CAM.l>1)drawEnt(u,PL);if(PL.mount)drawEnt(u,ELK);if(G.mode!='film'&&!neraGone()&&hyp(NPC.x-PL.x,NPC.z-PL.z)<60)drawEnt(u,NPC);for(const r of RPS)if(r.ok&&hyp(r.x-CAM.x,r.z-CAM.z)<min(far,140)&&sphVis(r.x,r.y+1.2,r.z,2.6)){drawEnt(u,r);if(r.mount)drawEnt(u,r.elk)}
   for(const b of PRJ)if(b.k=='arrow'||b.k=='wave'||b.k=='rock'){aff(b.B,0,AI,0,b.x,b.y,b.z,b.k=='arrow'?-Math.atan2(b.vy,hyp(b.vx,b.vz)):b.k=='rock'?b.life*5:0,Math.atan2(b.vx,b.vz),0,1);if(b.k=='wave')gl.disable(gl.CULL_FACE);gl.uniform4fv(u.uB,b.B);gl.uniform4f(u.uTint,0,0,0,0);gl.uniform1f(u.uDis,0);drawMesh(MESH[b.k]);gl.enable(gl.CULL_FACE)}
   u=useP(PS,far);gl.uniform3f(u.uGr,0,0,0);if(room){
     drawMesh(room.mesh);
@@ -6590,7 +6591,7 @@ function render(dt){frameN++;if(G.mode!='film')updCam(dt);const room=depthAt(PL.
   // trasparenze
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);if(!room){const wu=useP(PW,far);weatherBindWater(wu);drawMesh(WTR)}useP(PC,far);
   if(room)drawDepthFx(room);
-  if(G.mode!='film'){if(PL.mount)blob(PL.x,PL.z,1.2,.5);else blob(PL.x,PL.z,.55,.55/(1+max(0,PL.y-hAt(PL.x,PL.z))));blob(NPC.x,NPC.z,.5,.5)}for(const r of RPS)if(r.ok)blob(r.x,r.z,r.mount?1.2:.55,.5);for(const e of EN)if(e.vis)blob(e.x,e.z,(e.T.q?.62:.55)*e.T.scale,.55*(1-e.dis)/(1+(e.lift||0)*.3));
+  if(G.mode!='film'){if(PL.mount)blob(PL.x,PL.z,1.2,.5);else blob(PL.x,PL.z,.55,.55/(1+max(0,PL.y-hAt(PL.x,PL.z))));if(!neraGone())blob(NPC.x,NPC.z,.5,.5)}for(const r of RPS)if(r.ok)blob(r.x,r.z,r.mount?1.2:.55,.5);for(const e of EN)if(e.vis)blob(e.x,e.z,(e.T.q?.62:.55)*e.T.scale,.55*(1-e.dis)/(1+(e.lift||0)*.3));
   for(const h of HZ){if(h.k=='pillar'&&!h.hit){const k=clamp(h.t/h.dl,0,1);disc(h.x,h.z,h.R,h.c,.18+.4*k,.5+.5*k)}else if(h.k=='pool'){const k=min(1,h.t)*min(1,(h.life-h.t)*2);disc(h.x,h.z,h.R,h.c||[.3,.42,.08],.6*k,.25*k)}
     else if(h.k=='thread')drawFrostThread(h);
     else if(h.k=='ring'){if(h.t<(h.dl||0)){disc(h.x,h.z,1.25,h.c,.22,.52);continue}const n=30,f=max(0,1-h.r/h.R)*.8+.15;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,p=(t,r,y)=>{const x=h.x+cos(t)*r,z=h.z+sin(t)*r;return[x,hAt(x,z)+y,z]},A=p(a,h.r,.55),B=p(b,h.r,.55),C=p(a,h.r,.03),D=p(b,h.r,.03),c=h.c;for(const[v,m]of[[C,f],[D,f],[A,0],[A,0],[D,f],[B,0]])dv(v[0],v[1],v[2],c[0]*m,c[1]*m,c[2]*m,m*.3)}}}
@@ -6764,7 +6765,7 @@ const shadows=(()=>{
       if(touches(c.x+CH*.5,(c.y0+c.y1)*.5,c.z+CH*.5,CH*.5+c.pad,(c.y1-c.y0)*.5))drawMesh(c.m)
     }
     gl.useProgram(castSkin.p);gl.uniformMatrix4fv(castSkin.u.uLightVP,false,vp);
-    if(G.mode!='film'){actor(PL);if(PL.mount)actor(ELK);actor(NPC)}
+    if(G.mode!='film'){actor(PL);if(PL.mount)actor(ELK);if(!neraGone())actor(NPC)}
     for(const r of RPS)if(r.ok){actor(r);if(r.mount)actor(r.elk)}
     for(const e of EN)if(!e.far)actor(e);
     if(G.mode!='film'&&window.STORY)for(const e of Object.values(STORY.SNPC))if(e.active&&!depthAt(e.x))actor(e);
@@ -7653,7 +7654,7 @@ function loop(t,draw){const ms=t-last;last=t;const dt=clamp(ms/1000,.001,.1);if(
       if(G.boss&&PL.inA&&visitFilm(G.boss.bid))return
     }
     svT+=dt;if(svT>25){svT=0;if(PL.state!='dead')save()}}
-  else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}NPC.time+=dt;animate(NPC,dt)}
+  else{pad(dt);G.t+=dt;if(G.mode=='title'){PL.x=-1.6;PL.z=166;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;G.cy=PI-.12+sin(G.t*.07)*.12;G.cp=.1;PL.time+=dt;animate(PL,dt)}else if(PL.state=='sit'){PL.ct+=dt;PL.time+=dt;PL.spd=0;animate(PL,dt)}if(!neraGone()){NPC.time+=dt;animate(NPC,dt)}}
   netTick(dt);voxTick(dt);updEnv(dt);if(draw){ambientFx(dt);render(dt);if(G.mode!='title')hud(dt);if(G.mode=='map'&&NET.on&&performance.now()-mapView.last>100)drawMap()}soundscape.tick()}
 PL.mesh='p_sword';PL.x=1.2;PL.z=181.5;PL.y=hAt(PL.x,PL.z);PL.yaw=PI;respawnAll();updEnv(0,1);resize();
 $('#load').remove();titleMenu();requestAnimationFrame(t=>{last=t;frame(t)});
@@ -8544,6 +8545,11 @@ function saySeq(speaker,lines,done){
 function neraMainLines(){
   const night=typeof isNight==='function'&&isNight();
   if(WF('king')){
+    if(S.f.st_ending=='usurp')return [
+      'Hai raccolto la sua corona... e l’Albero brucia di nuovo.',
+      'Credevo che abbattere mio fratello avrebbe spento tutto. E invece la brace ha semplicemente trovato un altro cuore da divorare.',
+      'Dietro questa cappella la terra di una ventottesima fossa sta già tremando... perdonami, senza nome.'
+    ];
     if(S.f.st_nera_truth)return [
       'Il fuoco si è spento... e mio fratello finalmente tace.',
       'Ho le dita fredde per la prima volta in un secolo. Strano... avevo dimenticato che il freddo potesse sembrare gentile.',
@@ -8980,6 +8986,9 @@ findNear=function(){
   if(vaeliaStage()==2&&!depthAt(p.x)&&hyp(p.x-VAELIA_ECHO.x,p.z-VAELIA_ECHO.z)<2.5&&abs(p.y-VAELIA_ECHO.y)<2.2){
     return{k:'vaeliaEcho',t:'Ascolta l’eco sulla riva'}
   }
+  if(neraGone()&&!depthAt(p.x)&&hyp(p.x-NPC.x,p.z-NPC.z)<2.7&&abs(p.y-NPC.y)<2.2){
+    return{k:'neraRemains',t:S.f.st_ending=='oath'?'Esamina il mantello di Nera':'Esamina la cenere di Nera'}
+  }
   if(WF('king')&&!depthAt(p.x)&&hyp(p.x,p.z+199.5)<4.5){
     return{k:'throne',t:'Avvicinati al Trono di Cenere'}
   }
@@ -9001,6 +9010,12 @@ interact=function(){
     if(inFight())return toast('Non mentre combatti',1.5);
     S.f.st_vaelia_echo=1;save();
     return openCard('Eco della Riva','Lamento di Vaelia','«Mamma... torno io da te. Qui sopra fa troppo silenzio.»','Sulla sabbia bagnata restano solo due impronte che entrano nell’acqua ferma e non tornano indietro.\n\nVaelia ha seguito le voci che aveva chiesto di spegnere.')
+  }
+  if(n&&n.k=='neraRemains'){
+    if(inFight())return toast('Non mentre combatti',1.5);
+    if(S.f.st_ending=='oath')
+      return openCard('Cappella del Risveglio','Il mantello di Nera','«Finalmente il freddo sembra gentile.»','Il mantello di Nera è ripiegato con cura sopra una manciata di cenere fredda.\n\nLe sue mani non portano più fuliggine: spezzato il giuramento col nome di Lira, ha finalmente raggiunto il fratello che aveva condannato.');
+    return openCard('Cappella del Risveglio','Cenere fredda','«Resta pure quanto vuoi... ma non voltarti quando non mi sentirai più rispondere.»','Dove Nera attendeva accanto al primo falò resta soltanto un pugno di cenere spenta.\n\nCon l’ultima brace dell’Albero si è dissolta anche la custode che ti aveva risvegliato.')
   }
   if(n&&n.k=='throne'){
     if(inFight())return toast('Non mentre combatti',1.5);
@@ -9071,8 +9086,12 @@ ambientFx=function(dt){
   if(vaeliaStage()==2&&!room&&hyp(VAELIA_ECHO.x-PL.x,VAELIA_ECHO.z-PL.z)<42&&rnd()<dt*12){
     emit(VAELIA_ECHO.x+rnd(-.2,.2),VAELIA_ECHO.y+.25,VAELIA_ECHO.z+rnd(-.2,.2),0,rnd(.4,1.1),0,1.2,.32,.45,.88,1)
   }
+  if(neraGone()&&!room&&hyp(NPC.x-PL.x,NPC.z-PL.z)<42&&rnd()<dt*7){
+    emit(NPC.x+rnd(-.32,.32),NPC.y+.14,NPC.z+rnd(-.32,.32),rnd(-.08,.08),rnd(.25,.65),rnd(-.08,.08),1.4,.22,.74,.72,.76)
+  }
 };
 
+const NERA_MANTLE=(()=>{const e=mkE({scale:1,r:.4,w:1},NPC.x,NPC.z,0);e.mesh='mantle';aff(e.B,0,AI,0,NPC.x,hAt(NPC.x,NPC.z),NPC.z,0,0,0,1);return e})();
 const origRender=render;
 render=function(dt){
   origRender(dt);
@@ -9080,12 +9099,17 @@ render=function(dt){
   const room=depthAt(PL.x),q=QL[O.q],far=room?94:q.dist*RS.dm;
   gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(true);gl.disable(gl.BLEND);gl.enable(gl.CULL_FACE);
   let u=useP(PK,far);
+  if(!room&&S.f.st_ending=='oath'&&hyp(NPC.x-CAM.x,NPC.z-CAM.z)<min(far,60)){
+    if(!MESH.mantle&&typeof endingMesh=='function')MESH.mantle=endingMesh('mantle');
+    if(MESH.mantle)drawEnt(u,NERA_MANTLE)
+  }
   for(const npc of Object.values(SNPC)){
     if(!npc.active||depthAt(npc.x)!==room)continue;
     if(hyp(npc.x-CAM.x,npc.z-CAM.z)<min(far,70)&&sphVis(npc.x,npc.y+1.1,npc.z,2.2))drawEnt(u,npc)
   }
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
   useP(PC,far);
+  if(!room&&S.f.st_ending=='oath'&&hyp(NPC.x-CAM.x,NPC.z-CAM.z)<50)blob(NPC.x,NPC.z,.45,.36);
   for(const npc of Object.values(SNPC)){
     if(!npc.active||depthAt(npc.x)!==room)continue;
     if(hyp(npc.x-CAM.x,npc.z-CAM.z)<50)blob(npc.x,npc.z,.5,.48)

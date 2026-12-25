@@ -72,6 +72,7 @@ const mkE=(T,x,z,yaw=0)=>({T,x,z,y:hAt(x,z),vy:0,yaw,pose:new Float32Array(T.q?Q
 const PL=mkE({scale:1,r:.36,w:1},0,180,PI);PL.hp=330;PL.st=100;PL.fp=60;PL.fl=4;PL.inv=0;PL.state='move';
 const TELK={scale:1.45,r:.6,q:1,elk:1},ELK=mkE(TELK,0,0);ELK.mesh='elk';
 const NPC=mkE({scale:1,r:.4,w:1},4.6,177.5,-1.9);NPC.mesh='keeper';
+const neraGone=()=>!!(S?.f&&(S.f.st_ending=='winter'||S.f.st_ending=='oath'));
 
 /* attacchi: c clip, s velocita, d danno, r/m distanza max/min, w peso, g affondo, ch concatenato, kb atterra, nb non parabile, ph solo fase 2, ev eventi */
 const ET={
