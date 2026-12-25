@@ -146,7 +146,7 @@ const shadows=(()=>{
     gl.uniformMatrix4fv(castWorld.u.uLightVP,false,vp);
     gl.uniform4f(castWorld.u.uFP,0,0,G.t,0);gl.uniform3f(castWorld.u.uGr,0,0,0);
     for(const c of CHK){
-      if(touches(c.x+CH*.5,(c.y0+c.y1)*.5,c.z+CH*.5,CH*.5+6,(c.y1-c.y0)*.5))drawMesh(c.m)
+      if(touches(c.x+CH*.5,(c.y0+c.y1)*.5,c.z+CH*.5,CH*.5+c.pad,(c.y1-c.y0)*.5))drawMesh(c.m)
     }
     gl.useProgram(castSkin.p);gl.uniformMatrix4fv(castSkin.u.uLightVP,false,vp);
     if(G.mode!='film'){actor(PL);if(PL.mount)actor(ELK);actor(NPC)}

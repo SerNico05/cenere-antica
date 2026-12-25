@@ -1,6 +1,9 @@
 /* ===== Saline di Mirra e Alture dell’Aurora ===== */
 // Riserva anche lo spazio per le memorie, gli oggetti e gli accessi alle profondità.
 const frontierClear=[
+  [-342,-130,7],[331,-22,7],[-224,-290,6],[270,-262,6],[253,305,6],
+  [246,-238,7],[223,296,7],[-205,-264,7],
+  [-332,214,17],[104,370,17],[276,-116,16],
   [-284,10,31],[-221,91,7],[-257,57,7],[-289,-34,8],[0,-283,34],
   [-132,-255,7],[-76,-290,7],[69,-265,10],[233,136,9],[112,-248,9]
 ];
@@ -82,6 +85,13 @@ function skyDial(x,z,yaw,s){
   LIGHTS.push({x,y:hAt(x,z)+6*s,z,r:10*s,c:[.23,1.05,1.24]})
 }
 function buildFrontier(){
+  // Tre punti di riferimento lungo i sentieri che collegano le vie dei boss.
+  tower(-340,214,3.8,17,ST1,true);
+  banner(-337,219,PI/2,6,0x405e60);brazier(-337,209);
+  tent(99,362,.25);tent(109,362,-.32);brazier(104,365);
+  for(let i=0;i<5;i++)stuckSword(100+i*2,378+sin(i));
+  for(const z of [-122,-116,-110])pillar(284,z,6,ST1,z!=-116);
+  statue(269,-116,PI/2,1.6);brazier(270,-112,[.4,.75,1.7]);
   // Relitti accanto alle vasche di sale. Gli alberi sono visibili già dalla strada.
   saltWreck(-313,5,-1.28,1.22,.14);saltWreck(-276,-21,.22,1.12,-.21);
   saltWreck(-231,47,-.26,.84,-.19);saltWreck(-302,78,.7,.69,.15);

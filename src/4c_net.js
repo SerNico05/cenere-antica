@@ -1,7 +1,7 @@
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=12,MAXP=4;
+const NVER=16,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];
@@ -50,7 +50,7 @@ const fin=(...a)=>a.every(v=>typeof v=='number'&&isFinite(v));
 const r2=v=>Math.round(v*100)/100,r3=v=>Math.round(v*1000)/1000;
 const put=(c,m)=>{if(c&&c.readyState=='open'&&c.bufferedAmount<2e5)try{c.send(JSON.stringify(m))}catch(e){}};
 const send=(m,not)=>{if(NET.on)for(const L of NET.peers)if(L!==not)put(L.ev,m)};
-const BID=Object.keys(BOSS),WKEYS=[...BID,'gate'];
+const BID=Object.keys(BOSS),WKEYS=[...BID,'gate',...DEPTHS.map(d=>d.gateKey)];
 const oathTypes=new Map(oathRoles.slice(1).map(q=>[q.id,q.type]));
 const typeOf=i=>i>=300?'wolf':i>=200?oathTypes.get(i)||BID[i-200]:SP[i]&&SP[i][0];
 function rescale(){
@@ -141,6 +141,12 @@ function netMsg(m,L){
      NET.rx=1;haz(h);NET.rx=0;return}
    case'ev':if(Object.hasOwn(EV,m.n)){const e=eById(m.i);if(e){NET.sup=1;try{EV[m.n](e,e.atk||{d:0})}finally{NET.sup=0}}}return;
    case'kill':{const e=eById(m.i),ty=typeOf(m.i);if(!ty)return;if(e){e.hp=0;setSt(e,'dead',CL[e.T.q?'qdie':'die']);e.lift=0}if(ty in BOSS)NET.wf[ty]=1;reward(e||{T:ET[ty],type:ty,bid:ty in BOSS?ty:0,x:9e3,z:9e3,y:0});return}
+   case'shortcut':{
+     const d=DEPTHS.find(d=>d.id===m.id);if(d)openedShortcut(d);return}
+   case'darts':{
+     const t=DEPTHS.find(d=>d.id===m.id)?.traps[m.index];
+     if(t?.k=='A'&&fin(m.time))armDarts(t,m.time);
+     return}
    case'gateok':NET.wf.gate=1;S.f.gate=1;gateFx();return;
    case'note':tip(String(m.x).slice(0,120),3);return;
    default:return}
@@ -154,6 +160,10 @@ function netMsg(m,L){
    case'parry':if(e&&from.ok)parryE(e,from);return;
    case'crit':if(e&&from.ok)claimCrit(e,from);return;
    case'rest':if(!activeBoss()){respawnAll();const x=L.name+' riposa al falò: i nemici sono tornati.';tip(x,3);send({t:'note',x},L)}return;
+   case'lever':{
+     const d=DEPTHS.find(d=>d.id===m.id);
+     if(d&&from.ok&&from.state!='dead')pullLever(d,from);
+     return}
    case'gate':openGate();return}}
 function nearTo(x,z){for(let i=0;i<10;i++){const a=i*2.4+NET.me,e={x:x+cos(a)*1.8,z:z+sin(a)*1.8,y:hAt(x,z)};collide(e,.5);if(abs(hAt(e.x,e.z)-hAt(x,z))<1.2&&hyp(e.x-x,e.z-z)<3){x=e.x;z=e.z;break}}PL.x=x;PL.z=z;PL.y=hAt(x,z);PL.vy=0;PL.kx=PL.kz=0;CAM.ty=PL.y+1.5;updEnv(0,1);G.zone=-1}
 function parryE(e,p=PL){

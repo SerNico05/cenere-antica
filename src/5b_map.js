@@ -3,7 +3,7 @@
 const MAPC=document.createElement('canvas');
 MAPC.width=0;
 function drawAtlas(){
-  const density=2,size=WORLD_SIZE*density;
+  const density=1.5,size=WORLD_SIZE*density;
   MAPC.width=MAPC.height=size;
   const g=MAPC.getContext('2d'),im=g.createImageData(size,size);
   const shallow=[86,143,147],deep=[33,77,92];
@@ -103,8 +103,8 @@ function drawAtlas(){
 
 const mapEl=$('#map'),chart=$('#chart canvas'),pen=chart.getContext('2d');
 const mapView={zoom:1,cx:0,cz:0,size:0,markers:[],hidden:new Set(),drag:null,hover:null,pad:false,cursor:[.5,.5],last:0};
-const mapTypes={goal:'Obiettivi',boss:'Boss facoltativi',fire:'Falò accesi',zone:'Nomi delle zone',passage:'Sotterranei',trap:'Trappole'};
-const zoneLabels=[[12,108],[-150,61],[143,-38],[0,-222],[-132,-137],[-148,197],[198,122],[-260,135],[0,-326]];
+const mapTypes={goal:'Obiettivi',boss:'Boss facoltativi',fire:'Falò accesi',zone:'Nomi delle zone',passage:'Sotterranei',trap:'Trappole',shortcut:'Scorciatoie'};
+const zoneLabels=[[69,243],[-347,-66],[325,-73],[0,-191],[-135,-146],[-158,205],[278,115],[-361,101],[0,-363]];
 const mapGold='#f6d590',mapMint='#7cf3e7';
 function mapSymbol(g,type,x,y,angle=0,col){
   g.save();g.translate(x,y);
@@ -112,8 +112,7 @@ function mapSymbol(g,type,x,y,angle=0,col){
   function shape(v,fill,line,width=1.3){
     g.beginPath();g.moveTo(v[0],v[1]);
     for(let i=2;i<v.length;i+=2)g.lineTo(v[i],v[i+1]);
-    g.closePath();
-    if(fill){g.fillStyle=fill;g.fill()}
+    if(fill){g.closePath();g.fillStyle=fill;g.fill()}
     if(line){g.strokeStyle=line;g.lineWidth=width;g.stroke()}
   }
   function dot(x,y,r,fill,line){
@@ -132,6 +131,16 @@ function mapSymbol(g,type,x,y,angle=0,col){
     dot(0,0,11,dark,'#8de4da');
     shape([-7,5,-7,-2,-4,-7,4,-7,7,-2,7,5,4,5,4,-1,2,-4,-2,-4,-4,-1,-4,5],'#8de4da');
     shape([-2,1,0,3,2,1,0,6],'#ffe5b6')
+  }else if(type=='shortcut'){
+    const ink=col=='open'?mapMint:'#f5c46b';
+    dot(0,0,10,dark,ink);
+    if(col=='lever'){
+      shape([-5,5,5,5],null,ink,2);shape([-2,4,3,-4],null,ink,2);dot(3,-4,2.1,ink)
+    }else if(col=='open')shape([-5,0,-1,4,6,-4],null,ink,2);
+    else{
+      shape([-5,5,-5,-5,5,-5,5,5,-5,5],null,ink);
+      for(const x of [-2,2])shape([x,-5,x,5],null,ink,1.4)
+    }
   }else if(type=='trap'){
     shape([-8,6,0,-8,8,6],'#722e21','#ffbd75');
     shape([0,-3,0,1.4],null,'#ffe8a6',2);dot(0,3.8,1,'#ffe8a6')
@@ -189,7 +198,12 @@ function mapPoints(){
   const marks=[],room=depthAt(PL.x);
   if(room){
     marks.push({type:'passage',...room.exit,n:'Uscita'});
-    for(const t of room.traps)marks.push({type:'trap',x:t.x,z:t.z,n:room.theme=='roots'?'Grata incandescente':room.theme=='ossuary'?'Lance di ghiaccio':room.cave?'Schegge di vetro':'Grata a punte'})
+    const open=WF(room.gateKey),g=room.gate,l=room.lever;
+    marks.push({type:'shortcut',x:g.x,z:g.z,n:open?'Scorciatoia aperta':'Grata chiusa',col:open?'open':'closed'});
+    if(!open)marks.push({type:'shortcut',x:l.x,z:l.z,n:'Leva della scorciatoia',col:'lever'});
+    const jets={vesper:'Getti di vapore',glass:'Getti di cristallo',roots:'Getti di brace',ossuary:'Getti di gelo'};
+    const traps={'^':'Grata a punte',A:'Pedana a dardi',G:jets[room.id],P:'Lama a pendolo'};
+    for(const t of room.traps)marks.push({type:'trap',x:t.x,z:t.z,n:traps[t.k]})
   }else for(const d of DEPTHS)marks.push({type:'passage',...d.entry,n:d.name+(WF(d.boss)?' ✓':'')});
   if(!room&&mapView.zoom>=1.55&&!mapView.hidden.has('zone')){
     for(const {x,z,n} of hamlets)marks.push({type:'village',x,z,n})
@@ -207,7 +221,7 @@ function mapPoints(){
   marks.push({type:'player',n:'Tu',x:PL.x,z:PL.z,yaw:PL.yaw});
   return marks.filter(m=>!mapView.hidden.has(m.type))
 }
-const mapScale=()=>mapView.size*mapView.zoom/(depthAt(PL.x)?96:WORLD_SIZE);
+const mapScale=()=>mapView.size*mapView.zoom/(depthAt(PL.x)?.span??WORLD_SIZE);
 const onMap=(x,z)=>[mapView.size/2+(x-mapView.cx)*mapScale(),mapView.size/2+(z-mapView.cz)*mapScale()];
 const fromMap=(u,v)=>[mapView.cx+(u-mapView.size/2)/mapScale(),mapView.cz+(v-mapView.size/2)/mapScale()];
 function markerNear(u,v){
@@ -242,12 +256,13 @@ function placeSymbols(g,marks,w,space){
 }
 function mapInfo(mark){
   const info=$('#mapInfo'),pin=chartTarget(S.pin),room=depthAt(PL.x);
-  const names={village:'Villaggio abbandonato',goal:'Obiettivo',boss:'Boss facoltativo',fire:'Falò acceso',mate:'Compagno',drop:'Ceneri perdute',passage:room?'Passaggio':'Sotterraneo',trap:'Trappola'};
+  const names={village:'Villaggio abbandonato',goal:'Obiettivo',boss:'Boss facoltativo',fire:'Falò acceso',mate:'Compagno',drop:'Ceneri perdute',passage:room?'Passaggio':'Sotterraneo',trap:'Trappola',shortcut:'Scorciatoia'};
   const target=mark&&mark.type!='player'?mark:pin;
   const location=zoneW(PL.x,PL.z);
   const title=target?(names[target.type]||'Meta personale'):'Posizione attuale';
-  const place=target?target.n:room?room.name:ZN[location.indexOf(max(...location))];
-  const details=target?Math.round(hyp(target.x-PL.x,target.z-PL.z))+' m in linea d’aria':
+  const spot=target||PL,site=!room&&sanctuaryNames[sanctuaryAt(spot.x,spot.z)];
+  const place=target?target.n:room?room.name:site||ZN[location.indexOf(max(...location))];
+  const details=target?(site?site+' · ':'')+Math.round(hyp(target.x-PL.x,target.z-PL.z))+' m in linea d’aria':
      room?(WF(room.boss)?'Miniboss sconfitto':'Miniboss in vita')+'  ·  '+(S.f[room.secret]?'Reliquia raccolta':'Reliquia nascosta'):
      'Falò '+FIRES.filter(f=>S.fires[f.id]).length+'/'+FIRES.length+'  ·  Boss '+BID.filter(id=>WF(id)).length+'/'+BID.length;
   for(const [i,t] of [title,place,details].entries())if(info.children[i].textContent!==t)info.children[i].textContent=t;
@@ -259,8 +274,9 @@ function drawFloorPlan(g,w,d){
   g.save();g.fillStyle=roots?'#281312':ice?'#101b33':d.cave?'#0c2129':'#21191a';g.fillRect(0,0,w,w);
   g.translate(x0,z0);g.scale(s,s);
   g.lineWidth=.09;g.strokeStyle='#e3c68824';
-  for(let i=-48;i<=48;i+=TILE){
-    g.beginPath();g.moveTo(-48,i);g.lineTo(48,i);g.moveTo(i,-48);g.lineTo(i,48);g.stroke()
+  const half=d.span/2;
+  for(let i=-half;i<=half;i+=TILE){
+    g.beginPath();g.moveTo(-half,i);g.lineTo(half,i);g.moveTo(i,-half);g.lineTo(i,half);g.stroke()
   }
   const visible=k=>k&&k!='#'&&(!secretTile(k)||S.f[d.id+'Found']);
   const path=new Path2D();
@@ -287,7 +303,7 @@ function drawMap(){
   v.size=w;
   const res=Math.round(w*clamp(devicePixelRatio,1,2));
   if(chart.width!=res)chart.width=chart.height=res;
-  const room=depthAt(PL.x),span=room?96:WORLD_SIZE,margin=span*(1-1/v.zoom)/2;
+  const room=depthAt(PL.x),span=room?.span??WORLD_SIZE,margin=span*(1-1/v.zoom)/2;
   const mid=(WORLD_MIN+WORLD_MAX)/2,X=room?room.cx:mid,Z=room?0:mid;
   v.cx=clamp(v.cx,X-margin,X+margin);v.cz=clamp(v.cz,Z-margin,Z+margin);
   if(v.room!==room||!v.initialized){
@@ -295,7 +311,7 @@ function drawMap(){
     $('#map h1').textContent=room?room.name:'Terre di Cenere';
     for(const [i,key] of Object.keys(mapTypes).entries()){
       const button=$('#legend').children[i];
-      button.style.display=(room?key=='zone':key=='trap')?'none':'';
+      button.style.display=(room?key=='zone':key=='trap'||key=='shortcut')?'none':'';
       button.lastChild.textContent=room&&key=='passage'?'Uscita':room&&key=='boss'?'Miniboss':mapTypes[key]
     }
   }
@@ -321,7 +337,7 @@ function drawMap(){
     mapRose(g,w-rose*1.9,rose*2.15,rose);
     space.push([w-rose*1.9,rose*2.15,rose*1.2,rose*1.6])
   }
-  const meters=room?(v.zoom<2?10:4):v.zoom<2?50:v.zoom<4?25:10,len=meters*mapScale();
+  const meters=room?(v.zoom<2?10:4):v.zoom<2?100:v.zoom<4?50:v.zoom<6?25:10,len=meters*mapScale();
   g.font='bold 12px Georgia';g.lineWidth=3;g.strokeStyle='#2c1f17';g.fillStyle='#fff0c1';
   g.strokeText(meters+' m',21+len/2,w-29);g.fillText(meters+' m',21+len/2,w-29);
   g.fillStyle='#3d281c';g.fillRect(20,w-24,len+2,6);g.fillStyle='#fff0c1';g.fillRect(21,w-23,len/2,4);
@@ -360,13 +376,15 @@ function drawMap(){
   for(const m of marks){
     if(m.u<0||m.v<0||m.u>w||m.v>w)continue;
     mapSymbol(g,m.type,m.u,m.v,m.yaw,m.col);
-    if(m!==hover&&(['goal','drop','mate'].includes(m.type)||room&&m.type=='boss'||m.night||v.zoom>=1.55&&['boss','fire','passage','village'].includes(m.type)))
+    if(m!==hover&&(['goal','drop','mate'].includes(m.type)||room&&['boss','shortcut'].includes(m.type)||m.night||v.zoom>=1.55&&['boss','fire','passage','village'].includes(m.type)))
       label(m.n,m.u,m.v,m.type)
   }
   if(!room&&!v.hidden.has('zone')&&v.zoom<2.6){
     for(const [i,[x,z]] of zoneLabels.entries()){
       const [u,y]=onMap(x,z);if(u>0&&u<w&&y>0&&y<w)label(ZN[i],u,y,'zone')
     }
+    const [u,y]=onMap(-60,398);
+    if(u>0&&u<w&&y>0&&y<w)label('Via dei Pellegrini',u,y,'zone')
   }
   if(v.pad){
     g.beginPath();g.arc(...point,8,0,TAU);
@@ -376,13 +394,13 @@ function drawMap(){
   mapInfo(hover);
   $('#map output').textContent=Math.round(v.zoom*100)+'%';
   $('#map [data-act="out"]').disabled=v.zoom<=1;
-  $('#map [data-act="in"]').disabled=v.zoom>=5;
+  $('#map [data-act="in"]').disabled=v.zoom>=(room?5:8);
   v.last=performance.now()
 }
 
 function mapZoom(factor,u=mapView.size/2,v=mapView.size/2){
   const [x,z]=fromMap(u,v);
-  mapView.zoom=clamp(mapView.zoom*factor,1,5);
+  mapView.zoom=clamp(mapView.zoom*factor,1,depthAt(PL.x)?5:8);
   const [nx,nz]=fromMap(u,v);
   mapView.cx+=x-nx;mapView.cz+=z-nz;drawMap()
 }

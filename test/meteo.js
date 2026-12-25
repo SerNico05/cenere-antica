@@ -81,7 +81,7 @@ const lum=c=>c[0]*.2126+c[1]*.7152+c[2]*.0722;
 check(lum(snowGnd)>lum(clearGnd)+14,'Neve non visibile sul terreno ('+Math.round(lum(clearGnd))+' -> '+Math.round(lum(snowGnd))+')');
 
 // 4. Sotterraneo: meteo visivo spento, vento 0, nessun riflesso acqua
-T.go(526,12,-PI/2);frame();
+T.go(DEPTHS[0].cx,48,-PI/2);frame();
 check(!WEATHER.refl.active&&WEATHER.windX===0&&WEATHER.windZ===0,'Meteo attivo nei sotterranei');
 const uRoom=weatherUniforms(depthAt(PL.x));
 check(uRoom[0]===0&&uRoom[1]===0&&uRoom[2]===0&&uRoom[3]===0,'Uniform meteo non azzerate nei sotterranei');

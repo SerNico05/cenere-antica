@@ -15,7 +15,7 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 
 ## Cosa c'è
 
-- 9 zone in superficie, 4 sotterranei, 17 falò, 13 boss, 4 miniboss e 10 armi
+- 9 zone in superficie, 4 sotterranei, 21 falò, 26 nemici comuni, 13 boss, 4 miniboss e 10 armi
 - Nuoto, immersioni e un tesoro sul fondale
 - Combo, colpi caricati, schivata, parata perfetta, colpo critico, magia
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
@@ -101,9 +101,48 @@ Tra le **20:00 e le 06:00** i Segugi d’Ombra e gli Araldi della Notte si aggir
 
 In gruppo vale l’ora di chi ospita. Solo chi ospita può far avanzare il tempo al falò, mentre nessun boss è in combattimento. Quando lasci il gruppo, ritrovi l’ora del tuo mondo.
 
-## Le nuove vie a ovest e a nord
+## Le strade dei Sigilli
 
-La mappa di superficie misura **672 × 672 metri**. Le due nuove regioni sono facoltative e accessibili anche da una partita già salvata. Il sentiero sul crinale permette di passare dalle Saline alle Alture senza attraversare la Rocca.
+La superficie misura **1024 × 1024 metri**. Le 19 strade collegano 17 falò di superficie e gli ingressi dei quattro sotterranei. Ogni sotterraneo ha un falò interno.
+
+| Sigillo | Percorso | Ultimo falò |
+|---|---|---|
+| Muschio | Da Riva Marcia attraversa la palude e segui la strada verso nord-ovest, oltre il portale verde. | Ultimo Guado |
+| Luna | Dalla Porta di Vael attraversa le rovine verso est. Al bivio segui il viale sotto gli stendardi azzurri. | Viale della Luna |
+| Giuramento | Dalla Cappella vai verso il lago. Al primo bivio a ovest prendi la Via dei Pellegrini verso sud. | Veglia dei Pellegrini |
+
+A sud puoi passare dal Molo Bianco alla Via dei Pellegrini e poi alla Soglia del Cerchio. A est un valico collega Vael alla salita verso Gorm. Cerca le Pietre da Forgia alla torre di guardia, alle tende e alla statua del valico.
+
+I salvataggi precedenti conservano progressi e falò accesi. Il Passo del Titano e la Soglia del Cerchio si trovano ora vicino a Gorm e Morwen. Sulla via di Fenra puoi riposare alle Pietre del Gelo.
+
+## Le sette arene
+
+Quando ti avvicini a un’arena, il nome del luogo compare con il suo epitaffio. Puoi ritrovarlo sulla mappa passando sul simbolo del boss.
+
+- **Santuario delle Radici Marce**. Oltre i bracieri verdi, le radici stringono i pilastri attorno a Ulmarg. Tra i due tronchi pende un seme luminoso.
+- **Cattedrale Spezzata della Luna**. Attraversa la navata tra le due torri. Serin ti aspetta davanti al rosone, sulla mezzaluna d’argento.
+- **Abbazia del Giuramento**. Segui il portico fino alle tre campane. Gli stendardi dei campanili riprendono i colori dei Giurati.
+
+Nella piana le lame votive segnano il **Memoriale delle Ventidue Spade**. Sulle Alture, le costole della **Tana delle Zanne** indicano il rifugio di Fenra, mentre le gru e il volto scolpito nella **Cava del Titano** annunciano Gorm. A sud-est, cerca l’astrolabio del **Cerchio delle Sfere** per trovare Morwen.
+
+## Le pattuglie delle sette vie
+
+Sul sentiero della Veglia, una **Spada Votiva** risponde ai colpi leggeri bloccati con lo scudo. Aggirala oppure spezzale la guardia con un attacco pesante.
+
+| Verso | Nemico | Come reagire |
+|---|---|---|
+| Ulmarg | Verro del Muschio | Aspetta che parta e schiva la carica di lato. |
+| Serin | Arciera del Rosone | Cambia direzione fra la prima e la seconda freccia. |
+| Tre Giurati | Penitente dei Giurati | Aspetta la falciata ritardata e schiva anche l’affondo. |
+| Fenra | Zanna di Brina | Dopo il balzo, para il morso prima che si ritiri. |
+| Gorm | Spaccaroccia | Evita la fila di fratture che parte dal maglio. |
+| Morwen | Astrolatra | Esci dal triangolo di sigilli viola prima che esplodano. |
+
+Nella sezione **Nemici** della wiki puoi cercare i 26 avversari per nome o luogo. Seleziona un ritratto per ingrandirlo.
+
+## Le regioni facoltative a ovest e a nord
+
+Il sentiero sul crinale permette di passare dalle Saline alle Alture senza attraversare la Rocca.
 
 ### Saline di Mirra
 
@@ -128,11 +167,20 @@ Sulla carta **M** cerca i quattro archi turchesi. Avvicinati al portale tra i br
 - **Radici del Rogo**. Al bivio a sud della Fornace Spenta prendi la strada verso est. Oltre le radici incandescenti ti attende Malcor.
 - **Ossario del Gelo**. Sali dal sentiero del Titano verso le Alture. Cerca il portale fra le due statue, prima della svolta a ovest verso l’osservatorio. Soren sorveglia l’arena.
 
-Sottoterra **M** mostra i corridoi e i triangoli delle trappole. Salta con **F** quando la grata si illumina oppure aspetta che le punte rientrino. Ogni sotterraneo ha una reliquia nascosta e un miniboss con una ricompensa distinta. Puoi risalire dall’ingresso in qualsiasi momento fuori dal combattimento con il miniboss. Dopo la vittoria compare una seconda uscita al centro dell’arena.
+Ogni sotterraneo è un labirinto di **21 × 21 caselle** con due Pietre da Forgia, una reliquia nascosta e un miniboss. Premi **M** per vedere i corridoi, le trappole, la leva e lo stato della grata. Aziona la leva con **E** per aprire un passaggio più breve dal falò all’arena. La scorciatoia rimane aperta dopo la morte e il riposo, fino al nuovo ciclo. In cooperativa chiunque può tirare la leva e il passaggio resta aperto nel mondo di chi ospita.
+
+- **Punte**. Salta con **F** quando la grata si illumina oppure aspetta che le punte rientrino.
+- **Pendoli**. Passa subito dopo che la lama ha attraversato il centro del corridoio.
+- **Dardi**. Costeggia la pedana o saltala. Se scatta, schiva o para rivolto verso le bocchette sul muro.
+- **Getti**. Aspetta che si spengano prima di attraversare la fascia luminosa.
+
+Nelle Catacombe salta l’onda del **Portatore del Vespro**. Nelle Grotte, la **Scheggia Speculare** incrocia le lame prima dello scatto. Nelle Radici, allontanati dai cerchi del **Seminatore di Brace**. Nell’Ossario, il **Custode dei Feretri** fa spuntare una colonna di gelo poco dopo il primo affondo.
+
+Il sigillo a terra annuncia un’imboscata di due nemici. Dopo il riposo al falò possono tornare. Fuori dal combattimento con il miniboss puoi risalire dal portale d’ingresso. Dopo la vittoria compare una seconda uscita al centro dell’arena.
 
 ## I Tre Giurati e il terzo Sigillo
 
-Per aprire la Rocca Cinerea servono i Sigilli di Ulmarg, di Serin e dei Tre Giurati. Cerca il **Sigillo del Giuramento** nel **Chiostro del Giuramento**, a ovest della strada che sale verso il ponte della Rocca. Il falò più vicino è **Soglia della Rocca**.
+Per aprire la Rocca Cinerea servono i Sigilli di Ulmarg, di Serin e dei Tre Giurati. Cerca il **Sigillo del Giuramento** nel **Chiostro del Giuramento**, a sud-ovest della Cappella. Dal falò **Veglia dei Pellegrini** prosegui verso ovest fino all’ingresso del Chiostro.
 
 **Varen** (alabarda), **Kael** (katana e pugnale) e **Liora** (scettro-campana) condividono un’unica barra vita. Prima si alternano in prima linea (*Il Coro dei Tre*), poi Liora si sacrifica potenziando i due compagni (*Il Primo Sacrificio*), infine Kael si fonde in Varen dando vita a un’unica entità che combina gli attacchi di tutti e tre (*Il Giurato Unico*).
 
@@ -144,7 +192,7 @@ Se avevi già aperto la Rocca in un vecchio salvataggio, il cancello resta apert
 
 ![La carta con i tre Sigilli e le arene facoltative](wiki/img/mappa-gioco.jpg)
 
-Premi **M** per aprire la carta. Con la rotella ingrandisci fino a 5×, trascinando sposti la vista. **Panoramica** torna alla carta intera. I filtri mostrano o nascondono obiettivi, boss facoltativi, falò accesi, nomi delle zone e sotterranei.
+Premi **M** per aprire la carta. Con la rotella ingrandisci fino a 8× in superficie e 5× nei sotterranei. Trascina per spostare la vista. **Panoramica** torna alla carta intera. I filtri mostrano o nascondono obiettivi, boss facoltativi, falò accesi, nomi delle zone e sotterranei.
 
 Passa su un simbolo per leggerne il nome e la distanza. Fai clic su un luogo per segnare una meta personale, visibile anche sulla bussola in turchese. Il clic destro la cancella. In gruppo le posizioni dei compagni si aggiornano a mappa aperta.
 
@@ -181,6 +229,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `0_shell.html` | Pagina e stile |
 | `1_core.js` | Motore WebGL, mesh, particelle |
 | `2_world.js` | Terreno, zone, edifici, collisioni |
+| `2f_sanctuaries.js` | Santuario di Ulmarg, quattro arene facoltative ed effetti ambientali |
 | `2e_oath.js`, `4ad_oath.js` | Chiostro del Giuramento e scontro con i Tre Giurati |
 | `2c_fortress.js`, `2d_hamlets.js` | Rocca, rovine, santuari, villaggi e accampamenti |
 | `1c_frontier.js`, `4ac_frontier.js` | Paesaggi, nemici e attacchi delle Saline e delle Alture |
@@ -189,6 +238,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `3_actors.js` | Corpi, armi, animazioni |
 | `3b_motion.js` | Abiti, mantelli, appoggio dei piedi e finimenti del cervo |
 | `3c_ascension.js` | Trasformazioni dei guardiani in seconda fase |
+| `3d_bestiary.js`, `4ae_bestiary.js` | Modelli, mosse e attacchi delle pattuglie delle sette vie e dei quattro sotterranei |
 | `4a_state.js` | Armi, nemici, boss, oggetti, salvataggio |
 | `4b_play.js` | Giocatore, intelligenza dei nemici, telecamera |
 | `4c_net.js` | Gioco in gruppo |
@@ -223,5 +273,11 @@ node test/voce.mjs
 La prova in solitaria decodifica i 17 file audio nel browser, controlla il ritardo del tuono e verifica i 42 effetti delle scene, anche quando salti una sequenza.
 
 La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 36 inquadrature su due profili grafici, le scelte al trono e la galleria dei finali. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
+
+La prova del bestiario verifica posizioni, animazioni, attacchi e valori di vita e ceneri nella wiki. Con `node test/solo.mjs --bestiario` salva 26 ritratti e due viste della wiki in cartelle temporanee. Aggiungi `--wiki` per aggiornare i ritratti in `wiki/img` e riesegui `python build.py`.
+
+La prova dei sotterranei verifica i percorsi a grata chiusa e aperta, trappole, imboscate, passaggi segreti e salvataggi. Con `node test/solo.mjs --sotterranei` salva quattro vedute e le relative mappe in una cartella temporanea. Aggiungi `--foto` per aggiornare le quattro vedute nella wiki e riesegui `python build.py`.
+
+Il test delle sette arene verifica i dischi di combattimento, i nomi, gli epitaffi e l’accesso a piedi dai sei falò. Con `node test/solo.mjs --santuari` salva due vedute per arena in una cartella temporanea. Aggiungi `--wiki` per aggiornare le immagini dei sette boss nella wiki.
 
 La prova controlla anche i quattro profili grafici e misura il contrasto dell’ombra del giocatore al mattino e al pomeriggio. Con `node test/solo.mjs --luci` salva anche sei immagini nella cartella temporanea indicata dal comando e simula due configurazioni WebGL con funzionalità ridotte.

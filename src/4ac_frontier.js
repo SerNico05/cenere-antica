@@ -39,8 +39,21 @@ SP.push(
   ['salter',-174,91],['salter',-182,97],['salter',-213,87],['salter',-266,39],
   ['salter',-280,-53],['salter',-274,-78],['wolf',-235,-137],['wolf',-238,-133],
   ['seer',-218,-199],['seer',-146,-236],['seer',-119,-265],['seer',-45,-280],
-  ['seer',124,-209],['seer',86,-260],['seer',43,-280],['salter',192,144]
+  ['seer',124,-209],['seer',86,-260],['seer',43,-280],['salter',192,144],
+  // Pattuglie distanziate lungo gli accessi. Ultimo tratto libero dopo il falò.
+  ['bogtusk',-217,-27],['drowned',-223,-28],['bogtusk',-251,-47],
+  ['moonbow',239,-30],['knight',274,-21],
+  ['guard',-49,207],['hollow',-48,216],['archer',-31,251],['penitent',-32,256],
+  ['penitent',-48,303],['duskHound',-65,321],
+  ['rimefang',-185,-171],['wolf',-189,-175],['rimefang',-187,-244],
+  ['giant',186,-165],['hewer',217,-184],['archer',225,-186],
+  ['orrery',183,208],['orrery',222,240],['wolf',217,244],['shade',213,266],
+  ['salter',-284,155],['archer',-331,210],['votive',-329,216],['giant',-164,296],
+  ['hollow',28,351],['penitent',103,370],['archer',108,367],['duskHound',163,328],
+  ['moonbow',276,-117],['guard',274,-112]
 );
+ITEMS.push({id:'stWatch',k:'stone',x:-336,z:218},{id:'stCamp',k:'stone',x:104,z:362},
+  {id:'stPass',k:'stone',x:272,z:-116});
 
 // La prima bordata avanza di traverso fino al punto mirato. La seconda arriva dal lato opposto.
 EV.broadside=function(e,a){

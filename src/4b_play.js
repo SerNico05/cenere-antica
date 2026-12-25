@@ -160,7 +160,9 @@ function poseP(o){const p=PL,I=HI,g=p.gA||0;if(p.swim&&p.state=='move'){
 /* ===== INTELLIGENZA NEMICA ===== */
 function eMove(e,ang,sp,dt,face){e.spd=sp;e.yaw=turnTo(e.yaw,face,e.T.turn*dt);const r=angDiff(e.yaw,ang);e.mf=cos(r);e.ms=-sin(r);let a=ang;if(e.side>0){e.side-=dt;a+=e.sd*1.25}e.mvx=sin(a)*sp;e.mvz=cos(a)*sp;e.want=sp*dt}
 function startA(e,a){e.an=(e.an||0)+1;e.state='atk';e.t=0;e.atk=a;e.clip=CL[a.c];e.ct=0;e.hit=0;e.evi=0;e.sn=0;e.lp=null;e.chk=0;e.as=a.s*(e.ph2?1.14:1)}
-function pickA(e,d){const L=[];let s=0;for(const a of e.T.A){if(a.ph&&!e.ph2)continue;const c=CL[a.c],r=a.r||(c.hit?c.hit[2]*e.T.scale*(e.T.reach||1):9)*.82+(a.g||0);if(d>r||d<(a.m||0))continue;const w=a.w*(a===e.last?.4:1);L.push([a,w]);s+=w}if(!L.length)return null;let k=rnd(s);for(const[a,w]of L){k-=w;if(k<=0)return a}return L[0][0]}
+function pickA(e,d){
+  if(e.counterUntil>e.time&&d<4.4){e.counterUntil=0;return e.T.A[0]}
+  const L=[];let s=0;for(const a of e.T.A){if(a.ph&&!e.ph2)continue;const c=CL[a.c],r=a.r||(c.hit?c.hit[2]*e.T.scale*(e.T.reach||1):9)*.82+(a.g||0);if(d>r||d<(a.m||0))continue;const w=a.w*(a===e.last?.4:1);L.push([a,w]);s+=w}if(!L.length)return null;let k=rnd(s);for(const[a,w]of L){k-=w;if(k<=0)return a}return L[0][0]}
 function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,dt),T=e.T;let dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz)||.01;const ang=Math.atan2(dx,dz),boss=T.boss;
   if(d>95&&!e.act){e.far=1;return}e.far=0;
   e.time+=dt;e.t+=dt;e.flash=max(0,e.flash-dt);e.cd-=dt;if(e.barT>0)e.barT-=dt;if(e.barT2>0)e.barT2-=dt;if(e.poLock>0)e.poLock-=dt;if(e.stagLock>0)e.stagLock-=dt;if(e.poT>0)e.poT-=dt;else e.po=min(e.maxPo,e.po+dt*e.maxPo*.15);e.spd=0;e.mvx=e.mvz=0;e.want=0;
@@ -202,10 +204,10 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
     const near=T.r+p.T.r+(T.keep||1.2*T.scale);if(d>near)eMove(e,ang,d>near+3.5?T.run:T.sp*1.35,dt,e.side>0?ang+e.sd:ang);else{e.state='wait';e.t=0;e.wT=rnd(.4,1);e.yaw=turnTo(e.yaw,ang,T.turn*dt)}break}
    case'wait':{if(!e.seen){e.state='home';break}if(e.cd<=0||e.t>e.wT&&d>3*T.scale+1){e.state='chase';break}
     const want=(T.keep||2.1*T.scale)+T.r;eMove(e,ang+e.sd*(d<want?2.1:d>want+1.5?.6:1.5),T.sp*.85,dt,ang);if(rnd()<dt*.35)e.sd*=-1;break}
-   case'atk':{const a=e.atk,c=e.clip,h=c.hit,rch=h?h[2]*T.scale*(T.reach||1):0;e.ct+=dt*e.as;const t=e.ct,tr=h?h[0]-.06:.6;
+   case'atk':{const a=e.atk,c=e.clip,h=c.hit,rch=h?h[2]*T.scale*(T.reach||1):0;e.ct+=dt*e.as;const t=e.ct,tr=c.aim??(h?h[0]-.06:.6);
     if(t<tr&&!(c.leap&&t>c.leap[0]))e.yaw=turnTo(e.yaw,ang,T.turn*(t<tr*.75?1.15:.5)*dt);
     if(c.leap&&t>=c.leap[0]&&t<=c.leap[1]){const L=c.leap,u=(t-L[0])/(L[1]-L[0]);if(!e.lp){const D=min(19,max(0,d-1.1*T.scale)),q=(L[1]-L[0])/e.as;e.lp=[dx/d*D/q+(p.lvx||0)*.3,dz/d*D/q+(p.lvz||0)*.3];snd('swingH',e)}e.mvx=e.lp[0];e.mvz=e.lp[1];e.lift=4*L[2]*u*(1-u)*Math.sqrt(T.scale)}else if(c.leap)e.lift=0;
-    if(c.run&&t>c.run[0]&&t<c.run[1]){e.yaw=turnTo(e.yaw,ang,.95*dt);e.spd=T.run*1.75;e.mvx=sin(e.yaw)*e.spd;e.mvz=cos(e.yaw)*e.spd;if(rnd()<.6)emit(e.x,e.y+.2,e.z,rnd(-1,1),rnd(1,2),rnd(-1,1),.8,1,.4,.38,.28,.35,0)}
+    if(c.run&&t>c.run[0]&&t<c.run[1]){if(!c.straight)e.yaw=turnTo(e.yaw,ang,.95*dt);e.spd=T.run*1.75;e.mvx=sin(e.yaw)*e.spd;e.mvz=cos(e.yaw)*e.spd;if(rnd()<.6)emit(e.x,e.y+.2,e.z,rnd(-1,1),rnd(1,2),rnd(-1,1),.8,1,.4,.38,.28,.35,0)}
     else if(a.g&&h&&t>h[0]-.16&&t<h[1]&&d>T.r+p.T.r+.45*T.scale){const s=a.g/(h[1]-h[0]+.16)*e.as;e.mvx=sin(e.yaw)*s;e.mvz=cos(e.yaw)*s}
     if(h&&a.d&&t>=h[0]&&t<=h[1]){if(!e.sn){e.sn=1;snd(T.scale>1.2?'swingH':'swing',e);if(e.type=='serin'&&e.ph2&&a.c!='thrust'&&!a.ev&&rnd()<.6)EV.wave(e)}
       eHit(e);if(e.state!='atk')break}
@@ -252,7 +254,9 @@ function findNear(){const p=PL;if(p.state!='move')return null;if(!p.swim&&critT(
   if(hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
   if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:hasSeals()?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
 function interact(){const n=G.near;if(!n)return;
-  if(n.k=='passage')passage(n.d,n.out);
+  if(n.k=='lever')pullLever(n.d);
+  else if(n.k=='barred')tip('La leva si trova oltre la grata. Cerca un’altra strada.',4);
+  else if(n.k=='passage')passage(n.d,n.out);
   else if(n.k=='fire'){if(inFight())return toast('Non mentre combatti',1.5);dismount();const f=n.f;if(!S.fires[f.id]){S.fires[f.id]=1;S.fire=f.id;save();snd('fireon');big('FALÒ ACCESO',f.n,2.4,'#e8b45a');burst(f.x,hAt(f.x,f.z)+.6,f.z,60,5,1.3,.4,FXD.ash,-1);PL.hp=mHP();PL.fl=mFL();PL.fp=mFP()}else restAt(f)}
   else if(n.k=='item'){const i=n.i;S.f[i.id]=1;snd('item');if(i.k=='seed'){S.seeds++;PL.fl++}else if(i.k=='stone')S.stone++;else if(WPN[i.k])addWp(i.k);const nm=WPN[i.k]?[WPN[i.k].n,'premi {swap} per impugnarla, o sceglila a un falò']:INAME[i.k];toast(`${nm[0]}: ${nm[1]}`,4);save()}
   else if(n.k=='drop'){S.souls+=S.drop.n;toast(`Recuperate ${S.drop.n} ceneri`,2.5);burst(S.drop.x,hAt(S.drop.x,S.drop.z)+.6,S.drop.z,40,3,1,.3,FXD.ash,-1);S.drop=null;snd('item');save()}

@@ -1,8 +1,8 @@
 /* ===== MONDO ===== */
-const WORLD_MIN=-352,WORLD_MAX=320,WORLD_SIZE=WORLD_MAX-WORLD_MIN;
+const WORLD_MIN=-512,WORLD_MAX=512,WORLD_SIZE=WORLD_MAX-WORLD_MIN;
 const LIMIT_MIN=WORLD_MIN+18,LIMIT_MAX=WORLD_MAX-18;
 const CELL=2,GN=WORLD_SIZE/CELL+1,CH=32,CNN=WORLD_SIZE/CH,NCOL=WORLD_SIZE/8;
-const ARENAS={triad:{x:-38,z:-46,r:21},nivara:{x:54,z:-38,r:19,night:true},beast:{x:-185,z:5,r:22},serin:{x:190,z:-15,r:19},king:{x:0,z:-182,r:25},veglia:{x:62,z:66,r:24,open:1},fenra:{x:-185,z:-165,r:20},gorm:{x:185,z:-165,r:22},morwen:{x:185,z:208,r:20},
+const ARENAS={triad:{x:-166,z:360,r:21},nivara:{x:54,z:-38,r:19,night:true},beast:{x:-370,z:-155,r:22},serin:{x:366,z:-15,r:19},king:{x:0,z:-182,r:25},veglia:{x:62,z:66,r:24,open:1},fenra:{x:-255,z:-320,r:20},gorm:{x:311,z:-292,r:22},morwen:{x:298,z:309,r:20},
  neride:{x:-185,z:155,r:20},vark:{x:212,z:84,r:21},
  salmar:{x:-284,z:10,r:23},eidra:{x:0,z:-283,r:24}};
 for(const d of DEPTHS)ARENAS[d.boss]=d.arena;
@@ -14,13 +14,13 @@ function fbm(x,y,o=4){let a=.5,s=0;while(o--){s+=a*vn(x,y);x=x*2.03+17.1;y=y*2.0
 // I due rami meridionali si innestano sulla strada della cappella.
 const ROADS=[
  [[0,196,4],[5,150,5],[-8,110,5],[4,75,4.6],[0,40,4]],
- [[0,40,4],[-40,48,3],[-95,45,.5],[-130,28,-1.6],[-185,5,-1.7]],
- [[0,40,4],[50,34,5],[98,25,6],[112,14,6],[150,12,6],[172,8,6],[190,-15,6]],
+ [[0,40,4],[-40,48,3],[-95,45,.5],[-130,28,-1.6],[-185,5,-1.7],[-219,-28,-1.4],[-255,-48,-.4],[-271,-85,4],[-322,-121,-1],[-370,-155,-1]],
+ [[0,40,4],[50,34,5],[98,25,6],[112,14,6],[150,12,6],[172,8,6],[190,-15,6],[236,-32,7],[282,-19,10],[312,-15,12],[366,-15,12]],
  [[0,40,4],[2,0,6],[0,-40,9],[0,-84,14],[0,-182,14]],
  [[0,40,4],[-45,0,8],[-95,-70,10],[-125,-120,9]],
- [[-125,-120,9],[-158,-146,10],[-185,-165,10]],
- [[98,25,6],[89,-16,7],[96,-64,9],[118,-112,11],[148,-138,12],[185,-165,12]],
- [[5,150,5],[45,147,5.5],[112,152,6],[127,182,7],[146,208,6],[185,208,6]],
+ [[-125,-120,9],[-158,-146,10],[-185,-165,10],[-192,-214,17],[-185,-254,22],[-215,-288,25],[-255,-320,25]],
+ [[98,25,6],[89,-16,7],[96,-64,9],[118,-112,11],[148,-138,12],[185,-165,12],[221,-184,14],[248,-219,17],[264,-263,21],[311,-292,21]],
+ [[5,150,5],[45,147,5.5],[112,152,6],[127,182,7],[146,208,6],[185,208,6],[221,241,8],[212,277,10],[246,301,11],[272,309,11],[298,309,11]],
  [[5,150,5],[-34,164,5],[-74,162,4],[-105,155,.6]],
  [[112,152,6],[120,120,7],[139,94,10],[170,94,11],[212,84,12]],
  // Le diramazioni iniziano su un sentiero esistente alla stessa quota.
@@ -28,26 +28,61 @@ const ROADS=[
  [[-125,-120,9],[-125,-180,13],[-154,-225,18],[-125,-261,24],[-81,-285,28],[-37,-283,29],[0,-283,29]],
  [[118,-112,11],[125,-185,15],[116,-235,22],[70,-268,26],[37,-283,29],[0,-283,29]],
  [[-284,10,-.7],[-287,-33,-.4],[-271,-85,4],[-239,-123,10],[-232,-190,15],[-192,-214,17],[-154,-225,18]],
- [[120,120,7],[156,139,8],[195,148,8],[233,144,6]]];
-const FLATS=[[-38,-46,23,10,10],[54,-38,20,11,5.8],[0,188,17,16,4],[-46,122,13,12,5],[62,66,15,12,6],[0,40,10,12,4],[-185,5,24,10,-1.7],[-95,45,8,10,.5],[150,12,34,24,6],[190,-15,22,10,6],[98,25,9,10,6],[-125,-120,11,12,9],[75,140,12,14,6],[130,-120,14,16,11],[-185,-165,22,12,10],[185,-165,24,12,12],[185,208,22,12,6],
+ [[120,120,7],[156,139,8],[195,148,8],[233,144,6]],
+ // Via dei Pellegrini, anello del sud e valico orientale.
+ [[-34,164,5],[-51,211,6],[-30,253,8],[-47,301,10],[-81,340,14],[-110,360,15],[-166,360,15]],
+ [[-47,301,10],[25,350,13],[104,370,9],[163,329,10],[212,277,10]],
+ [[-252,62,-.3],[-286,157,5],[-332,214,11],[-263,280,8],[-165,296,10],[-81,340,14]],
+ [[236,-32,7],[274,-79,10],[276,-116,14],[221,-184,14]]];
+const FLATS=[
+ [-370,-155,35,18,-1],[-319,-126,10,12,-1],[366,-15,34,18,12],[310,-9,10,10,12],
+ [-166,360,34,18,15],[-108,366,10,12,15],[-255,-320,31,16,25],[-219,-286,10,12,25],
+ [311,-292,33,18,21],[265,-258,10,10,21],[298,309,31,18,11],[246,307,10,12,11],
+ [-332,214,14,12,11],[104,370,14,12,9],[276,-116,13,12,14],
+ [54,-38,20,11,5.8],[0,188,17,16,4],[-46,122,13,12,5],[62,66,27,10,6],[0,40,10,12,4],[-185,5,24,10,-1.7],[-95,45,8,10,.5],[150,12,34,24,6],[190,-15,22,10,6],[98,25,9,10,6],[-125,-120,11,12,9],[75,140,12,14,6],[130,-120,14,16,11],[-185,-165,22,12,10],[185,-165,24,12,12],[185,208,22,12,6],
  [-148,155,31,24,-10],[-185,155,24,13,-1.1],[-105,155,8,14,.6],
  [-149,42,7,10,-7],[212,84,24,16,12],[165,94,16,14,11],
  [-313,5,12,8,-1.7],[-276,-21,10,5,-2],[-231,47,10,7,-1.2],[-284,10,26,10,-.7],[-250,61,13,7,-.3],[-221,88,9,7,.2],[-288,-32,7,10,-.4],
  [0,-283,29,14,29],[-80,-284,12,10,28],[-130,-259,10,9,24],[72,-266,9,10,26],
  [233,137,10,11,6],[112,-245,12,12,22]];
 const BZ=[-212,-92]; // castello in z
-function roadAt(x,z){let bd=1e9,bh=0;for(const r of ROADS)for(let i=0;i<r.length-1;i++){const a=r[i],b=r[i+1],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz),0,1),d=hyp(a[0]+dx*t-x,a[1]+dz*t-z);if(d<bd){bd=d;bh=lerp(a[2],b[2],t*t*(3-2*t))}}return[bd,bh]}
-// Le acque basse si alternano alle lingue di sale. Il passo sale dietro la Rocca.
-const saltWeight=(x,z)=>sstep(-201,-250,x)*sstep(-155,-64,z)*sstep(174,96,z);
-const dawnWeight=(x,z)=>sstep(-193,-247,z)*sstep(287,188,abs(x))*(1-sstep(56,35,abs(x))*sstep(-246,-222,z));
+// Calcola una volta i vettori dei tratti. La griglia interroga tutta la rete per ogni vertice.
+const segments=ROADS.flatMap(r=>r.slice(1).map(([x,z,h],i)=>{
+  const [ax,az,ah]=r[i],dx=x-ax,dz=z-az;
+  return {ax,az,ah,dx,dz,h,inv:1/(dx*dx+dz*dz)}
+}));
+function roadAt(x,z){
+  let bd=Infinity,bh=0;
+  for(const s of segments){
+    const u=x-s.ax,v=z-s.az,t=clamp((u*s.dx+v*s.dz)*s.inv,0,1);
+    const dx=u-t*s.dx,dz=v-t*s.dz,d=dx*dx+dz*dz;
+    if(d<bd){bd=d;bh=lerp(s.ah,s.h,t*t*(3-2*t))}
+  }
+  return [Math.sqrt(bd),bh]
+}
+// La palude segue il guado fra le saline e il passo del nord.
+function mireWeight(x,z){
+  const u=x+185,v=z-5,t=clamp(-(u*185+v*160)/(185*185+160*160),0,1);
+  return max(1-sstep(52,84,hyp(x+150,z-20)),1-sstep(32,64,hyp(u+185*t,v+160*t)))
+}
+const saltWeight=(x,z,sw=mireWeight(x,z))=>sstep(-201,-250,x)*sstep(-155,-64,z)*sstep(174,96,z)*(1-sw);
+function dawnWeight(x,z){
+  if(z>-173)return 0;
+  // La linea della neve segue il crinale e lascia scoperto il retro della Rocca.
+  const ridge=z+38*(vn(x*.018,11)-.5)*sstep(84,165,abs(x));
+  return sstep(-193,-247,ridge)*sstep(440,340,abs(x))*(1-sstep(56,35,abs(x))*sstep(-246,-222,z))
+}
 function genH(x,z){
   let h=(fbm(x*.011+50,z*.011+50)-.47)*36+(fbm(x*.05+9,z*.05,2)-.37)*3+6;
-  const sw=1-sstep(52,84,hyp(x+150,z-20));h=lerp(h,-2.5+(fbm(x*.07,z*.07,3)-.44)*3.4,sw);
-  const salt=saltWeight(x,z),dawn=dawnWeight(x,z);
-  if(salt>0)h=lerp(h,-2.62+2.35*sin(.099*x+.028*z)*cos(.083*z)+.92*(fbm(.13*x,.13*z)-.5),salt);
+  const sw=mireWeight(x,z);h=lerp(h,-2.5+(fbm(x*.07,z*.07,3)-.44)*3.4,sw);
+  const salt=saltWeight(x,z,sw),dawn=dawnWeight(x,z);
+  if(salt>0){
+    const shoals=fbm(.021*x,.021*z,3)-.44;
+    h=lerp(h,-2.62+1.35*sin(.079*x+.028*z+4*shoals)*cos(.063*z)+6*shoals+.92*(fbm(.13*x,.13*z)-.5),salt)
+  }
   if(dawn>0)h=lerp(h,23+(fbm(.019*x,.018*z)-.41)*28+sin(.07*x+.11*z)*2.6,dawn);
   const edge=min(x-WORLD_MIN,WORLD_MAX-x,z-WORLD_MIN,WORLD_MAX-z);h+=sstep(48-9*salt,6,edge)*(46-14*dawn)*(.5+fbm(x*.035,z*.035));
-  for(const f of FLATS){const w=1-sstep(f[2],f[2]+f[3],hyp(x-f[0],z-f[1]));if(w>0)h=lerp(h,f[4],w)}
+  for(const f of FLATS){const r=f[2]+f[3];if(abs(x-f[0])>=r||abs(z-f[1])>=r)continue;const w=1-sstep(f[2],r,hyp(x-f[0],z-f[1]));if(w>0)h=lerp(h,f[4],w)}
   const cx=max(abs(x)-58,0),cz=max(BZ[0]-4-z,z-BZ[1]-3,0),cw=1-sstep(1,13,hyp(cx,cz));h=lerp(h,14,cw);
   const r=roadAt(x,z),w=1-sstep(3.5,13,r[0]);return[lerp(h,r[1],w),1-sstep(1.6,4.4,r[0]+(vn(x*.4,z*.4)-.5)*2)]}
 for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const r=genH(i*CELL+WORLD_MIN,j*CELL+WORLD_MIN);HG[j*GN+i]=r[0];RDG[j*GN+i]=r[1]}
@@ -55,9 +90,12 @@ function hAt(x,z){if(depthAt(x))return depthFloor(z);const fx=clamp((x-WORLD_MIN
   if(u+v<1){const a=HG[k];return a+(b-a)*u+(c-a)*v}const d=HG[k+GN+1];return d+(c-d)*(1-u)+(b-d)*(1-v)}
 const grid=(G,x,z)=>G[clamp(Math.round((z-WORLD_MIN)/CELL),0,GN-1)*GN+clamp(Math.round((x-WORLD_MIN)/CELL),0,GN-1)];
 const slopeAt=(x,z)=>hyp(hAt(x+1,z)-hAt(x-1,z),hAt(x,z+1)-hAt(x,z-1))/2;
-function zoneW(x,z){const sw=1-sstep(58,98,hyp(x+150,z-20)),ru=1-sstep(48,84,hyp(x-158,z-5)),ca=sstep(-52,-92,z)*(1-sstep(62,96,abs(x))),fo=(1-sstep(48,88,hyp(x+125,z+120)))*(1-ca);
+function zoneW(x,z){
+  const sw=mireWeight(x,z),ru=1-sstep(48,84,hyp(x-clamp(x,158,366),z+15));
+  const ca=sstep(-52,-92,z)*(1-sstep(62,96,abs(x)));
+  const fo=max(1-sstep(48,88,hyp(x+125,z+120)),1-sstep(60,106,hyp(x+160,z-345)))*(1-ca)*(1-sw);
   const lake=1-sstep(50,74,hyp(x+150,z-155)),crag=1-sstep(36,59,hyp(x-202,z-86));
-  const dawn=dawnWeight(x,z),salt=saltWeight(x,z),base=1-salt-dawn,k=(1-lake-crag)*base;
+  const dawn=dawnWeight(x,z),salt=saltWeight(x,z,sw),base=1-salt-dawn,k=(1-lake-crag)*base;
   return[max(0,1-sw-ru-ca-fo)*k,sw*k,ru*k,ca*k,fo*k,lake*base,crag*base,salt,dawn]}
 const ZN=['Piana dei Caduti','Palude di Morgh','Rovine di Vael','Rocca Cinerea','Bosco Muto','Lago delle Voci','Falesie di Scoria','Saline di Mirra','Alture dell’Aurora'];
 // nebbia, cielo, sole, ambiente alto, ambiente basso, densita
@@ -92,7 +130,7 @@ function losClear(ax,ay,az,bx,by,bz){const d=hyp(bx-ax,by-ay,bz-az),n=Math.ceil(
 /* ---------- oggetti di scena ---------- */
 const CHK=Array.from({length:CNN*CNN},()=>({mb:new MB(2600),y0:1e9,y1:-1e9}));
 const chI=(x,z)=>clamp(Math.floor((z-WORLD_MIN)/CH),0,CNN-1)*CNN+clamp(Math.floor((x-WORLD_MIN)/CH),0,CNN-1);
-function M(x,z,ry=0,s=1,dy=0){const c=CHK[chI(x,z)];c.ext=1;c.mb.wd=c.mb.em=0;c.mb.jit=.09;return c.mb.at(x,hAt(x,z)+dy,z,ry,s)}
+function M(x,z,ry=0,s=1,dy=0){const c=CHK[chI(x,z)];c.mb.wd=c.mb.em=0;c.mb.jit=.09;return c.mb.at(x,hAt(x,z)+dy,z,ry,s)}
 function occ(x,z,r,a){const n=Math.ceil(r/CELL)+1,ci=Math.round((x-WORLD_MIN)/CELL),cj=Math.round((z-WORLD_MIN)/CELL);for(let j=cj-n;j<=cj+n;j++)for(let i=ci-n;i<=ci+n;i++){if(i<0||j<0||i>=GN||j>=GN)continue;const d=hyp(i*CELL+WORLD_MIN-x,j*CELL+WORLD_MIN-z);if(d<r){const k=j*GN+i;OCC[k]=max(OCC[k],a*(1-d/r*.6))}}}
 const LIGHTS=[];const R=RNG(4242),rr=(a,b)=>a+R()*(b-a),pick=a=>a[R()*a.length|0];
 const ST0=0x8d8474,ST1=0x7b7a80,STC=0x6b5f5b;
@@ -129,9 +167,11 @@ function house(x,z,w,d,yaw,h,col,br){const c=cos(yaw),s=sin(yaw),p=(a,b)=>[x+a*c
 function statue(x,z,yaw,s=1){const m=M(x,z,yaw,s);m.box(0,.4,0,1.8,1.3,1.8,ST1);m.cyl(0,1,0,.75,.35,2,7,ST1);m.box(0,3.3,0,.9,.9,.5,ST1,1.2,1);m.blob(0,4.1,.05,.3,ST1,1.2);m.limb([-.4,3.5,0],[-.1,2.6,.6],.14,.12,5,ST1);m.limb([.4,3.5,0],[.1,2.6,.6],.14,.12,5,ST1);m.box(0,1.95,.65,.12,2,.05,ST1);cCirc(x,z,1.2*s);occ(x,z,3,.5)}
 
 /* ---------- luoghi ---------- */
-const FIRES=[{id:'start',n:'Cappella del Risveglio',x:0,z:176},{id:'cross',n:'Crocevia delle Braci',x:-7,z:38},{id:'swamp',n:'Riva Marcia',x:-96,z:49},{id:'ruins',n:'Porta di Vael',x:98,z:31},{id:'forest',n:'Radura Muta',x:-125,z:-116},{id:'bridge',n:'Soglia della Rocca',x:8,z:-70},{id:'court',n:'Cortile del Re',x:-14,z:-143},{id:'titan',n:'Passo del Titano',x:150,z:-133},{id:'witch',n:'Soglia del Cerchio',x:145,z:202},
+const FIRES=[{id:'start',n:'Cappella del Risveglio',x:0,z:176},{id:'cross',n:'Crocevia delle Braci',x:-7,z:38},{id:'swamp',n:'Riva Marcia',x:-96,z:49},{id:'ruins',n:'Porta di Vael',x:98,z:31},{id:'forest',n:'Radura Muta',x:-125,z:-116},{id:'bridge',n:'Soglia della Rocca',x:8,z:-70},{id:'court',n:'Cortile del Re',x:-14,z:-143},{id:'titan',n:'Passo del Titano',x:265,z:-258},{id:'witch',n:'Soglia del Cerchio',x:246,z:307},
  {id:'shore',n:'Riva dei Sussurri',x:-105,z:159},{id:'kiln',n:'Fornace Spenta',x:163,z:100},
- {id:'salt',n:'Molo Bianco',x:-247,z:60},{id:'dawn',n:'Scala del Cielo',x:-80,z:-279}];
+ {id:'salt',n:'Molo Bianco',x:-247,z:60},{id:'dawn',n:'Scala del Cielo',x:-80,z:-279},
+ {id:'mire',n:'Ultimo Guado',x:-319,z:-126},{id:'lunar',n:'Viale della Luna',x:310,z:-9},
+ {id:'oath',n:'Veglia dei Pellegrini',x:-108,z:366},{id:'frost',n:'Pietre del Gelo',x:-219,z:-286}];
 function buildFire(f,m){m.blob(0,0,0,.75,0x3a3230,.35);for(let i=0;i<7;i++){const a=i/7*TAU;m.blob(cos(a)*.85,.05,sin(a)*.85,.2,0x6d665e,.7)}m.push(0,0,0,-.12,.4,.1);m.box(0,.85,0,.09,1.5,.03,0x9a8f7c);m.box(0,1.45,0,.42,.07,.07,0x6b5530);m.box(0,1.65,0,.06,.35,.06,0x4a3522);m.pop();m.em=1;m.blob(0,.2,0,.34,0xff7a22,.5);m.em=0;cCirc(f.x,f.z,.6,1);LIGHTS.push({x:f.x,y:hAt(f.x,f.z)+1.2,z:f.z,r:13,c:[1.7,.85,.32],fl:1,fire:f})}
 for(const f of FIRES)buildFire(f,M(f.x,f.z));
 // cappella
@@ -153,32 +193,35 @@ for(let i=0;i<12;i++){
   moonStones.push({x,y:hAt(x,z)+h,z});cCirc(x,z,.94,h);occ(x,z,2,.48)
 }
 // arena della Veglia
-for(let i=0;i<12;i++){const a=i/12*TAU;if(i%3)pillar(62+cos(a)*21,66+sin(a)*21,4,ST0,i%2)}for(let i=0;i<22;i++)stuckSword(62+rr(-15,15),66+rr(-15,15));
+for(let i=0;i<12;i++){const a=i/12*TAU;if(i%3)pillar(62+cos(a)*26,66+sin(a)*26,4,ST0,i%2)}
+for(let i=0;i<22;i++){
+  const a=(i+.5)*TAU/22+rr(-.04,.04),d=rr(19,21);
+  stuckSword(62+d*sin(a),66+d*cos(a))
+}
 // palude
-for(let i=0;i<6;i++){const a=i/6*TAU+.4;if(abs(angDiff(a,.4))>.5)tree(-185+cos(a)*24,5+sin(a)*24,2,1.7)}arch(-160.5,15.2,1.175,4.5,5.5,0x5d6350);brazier(-155.3,12.6,[.6,1.3,.4]);brazier(-158.7,20.8,[.6,1.3,.4]);
+for(let i=0;i<6;i++){const a=i/6*TAU+.4;const x=-185+cos(a)*24,z=5+sin(a)*24;if(roadAt(x,z)[0]>5)tree(x,z,2,1.7)}arch(-160.5,15.2,1.175,4.5,5.5,0x5d6350);brazier(-155.3,12.6,[.6,1.3,.4]);brazier(-158.7,20.8,[.6,1.3,.4]);
 // rovine
 for(const h of[[128,32,5,4,3.3],[146,34,4.5,4,3.04],[166,32,5,4,3.25],[126,-6,4.5,4,.1],[146,-11,5,4.5,-.1],[164,-14,3.6,3.6,.12]])house(...h,rr(4,6.5),ST1,.28);
 tower(176,42,3.6,17,ST1);tower(112,44,3,8,ST1);tower(150,-34,3.4,14,ST1);
 for(let x=112;x<172;x+=9){pillar(x,18.5,4.6,ST1,R()<.45);pillar(x,6,4.6,ST1,R()<.45)}arch(105,19.5,-.905,5.5,6.5,ST1);
-for(let i=0;i<14;i++){const a=i/14*TAU;if(abs(angDiff(a,2.23))>.32)pillar(190+cos(a)*20.5,-15+sin(a)*20.5,6.5,ST1,i%4==1)}
 for(const p of[[108,23.3],[102,15.7],[140,16.5],[160,7],[178,9]])brazier(...p,[.4,.75,1.7]);statue(156,21,PI,1.1);statue(134,3,0,1.1);
 // bosco
 for(let i=0;i<8;i++){const a=i/8*TAU;if(i==6)continue;const m=M(-125+cos(a)*13,-120+sin(a)*13,R());m.box(0,1.2,0,1.1,rr(2.6,4.2),.7,0x66706c,.7);cCirc(-125+cos(a)*13,-120+sin(a)*13,.7)}
 // tana di Fenra: pietre ritte e ossa
-for(let i=0;i<13;i++){const a=i/13*TAU;if(abs(angDiff(a,.6))<.3)continue;const x=-185+cos(a)*21.5,z=-165+sin(a)*21.5;M(x,z,R()).box(0,1.5,0,1.5,rr(3,5.5),1,0x7d8890,.6);cCirc(x,z,.9);occ(x,z,2.4,.45)}
-for(let i=0;i<16;i++){const a=rr(0,TAU),d=rr(6,18),m=M(-185+cos(a)*d,-165+sin(a)*d,R()*TAU);m.limb([0,.08,0],[rr(.5,1.1),.12,0],.05,.05,4,0xd9d2bd);m.blob(0,.1,0,.1,0xd9d2bd);if(R()<.4)for(let k=0;k<4;k++)m.limb([k*.22,.05,.3],[k*.22+.05,.75,.55],.04,.015,4,0xd9d2bd)}
-brazier(-167,-157,[.45,.95,1.5]);brazier(-171,-148,[.45,.95,1.5]);
+for(let i=0;i<13;i++){const a=i/13*TAU;if(abs(angDiff(a,.6))<.3)continue;const x=ARENAS.fenra.x+cos(a)*21.5,z=ARENAS.fenra.z+sin(a)*21.5;M(x,z,R()).box(0,1.5,0,1.5,rr(3,5.5),1,0x7d8890,.6);cCirc(x,z,.9);occ(x,z,2.4,.45)}
+for(let i=0;i<16;i++){const a=rr(0,TAU),d=rr(6,18),m=M(ARENAS.fenra.x+cos(a)*d,ARENAS.fenra.z+sin(a)*d,R()*TAU);m.limb([0,.08,0],[rr(.5,1.1),.12,0],.05,.05,4,0xd9d2bd);m.blob(0,.1,0,.1,0xd9d2bd);if(R()<.4)for(let k=0;k<4;k++)m.limb([k*.22,.05,.3],[k*.22+.05,.75,.55],.04,.015,4,0xd9d2bd)}
+brazier(-234,-312,[.45,.95,1.5]);brazier(-242,-302,[.45,.95,1.5]);
 // cava di Gorm: massi enormi
-for(let i=0;i<15;i++){const a=i/15*TAU;if(abs(angDiff(a,2.5))<.28)continue;rock(185+cos(a)*24.5,-165+sin(a)*24.5,rr(2.2,3.6),0x7d766c)}
-for(let i=0;i<12;i++){const a=rr(0,TAU),d=rr(8,19);M(185+cos(a)*d,-165+sin(a)*d,R()).blob(0,.05,0,rr(.2,.45),0x7d766c,.7)}
-brazier(164,-155);brazier(169,-147);
+for(let i=0;i<15;i++){const a=i/15*TAU;if(abs(angDiff(a,2.5))<.28)continue;rock(ARENAS.gorm.x+cos(a)*26.5,ARENAS.gorm.z+sin(a)*26.5,rr(2.2,3.6),0x7d766c)}
+for(let i=0;i<12;i++){const a=rr(0,TAU),d=rr(8,19);M(ARENAS.gorm.x+cos(a)*d,ARENAS.gorm.z+sin(a)*d,R()).blob(0,.05,0,rr(.2,.45),0x7d766c,.7)}
+brazier(287,-285);brazier(295,-274);
 // cerchio di Morwen: colonne, candele e statue
 for(let i=0;i<14;i++){const a=i/14*TAU;if(abs(angDiff(a,PI))<.3)continue;pillar(ARENAS.morwen.x+cos(a)*21.5,ARENAS.morwen.z+sin(a)*21.5,5.5,0x6d6478,i%3==1)}
 for(let i=0;i<26;i++){const a=i/26*TAU,m=M(ARENAS.morwen.x+cos(a)*12,ARENAS.morwen.z+sin(a)*12);m.cyl(0,0,0,.07,.06,rr(.2,.55),5,0xd8cfb8);m.em=1;m.blob(0,.62,0,.06,0xc27aff,1.4);m.em=0}
 for(const side of[-1,1]){
   const {x,z}=ARENAS.morwen;
-  statue(x+11,z+14*side,side>0?PI-.7:.4-PI,1.1);
-  brazier(x-19.5,z+5*side,[1,.45,1.6])
+  statue(x+13,z+18*side,side>0?PI-.7:.4-PI,1.1);
+  brazier(x-22.5,z+6*side,[1,.45,1.6])
 }
 // castello
 {const o={cren:1,seg:3.4},h=10,z0=-211,z1=-92;wall(-55,z1,-9,z1,h,2.2,STC,o);wall(9,z1,55,z1,h,2.2,STC,o);wall(-55,z0,-55,z1,h,2.2,STC,o);wall(55,z0,55,z1,h,2.2,STC,o);wall(-55,z0,55,z0,h+3,2.4,STC,o);
@@ -262,13 +305,16 @@ for(const d of DEPTHS){
 }
 buildFrontier();
 /* ---------- vegetazione sparsa ---------- */
-const CLR=[[-38,-46,31],[54,-38,24],[0,186,24],[-46,122,17],[62,66,25],[-185,5,25],[150,14,30],[190,-15,24],[-125,-120,11],[132,-120,14],[75,140,11],[-185,-165,25],[185,-165,28],[185,208,25],[-185,155,27],[-146,155,37],[212,84,31],...frontierClear].concat(FIRES.map(f=>[f.x,f.z,7]),DEPTHS.map(d=>[d.entry.x,d.entry.z,8]));
+// Gallerie e portali proseguono oltre il bordo dei dischi.
+const CLR=[[-125,360,20],[334,-15,21],[-339,-133,19],[281,-273,16],[-226,-297,13],[262,309,14],
+  ...Object.values(ARENAS).filter(a=>!depthAt(a.x)).map(a=>[a.x,a.z,a.r+11]),
+  [0,186,24],[-46,122,17],[-185,5,25],[150,14,30],[190,-15,24],[-125,-120,11],[132,-120,14],[75,140,11],[-146,155,37],...frontierClear].concat(FIRES.map(f=>[f.x,f.z,7]),DEPTHS.map(d=>[d.entry.x,d.entry.z,8]));
 const clear=(x,z,p=0)=>{for(const c of CLR)if(hyp(x-c[0],z-c[1])<c[2]+p)return false;return!(abs(x)<66&&z<-84&&z>-222)&&grid(RDG,x,z)<.05};
-for(let i=0,k=0;i<9000&&k<1130;i++){const x=rr(LIMIT_MIN+6,LIMIT_MAX-6),z=rr(LIMIT_MIN+6,LIMIT_MAX-6);if(!clear(x,z)||slopeAt(x,z)>.75||hAt(x,z)<WATER-1)continue;const w=zoneW(x,z),q=vn(x*.03+5,z*.03);
+for(let i=0,k=0;i<20000&&k<2400;i++){const x=rr(LIMIT_MIN+6,LIMIT_MAX-6),z=rr(LIMIT_MIN+6,LIMIT_MAX-6);if(!clear(x,z)||slopeAt(x,z)>.75||hAt(x,z)<WATER-1)continue;const w=zoneW(x,z),q=vn(x*.03+5,z*.03);
   if(w[7]>.36)continue;
   if(w[8]>.5)snowPine(x,z,rr(.72,1.46));else if(w[6]>.5)tree(x,z,3,rr(.8,1.5));else if(w[5]>.5)tree(x,z,2,rr(.8,1.5));else if(w[4]>.5){if(R()<.95)tree(x,z,1,rr(.9,1.7));else continue}else if(w[1]>.5){if(R()<.4)tree(x,z,2,rr(.8,1.5));else continue}else if(w[3]>.4){if(R()<.35)tree(x,z,3,rr(.8,1.4));else continue}else if(w[2]>.5){if(R()<.15)tree(x,z,3,rr(.7,1));else continue}
   else{if(q<.52&&R()<.86)continue;tree(x,z,z<-70||x>120?1:0,rr(.8,1.4))}k++}
-for(let i=0;i<845;i++){
+for(let i=0;i<1850;i++){
   const x=rr(LIMIT_MIN,LIMIT_MAX),z=rr(LIMIT_MIN,LIMIT_MAX);
   if(!clear(x,z,-3))continue;
   const w=zoneW(x,z);
@@ -281,6 +327,7 @@ for(let i=0;i<70;i++){const x=rr(-110,110),z=rr(50,170);if(clear(x,z))stuckSword
 const hamlets=buildHamlets();
 buildOathFloor();
 buildFortress();
+buildSanctuaries();
 
 /* ---------- terreno ---------- */
 // Al caricamento stima la parte di cielo nascosta dal rilievo in otto direzioni.
@@ -306,17 +353,34 @@ function bakeTerrainAO(){
 bakeTerrainAO();
 const TC=[0x8f8a47,0x4c5537,0x5d6a6c,0x574d49,0x46573c,0x638d79,0x63494b,0xe6c6ab,0xc1d4e5].map(rgb),ROCKC=rgb(0x6f675e),DIRT=rgb(0x8a6f4f),DIRTC=rgb(0x5f5450);
 function groundCol(x,z){const w=zoneW(x,z);const c=[0,0,0];for(let k=0;k<TC.length;k++)for(let a=0;a<3;a++)c[a]+=TC[k][a]*w[k];const n=.82+fbm(x*.06,z*.06,3)*.42;return[[c[0]*n,c[1]*n,c[2]*n],w]}
-for(let cj=0;cj<CNN;cj++)for(let ci=0;ci<CNN;ci++){const c=CHK[cj*CNN+ci],m=c.mb;m.at(0,0,0);m.wd=m.em=0;m.C=null;const S=CH/CELL;
+// Le chiome e le facciate possono sporgere dal blocco su cui poggiano.
+function boundScenery(c,m){
+  let pad=1;
+  for(let i=0;i<m.n*5;i+=5){
+    const x=m.f[i]-c.x,y=m.f[i+1],z=m.f[i+2]-c.z;
+    pad=max(pad,-x,x-CH,-z,z-CH);c.y0=min(c.y0,y);c.y1=max(c.y1,y)
+  }
+  c.pad=pad+1
+}
+for(let cj=0;cj<CNN;cj++)for(let ci=0;ci<CNN;ci++){
+  const c=CHK[cj*CNN+ci],m=c.mb;
+  c.x=ci*CH+WORLD_MIN;c.z=cj*CH+WORLD_MIN;boundScenery(c,m);
+  m.at(0,0,0);m.wd=m.em=0;m.C=null;const S=CH/CELL;
   for(let j=0;j<S;j++)for(let i=0;i<S;i++){const gi=ci*S+i,gj=cj*S+j,k=gj*GN+gi,x=gi*CELL+WORLD_MIN,z=gj*CELL+WORLD_MIN,a=HG[k],b=HG[k+1],d=HG[k+GN],e=HG[k+GN+1];
     c.y0=min(c.y0,a,b,d,e);c.y1=max(c.y1,a,b,d,e);const[g,w]=groundCol(x+1,z+1),rd=(RDG[k]+RDG[k+1]+RDG[k+GN]+RDG[k+GN+1])/4,sl=hyp(b-a+e-d,d-a+e-b)/(2*CELL);
     let col=mix3(g,ROCKC,sstep(.6,1.05,sl));col=mix3(col,w[8]>.5?[.47,.54,.67]:w[7]>.5?[.77,.57,.45]:w[3]>.4?DIRTC:DIRT,rd*.9);if(min(a,b,d,e)<WATER+.35)col=mix3(col,w[7]>.5?[.96,.55,.48]:w[5]>.5?[.2,.52,.52]:[.2,.2,.13],.6);
     const o1=1-(OCC[k]+OCC[k+1]+OCC[k+GN])/3,o2=1-(OCC[k+1]+OCC[k+GN]+OCC[k+GN+1])/3,t=(hs(gi,gj)-.5)*.055;
     m.tri([x,a,z],[x,d,z+CELL],[x+CELL,b,z],col,o1-1+t);m.tri([x+CELL,b,z],[x,d,z+CELL],[x+CELL,e,z+CELL],col,o2-1-t)}
-  c.x=ci*CH+WORLD_MIN;c.z=cj*CH+WORLD_MIN;if(c.ext){c.y1+=27;c.y0-=2}if(c.z<-160&&abs(c.x+16)<80)c.y1+=50;c.m=m.done();c.mb=null;c.gr=null}
+  c.y0-=1;c.y1+=2;c.m=m.done();c.mb=null;c.gr=null}
 
 /* ---------- erba (generata solo vicino al giocatore) ---------- */
 function makeGrass(c,ci){const r=RNG(ci*7919+3),m=new MB(6000);m.jit=.1;const gc=[0xb3a34f,0x66723c,0x71837f,0x6b5a50,0x5a6f45,0x74bb99,0xbd6244,0xe38a61,0xa3bdd9].map(rgb);
-  for(let i=0;i<980;i++){const x=c.x+r()*CH,z=c.z+r()*CH,w=zoneW(x,z);if(abs(x)<57&&z<-90&&z>-214||w[3]>.5&&r()<.82)continue;if(w[2]>.5&&r()<.5||(w[7]>.4||w[8]>.4)&&r()<.94)continue;if(vn(x*.11,z*.11)<.3)continue;if(grid(RDG,x,z)>.35||grid(OCC,x,z)>.42&&w[4]<.5)continue;const y=hAt(x,z);if(y<WATER-.1||slopeAt(x,z)>.8)continue;
+  const paved=[ARENAS.beast,ARENAS.morwen,ARENAS.veglia,ARENAS.serin,ARENAS.triad]
+    .filter(a=>abs(a.x-c.x-CH/2)<CH/2+a.r&&abs(a.z-c.z-CH/2)<CH/2+a.r);
+  for(let i=0;i<980;i++){
+    const x=c.x+r()*CH,z=c.z+r()*CH;
+    if(paved.some(a=>hyp(x-a.x,z-a.z)<a.r-1))continue;
+    const w=zoneW(x,z);if(abs(x)<57&&z<-90&&z>-214||w[3]>.5&&r()<.82)continue;if(w[2]>.5&&r()<.5||(w[7]>.4||w[8]>.4)&&r()<.94)continue;if(vn(x*.11,z*.11)<.3)continue;if(grid(RDG,x,z)>.35||grid(OCC,x,z)>.42&&w[4]<.5)continue;const y=hAt(x,z);if(y<WATER-.1||slopeAt(x,z)>.8)continue;
     let k=0;for(let q=1;q<w.length;q++)if(w[q]>w[k])k=q;const o=1-grid(OCC,x,z)*.6,f=.85+r()*.35,g=gc[k],h=(k==1?.95:.5)*(.6+r()*.9);
     if(k!=3&&hs(i,ci)<.13&&vn(x*.18,z*.18)>.48){
       // Fiori di campo a gruppi, con lo stesso vento e distanza dell'erba.
@@ -337,7 +401,7 @@ const BIGTREE=(()=>{const m=new MB(16000),r=RNG(31);m.jit=.12;const bark=0x2c222
     if(k<4){const c=k?3:8;for(let i=0;i<c;i++){const a=i/c*TAU+r(),s=k?.75:1;br(q,[d[0]*.5+cos(a)*s,.35+r()*.6,d[2]*.5+sin(a)*s*.7],l*(k?.62:.5)*(.8+r()*.4),w*(k?.52:.36),k+1)}}
     else{m.em=.75;m.blob(q[0],q[1],q[2],3+r()*4,r()<.5?0xb8501e:0x8a3a1e,.6);m.em=0}};
   for(let i=0;i<7;i++){const a=i/7*TAU;m.limb([cos(a)*46,-20,sin(a)*40],[cos(a)*14,34,sin(a)*14],6,9,6,bark,false)}
-  br([0,-30,0],[0,1,0],150,22,0);for(let i=0;i<m.n;i++){m.f[i*5]+=-40;m.f[i*5+2]-=430}return m.done()})();
+  br([0,-30,0],[0,1,0],150,22,0);for(let i=0;i<m.n;i++){const j=i*5;m.f[j]=m.f[j]*1.36-54;m.f[j+1]*=1.36;m.f[j+2]=m.f[j+2]*1.36-620}return m.done()})();
 // Il colore dei vertici conserva profondità, peso del lago e peso delle saline.
 const WTR=(()=>{
   const m=new MB(12000);

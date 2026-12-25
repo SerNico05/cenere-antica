@@ -17,6 +17,10 @@ try{
  await W(+wait*1000);log('stato ospite dopo attesa',await C.ev(`return NET.pend.pc.iceConnectionState+' '+NET.pend.pc.connectionState`));
  const t0=Date.now();await H.ev(`const b=${ta(1)};b.value=${JSON.stringify(ans)};b.oninput()`);for(let i=0;i<60;i++){await W(250);if(await C.ev(`return G.mode=='play'&&RPS[0]?.ok`)&&await H.ev(`return G.mode=='play'&&RPS[0]?.ok`))break}
  log('collegati in ms',Date.now()-t0);const st=`return {mode:G.mode,on:NET.on,cl:NET.cl,nome:NET.peers[0].name,ping:NET.peers[0].ping,nemici:EN.length,x:r2(PL.x),z:r2(PL.z),compagno:[r2(RPS[0].x),r2(RPS[0].z),RPS[0].state],worker:!!NET.wk}`;await W(2500);log('host',await H.ev(st));log('ospite',await C.ev(st));
+ const {beast,triad,vesper,roots,ossuary,lever,ambush,plate}=await H.ev(`
+   const d=DEPTHS[0],pos=c=>[c.x,c.z];
+   return {beast:ARENAS.beast,triad:ARENAS.triad,...Object.fromEntries(DEPTHS.map(d=>[d.id,d.arena])),
+     lever:pos(d.lever),ambush:pos(d.ambush),plate:pos(d.traps.find(t=>t.k=='A'))}`);
  const go=(P,x,z,y)=>P.ev(`PL.x=${x};PL.z=${z};PL.y=hAt(${x},${z});PL.vy=0;G.cy=PL.yaw=${y};G.cp=.2;updEnv(0,1);PL.hp=mHP();PL.inv=0;setSt(PL,'move');return 1`);
  // Il mondo segue chi ospita fin dall'ingresso. Un ospite conserva la sua ora.
  if(!await C.ev(`return isNight()&&worldHour()>=22&&S.hour==10&&EN.some(e=>e.T.night)`))throw Error('Ora iniziale del gruppo');
@@ -45,16 +49,16 @@ try{
  // cavalcatura
  await H.ev(`mountT()`);await W(700);log('cervo visto da ospite',await C.ev('return [RPS[0].mount,RPS[0].ok]'));await H.ev(`dismount()`);
  // Il controllo deve funzionare anche su chi ospita, oltre a quello locale.
- await go(H,-170,10,-1.7);await go(C,-160,5,-1.7);await W(850);
+ await go(H,beast.x+15,beast.z+5,-1.7);await go(C,beast.x+25,beast.z,-1.7);await W(850);
  await C.ev(`const i=G.boss.id;send({t:'hit',i,d:600,po:400});send({t:'parry',i});send({t:'crit',i})`);
  await W(450);
  if(!await H.ev(`const e=G.boss;return e.hp==e.mhp&&e.po==e.maxPo&&!e.critD&&e.tg===PL`))throw Error('Colpo o bersaglio fuori arena');
  await C.ev('mountT();if(!PL.mount)throw Error("Cervo fuori arena")');
- await go(C,-170,10,-1.7);await W(500);
+ await go(C,beast.x+15,beast.z+5,-1.7);await W(500);
  if(await C.ev('mountT();return !!PL.mount'))throw Error('Cervo in arena attiva');
  log('controlli arena','ok');
  // boss con entrambi i giocatori
- await go(C,-170,10,-1.7);await go(H,-168,12,-1.7);await W(1500);const bs=`return G.boss?[G.boss.type,Math.round(G.boss.hp),Math.round(G.boss.mhp),G.boss.state,PL.inA]:0`;log('boss host',await H.ev(bs));log('boss ospite',await C.ev(bs));await C.ev(`G.lock=G.boss`);await H.ev('G.lock=G.boss');
+ await go(C,beast.x+15,beast.z+5,-1.7);await go(H,beast.x+17,beast.z+7,-1.7);await W(1500);const bs=`return G.boss?[G.boss.type,Math.round(G.boss.hp),Math.round(G.boss.mhp),G.boss.state,PL.inA]:0`;log('boss host',await H.ev(bs));log('boss ospite',await C.ev(bs));await C.ev(`G.lock=G.boss`);await H.ev('G.lock=G.boss');
  for(let i=0;i<14;i++){await W(500);await H.ev('PL.hp=mHP()');await C.ev('PL.hp=mHP()');if(i==8){await C.shot('boss_ospite');await H.shot('boss_host')}}
  log('boss dopo 7s',[await H.ev(bs),await C.ev(bs),await H.ev('return G.boss&&[r2(G.boss.x),r2(G.boss.z)]'),await C.ev('return G.boss&&[r2(G.boss.x),r2(G.boss.z)]')]);
  // morte dell'ospite durante il boss: il boss continua con host
@@ -62,12 +66,12 @@ try{
  // muore anche host: il boss si resetta
  await H.ev(`PL.inv=0;setSt(PL,'move');hurtP(99999,G.boss,{})`);await W(8800);log('boss resettato',[await H.ev('const b=eById(201);return [!!G.boss,b.hp==b.mhp,b.state]'),await C.ev('return !!G.boss')]);
  // uccisione boss
- await go(C,-172,9,-1.7);await go(H,-170,11,-1.7);await W(900);await H.ev('hitEnemy(G.boss,1e6,0)');await W(900);log('boss ucciso, flag',[await H.ev('return S.f.beast'),await C.ev('return [S.f.beast,NET.wf.beast,S.stone,G.boss]')]);
+ await go(C,beast.x+13,beast.z+4,-1.7);await go(H,beast.x+15,beast.z+6,-1.7);await W(900);await H.ev('hitEnemy(G.boss,1e6,0)');await W(900);log('boss ucciso, flag',[await H.ev('return S.f.beast'),await C.ev('return [S.f.beast,NET.wf.beast,S.stone,G.boss]')]);
  // Il terzo sigillo si ottiene con un'unica vittoria, anche colpendo i gregari dall'ospite.
  await H.ev('S.f.serin=1');await W(300);await go(C,0,-88,Math.PI);await W(300);
  await C.ev("send({t:'gate'})");await W(350);
  if(!await H.ev('return GATE.on&&!S.f.gate'))throw Error('Cancello aperto con due sigilli');
- await go(H,-29,-45,-1.57);await go(C,-29,-47,-1.57);await W(850);
+ await go(H,triad.x+9,triad.z+1,-1.57);await go(C,triad.x+9,triad.z-1,-1.57);await W(850);
  for(const p of [H,C])await p.ev('PL.inv=45;window.beforeOath=S.stone');
  for(const [phase,type] of [[1,'triadStaff'],[2,'triadBlade'],[3,'triad']]){
    for(const p of [H,C]){
@@ -89,12 +93,31 @@ try{
  await C.ev(`G.near=findNear();interact();if(!depthAt(PL.x))throw Error('Ingresso sotterraneo')`);
  await W(600);
  if(!await H.ev(`return !depthAt(PL.x)&&depthAt(RPS[0].x)?.id=='vesper'&&chartTarget(RPS[0]).x==-24`))throw Error('Compagno sotterraneo');
- await go(C,512,-19,Math.PI);await W(850);
+ await go(C,...plate,0);await C.ev('PL.inv=20');await W(450);
+ for(const p of [H,C])if(!await p.ev("return DEPTHS[0].traps.some(t=>t.k=='A'&&t.world===S)"))throw Error('Dardi non sincronizzati');
+ await go(C,...ambush,0);await C.ev('PL.inv=20');await W(650);
+ for(const p of [H,C])if(!await p.ev("return DEPTHS[0].reinforcements.every(i=>eById(i))"))throw Error('Imboscata non sincronizzata');
+ // L'host simula il colpo anche se vede solo la superficie.
+ await H.ev(`const d=DEPTHS[0],e=eById(d.reinforcements[0]);
+   if(e?.type!='knell')throw Error('Portatore assente');
+   startA(e,e.T.A[0])`);
+ await W(400);
+ if(!await C.ev(`const e=eById(DEPTHS[0].reinforcements[0]);
+     return e?.type=='knell'&&e.clip===CL.toll&&e.atk===e.T.A[0]`))throw Error('Animazione del Portatore');
+ await W(610);
+ if(!await C.ev("return HZ.some(h=>h.k=='ring'&&h.bounded&&h.R==8.6)"))throw Error('Onda del Portatore');
+ log('Portatore del Vespro, animazione e onda','ok');
+ await go(C,...lever,0);await C.ev('PL.inv=20');await W(420);
+ await C.ev("G.near=findNear();if(G.near?.k!='lever')throw Error('Leva assente');interact()");
+ await W(450);
+ for(const p of [H,C])if(!await p.ev("return WF(DEPTHS[0].gateKey)&&!DEPTHS[0].gateCol.on"))throw Error('Scorciatoia non sincronizzata');
+ log('Dardi, imboscata e leva da ospite','ok');
+ await go(C,vesper.x,vesper.z+5,Math.PI);await W(850);
  if(!await C.ev(`return G.boss?.bid=='oswin'&&PL.inA`))throw Error('Oswin assente');
  if(!await H.ev(`return !G.boss&&activeBoss()`))throw Error('Arena di un altro piano');
  await C.ev(`hitEnemy(G.boss,5000,0)`);await W(650);
  for(const p of [H,C])if(!await p.ev(`return S.f.talBell&&WF('oswin')`))throw Error('Premio di Oswin');
- await go(C,512,-24,0);
+ await go(C,vesper.x,vesper.z,0);
  if(!await C.ev(`G.near=findNear();interact();return !depthAt(PL.x)`))throw Error('Ritorno in superficie');
  log('sotterranei in gruppo','ok');
  // L'alba deve lasciare entrambi nell'arena fino alla fine del tentativo.
@@ -120,7 +143,7 @@ try{
  }
  log('Saline e Alture in gruppo','ok');
  // Due combattimenti indipendenti, uno per ciascun nuovo sotterraneo.
- await go(H,1042,-18,Math.PI);await go(C,1280,-18,Math.PI);
+ await go(H,roots.x,roots.z+6,Math.PI);await go(C,ossuary.x,ossuary.z+6,Math.PI);
  for(const p of [H,C])await p.ev('PL.inv=12');
  await W(1200);
  if(!await H.ev("return PL.inA&&G.boss?.bid=='malcor'")||!await C.ev("return PL.inA&&G.boss?.bid=='soren'"))throw Error('Arene separate');

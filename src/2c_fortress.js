@@ -515,6 +515,31 @@ function buildFortress(){
     // Arco del Bosco Muto (-70, -35, lungo il segmento (-45,0)->(-95,-70))
     highwayGate(-70,-35,.62,0x646e6e,0x434a4b,0x85908f,0x334852,BAN_SILV,GLOW_MOON);
 
+    // 4a-bis. Portali monumentali sui tre nuovi viali dei Sigilli (mappa 1024x1024)
+    if(WORLD_MIN<=-480){
+      // Portale dell'Ultimo Guado verso Ulmarg (segmento (-271,-85)->(-322,-121))
+      highwayGate(-295,-102,.956,0x4d5947,0x313a2e,0x6d7d64,0x2f4b2b,0x9ea358,0x84d95c);
+      // Portale del Viale della Luna verso Serin (segmento (236,-32)->(282,-19))
+      highwayGate(259,-25.5,1.295,VAEL_ST,VAEL_DK,VAEL_TRIM,BAN_VAEL,BAN_SILV,GLOW_MOON);
+      // Portale dei Pellegrini verso il Chiostro dei Tre Giurati (segmento (-47,301)->(-81,340))
+      highwayGate(-64,320.5,-.717,0x786a62,0x4a403d,0x9e8c78,BAN_RED,BAN_GOLD,GLOW_GOLD);
+      // Cippi-lanterna di orientamento lungo i sentieri periferici (Gorm, Morwen, Fenra)
+      for(const[wx,wz,col,glow,lc]of[
+        [246,-238,CHAPEL_ST,GLOW_FIRE,[1.3,.68,.26]],
+        [223,296,0x635972,0xc678ff,[.95,.42,1.45]],
+        [-205,-264,0x7e94a8,0x7ef2ff,[.42,.92,1.45]]
+      ]){
+        if(!pathClear(wx,wz,2.4))continue;
+        const m=M(wx,wz,rfr(0,TAU));
+        m.box(0,.45,0,1.9,.9,1.9,col);
+        m.cyl(0,.9,0,.62,.42,4.4,6,col);
+        m.box(0,5.55,0,1.15,.36,1.15,col);
+        m.em=.94;m.blob(0,6.15,0,.34,glow,1.35);m.em=0;
+        cCirc(wx,wz,1.0,6.5);occ(wx,wz,3.2,.45);
+        LIGHTS.push({x:wx,y:hAt(wx,wz)+6.15,z:wz,r:13,c:lc,sub:1})
+      }
+    }
+
     // 4b. Torre di Guardia di Nord-Est potenziata (134, -124) + muro di bastione spezzato
     dressTower(134,-124,4,15,{col:CHAPEL_ST,dk:CHAPEL_DK,trim:0xa19784,glow:GLOW_FIRE,ban:BAN_RED,bTrim:BAN_GOLD,flagpole:1,banners:[PI*.5,-PI*.5],bw:1.4,bl:5.0,light:[1.3,.68,.28],lr:14});
     if(pathClear(143,-121,3.5)){
@@ -588,8 +613,368 @@ function buildFortress(){
     }
   }
 
+  /* =========================================================================
+     5. CATTEDRALE SPEZZATA DELLA LUNA (2° Sigillo · Serin a (366, -15))
+     ========================================================================= */
+  function buildLunarCathedral(){
+    if(WORLD_MIN>-480||!ARENAS.serin)return;
+    const {x:ax,z:az,r:ar}=ARENAS.serin;
+    const ST=VAEL_ST,DK=VAEL_DK,TR=VAEL_TRIM,MB=0xbac4d6,SL=0x393d4d;
+    const safe=(x,z,rad)=>hyp(x-ax,z-az)>ar+1.4&&hyp(x-310,z+9)>4.8&&hyp(x-331,z+22)>3.8&&roadAt(x,z)[0]>rad+3.6;
+
+    // 5a. Pavimento lunare piatto nel disco dell'arena (zero gradini e zero collider)
+    {
+      const m=M(ax,az);
+      const pt=(a,d,h)=>[cos(a)*d,h,sin(a)*d];
+      const ring=(d0,d1,n,h,col,gap=0)=>{
+        for(let i=0;i<n;i++){
+          const a=i*TAU/n+gap,b=(i+1)*TAU/n-gap;
+          m.quad(pt(a,d0,h),pt(b,d0,h),pt(b,d1,h),pt(a,d1,h),rgb(typeof col=='number'?col:col()))
+        }
+      };
+      occ(ax,az,ar+4,.42);
+      for(let j=0;j<9;j++){
+        const d=j*2.05;
+        ring(d+.04,d+2.0,16+6*j,.028,()=>[0x676b7a,0x737787,0x6f7484,0x5f6473][rf()*4|0],.018/(d+2))
+      }
+      ring(18.2,19.4,56,.042,DK);
+      ring(19.4,20.3,56,.050,TR,.004);
+      ring(12.2,12.6,48,.044,MB,.005);
+      ring(5.8,6.15,36,.048,MB,.006);
+      // 8 raggi d'argento e mezzaluna centrale intarsiata
+      for(let i=0;i<8;i++){
+        m.push(0,0,0,0,i*PI/4);
+        m.box(0,.042,12.2,.24,.04,12.2,TR);
+        m.pop()
+      }
+      ring(0,4.2,28,.042,SL);
+      ring(1.8,3.6,28,.052,MB);
+      // Spicchio scuro decentrato per scolpire la falce lunare nel marmo
+      for(let i=0;i<24;i++){
+        const a=i*TAU/24,b=(i+1)*TAU/24;
+        m.tri([-1.05,.058,0],[-1.05+cos(b)*2.65,.058,sin(b)*2.65],[-1.05+cos(a)*2.65,.058,sin(a)*2.65],rgb(SL))
+      }
+      for(let j=-10;j<=10;j++)for(let i=-10;i<=10;i++){
+        if(hyp(i,j)*CELL<ar+1.5){
+          const gi=Math.round((ax-WORLD_MIN)/CELL)+i,gj=Math.round((az-WORLD_MIN)/CELL)+j;
+          if(gi>=0&&gj>=0&&gi<GN&&gj<GN)RDG[gj*GN+gi]=max(RDG[gj*GN+gi],.78)
+        }
+      }
+    }
+
+    // 5b. Navata processionale spezzata da Viale della Luna verso la Facciata (x = 319, 328, 337)
+    const hSer=hAt(ax,az),naveX=[319,328,337],naveOff=8.8;
+    for(let k=0;k<naveX.length;k++){
+      const nx=naveX[k];
+      for(const s of[-1,1]){
+        const nz=az+s*naveOff,dy=hSer-hAt(nx,nz),m=M(nx,nz,s>0?PI:0,1,dy);
+        const broken=k==1&&s<0;
+        const h=broken?7.4:11.6;
+        m.box(0,-1.8,0,2.35,5.4,2.35,DK);
+        m.box(0,h*.5,0,1.65,h,1.65,ST);
+        m.box(0,h+.25,0,2.0,.42,2.0,TR);
+        buttress(m,0,-1.05,h*.72,.92,.95,DK,TR,-1);
+        gothicWindow(m,0,5.2,.85,.42,2.2,.18,GLOW_MOON,DK,.84);
+        if(!broken){
+          m.cyl(0,h+.45,0,.62,.05,3.2,4,SL);
+          m.em=.85;m.blob(0,h+3.75,0,.16,GLOW_MOON,1.6);m.em=0;
+          wallBanner(m,0,8.2,.9,1.1,3.6,BAN_VAEL,BAN_SILV,.48)
+        }
+        if(safe(nx,nz,1.1)){cBox(nx,nz,1.0,1.0,0,h+max(0,dy)+1);mapTowers.push({x:nx,z:nz,r:1.1})}
+        occ(nx,nz,3.2,.52);
+        // Arcate laterali longitudinali tra un pilastro e il successivo
+        if(k<naveX.length-1){
+          const mx=(nx+naveX[k+1])*.5,am=M(mx,nz,0,1,hSer-hAt(mx,nz));
+          gothicArchSpan(am,naveX[k+1]-nx-1.2,6.4,2.4,.78,ST,TR,k==0&&s<0);
+          if(!(k==0&&s<0))am.box(0,9.0,0,naveX[k+1]-nx,.55,1.05,TR)
+        }
+      }
+      // Volte ogivali aeree trasversali sopra il viale (una spezzata, due solenni)
+      const vm=M(nx,az,PI*.5,1,hSer-hAt(nx,az));
+      gothicArchSpan(vm,naveOff*2-1.2,9.2,4.4,.95,ST,TR,k==1);
+      if(k==0)LIGHTS.push({x:nx,y:hAt(nx,az)+8.8,z:az,r:15,c:[.42,.74,1.38],sub:1})
+    }
+
+    // 5c. Facciata a doppia torre campanaria all'ingresso della Cattedrale (x = 345.5, z = -15 ± 8.6)
+    const fx=ax-20.5,fOff=8.6;
+    for(const s of[-1,1]){
+      const fz=az+s*fOff,m=M(fx,fz,0);
+      m.box(0,.8,0,4.3,2.0,4.3,DK);
+      m.box(0,8.2,0,3.6,14.8,3.6,ST);
+      for(const y of[5.2,10.8,15.6])m.box(0,y,0,4.0,.42,4.0,TR);
+      // Contrafforti angolari
+      for(const bx of[-1.65,1.65])for(const bz of[-1.65,1.65])m.box(bx,6.2,bz,.75,12.4,.75,DK,.9);
+      // Finestre gotiche lunari a est e ovest
+      gothicWindow(m,-1.84,7.6,0,.78,3.2,.24,GLOW_MOON,DK,.9);
+      gothicWindow(m,1.84,7.6,0,.78,3.2,.24,GLOW_MOON,DK,.88);
+      // Cella campanaria aperta + guglia d'ardesia e falce di luna
+      for(const bx of[-1.25,1.25])for(const bz of[-1.25,1.25])m.box(bx,17.2,bz,.62,3.0,.62,TR);
+      m.box(0,18.85,0,3.6,.48,3.6,TR);
+      m.cyl(0,19.1,0,1.75,.06,5.2,4,SL);
+      m.em=.92;m.blob(0,24.4,0,.28,GLOW_MOON,1.5);m.em=0;
+      wallBanner(m,-1.95,12.6,0,1.45,5.0,BAN_VAEL,BAN_SILV,-.65);
+      if(safe(fx,fz,1.9)){cBox(fx,fz,1.95,1.95,0,22);mapTowers.push({x:fx,z:fz,r:2.4})}
+      occ(fx,fz,5.2,.6)
+    }
+    // Portale ogivale aereo e rosone lunare spezzato tra le due torri (passaggio a terra 100% libero)
+    {
+      const pm=M(fx,az,PI*.5);
+      gothicArchSpan(pm,fOff*2-3.2,8.4,4.8,1.15,ST,TR,false);
+      pm.box(0,13.6,0,fOff*2-2.6,1.3,1.8,ST);
+      pm.box(0,14.4,0,fOff*2-2.2,.35,2.0,TR);
+      // Frontone spezzato + rosone luminoso in quota
+      pm.box(-4.2,16.1,0,4.6,3.2,1.3,ST,.72,1);
+      pm.box(4.6,15.6,0,3.8,2.4,1.3,ST,.65,1);
+      for(let i=0;i<10;i++){
+        if(i==2||i==3)continue;
+        const a=i*TAU/10,b=(i+1)*TAU/10;
+        pm.limb([cos(a)*2.1,16.5+sin(a)*2.1,0],[cos(b)*2.1,16.5+sin(b)*2.1,0],.2,.2,5,TR)
+      }
+      pm.em=.88;pm.cyl(0,16.5,0,1.55,1.55,.22,10,GLOW_MOON);pm.em=0;
+      pm.box(0,16.5,0,.18,3.2,.32,DK);pm.box(0,16.5,0,3.2,.18,.32,DK);
+      LIGHTS.push({x:fx,y:hAt(fx,az)+12.5,z:az,r:17,c:[.42,.74,1.45],sub:1})
+    }
+
+    // 5d. Abside spezzata a due piani con archi rampanti esterni (r = 21.6 e r = 25.8)
+    const bays=14,R1=21.6,R2=25.8;
+    const bayPos=(i,R)=>[ax+cos(i*TAU/bays)*R,az+sin(i*TAU/bays)*R];
+    const openBay=i=>abs(angDiff(i*TAU/bays,PI))<.45||i===0;
+    for(let i=0;i<bays;i++){
+      if(openBay(i))continue;
+      const a=i*TAU/bays,[px,pz]=bayPos(i,R1),[ox,oz]=bayPos(i,R2);
+      const isEast=i===0||i===1||i===bays-1;
+      const ruined=!isEast&&(i%3===1);
+      const h=isEast?15.2:ruined?8.6:13.2;
+      const pm=M(px,pz,-a+PI*.5);
+      pm.box(0,.5,0,2.3,1.4,2.3,DK);
+      pm.cyl(0,1.1,0,.86,.72,h-1.1,8,ST);
+      for(const y of[1.6,6.8,min(h,11.6)])pm.box(0,y,0,1.95,.34,1.95,TR);
+      if(!ruined){
+        pm.box(0,h+.35,0,2.1,.55,2.1,TR);
+        pm.cyl(0,h+.65,0,.78,.04,3.4,4,SL);
+        pm.em=.84;pm.blob(0,h+4.15,0,.17,GLOW_MOON,1.6);pm.em=0;
+        if(i%2===0)wallBanner(pm,0,9.4,-1.0,1.2,4.2,BAN_VAEL,BAN_SILV,-.52)
+      }else{
+        pm.box(0,h+.2,0,1.65,.75,1.65,ST,.65)
+      }
+      cCirc(px,pz,1.08,h+1);occ(px,pz,3.2,.56);mapTowers.push({x:px,z:pz,r:1.15});
+
+      // Pilastro esterno e arco rampante gotico (flying buttress)
+      const om=M(ox,oz,-a+PI*.5);
+      const oh=ruined?6.2:9.6;
+      om.box(0,oh*.5-.4,0,1.8,oh+.8,2.1,DK);
+      om.box(0,oh+.15,0,2.05,.38,2.3,TR);
+      om.cyl(0,oh+.35,0,.68,.04,2.6,4,SL);
+      om.limb([0,oh-.8,-1.0],[0,min(h-1.0,11.4),-(R2-R1)+.8],.44,.38,5,ST);
+      om.limb([0,oh-2.8,-1.0],[0,min(h-3.2,8.4),-(R2-R1)+.8],.32,.30,5,TR);
+      cCirc(ox,oz,1.05,oh+1);occ(ox,oz,2.8,.48);
+
+      // Arcata a due ordini verso il pilastro successivo
+      const ni=(i+1)%bays;
+      if(!openBay(ni)){
+        const [nx,nz]=bayPos(ni,R1),len=hyp(nx-px,nz-pz),mid=(i+.5)*TAU/bays;
+        const am=M((px+nx)*.5,(pz+nz)*.5,-mid+PI*.5);
+        gothicArchSpan(am,len-1.3,5.8,2.4,.85,ST,TR,ruined&&ni%3===1);
+        if(!ruined){
+          am.box(0,8.55,0,len,.52,1.1,TR);
+          // Triforio superiore con finestre lunari illuminate
+          am.box(0,10.6,0,len,3.5,.88,ST);
+          gothicWindow(am,0,10.6,-.48,1.15,2.2,.2,GLOW_MOON,DK,.84);
+          gothicWindow(am,0,10.6,.48,1.15,2.2,.2,GLOW_MOON,DK,.84);
+          am.box(0,12.55,0,len,.48,1.15,TR)
+        }
+        // Muretto basso di chiusura dietro l'arcata (fuori dal disco r=19)
+        const wx=(px+nx)*.5+cos(mid)*1.3,wz=(pz+nz)*.5+sin(mid)*1.3;
+        wall(px+cos(a)*1.3,pz+sin(a)*1.3,nx+cos(ni*TAU/bays)*1.3,nz+sin(ni*TAU/bays)*1.3,ruined?2.8:4.4,.95,DK,{br:.22,low:1});
+        occ(wx,wz,2.4,.42)
+      }
+    }
+
+    // 5e. Grande Abside Orientale con Rosone Lunare Monumentale dietro Serin (x = ax + 22.8, z = az)
+    {
+      const ex=ax+22.8,em=M(ex,az,-PI*.5);
+      // Parete absidale solenne + due guglie del coro
+      em.box(0,8.2,0,12.8,17.2,2.0,ST);
+      em.box(0,17.0,0,13.6,.6,2.3,TR);
+      em.box(0,19.4,0,8.2,4.4,1.7,ST,.52,1);
+      for(const s of[-1,1]){
+        em.box(s*6.4,9.2,0,2.6,19.2,2.6,DK);
+        em.box(s*6.4,19.0,0,3.0,.5,3.0,TR);
+        em.cyl(s*6.4,19.25,0,1.25,.05,4.8,4,SL);
+        em.em=.9;em.blob(s*6.4,24.2,0,.24,GLOW_MOON,1.6);em.em=0;
+        wallBanner(em,s*4.2,10.8,1.08,1.45,5.2,BAN_VAEL,BAN_SILV,.6);
+        mapTowers.push({x:ex,z:az+s*6.4,r:1.8})
+      }
+      // Grande Rosone Lunare luminoso (r = 3.4 m) al centro dell'abside
+      const ry=11.4;
+      for(let i=0;i<16;i++){
+        const a=i*TAU/16,b=(i+1)*TAU/16;
+        em.limb([cos(a)*3.4,ry+sin(a)*3.4,1.06],[cos(b)*3.4,ry+sin(b)*3.4,1.06],.34,.34,5,TR);
+        em.limb([cos(a)*3.4,ry+sin(a)*3.4,-1.06],[cos(b)*3.4,ry+sin(b)*3.4,-1.06],.34,.34,5,TR)
+      }
+      em.em=.95;
+      em.push(0,ry,0,PI*.5,0,0).cyl(0,-1.05,0,3.1,3.1,2.1,16,GLOW_MOON);em.pop();
+      em.em=0;
+      for(let i=0;i<4;i++){
+        em.push(0,ry,0,0,0,i*PI/4);
+        em.box(0,0,1.12,.22,6.5,.22,DK);
+        em.box(0,0,-1.12,.22,6.5,.22,DK);
+        em.pop()
+      }
+      // Grande falce di luna scolpita sopra il frontone del coro
+      for(let i=0;i<8;i++){
+        const a=-PI*.75+i*PI*1.5/8,b=-PI*.75+(i+1)*PI*1.5/8;
+        em.limb([cos(a)*2.2,22.2+sin(a)*2.2,0],[cos(b)*2.2,22.2+sin(b)*2.2,0],.30,.24,5,MB)
+      }
+      cBox(ex,az,1.2,7.4,0,20);
+      mapWalls.push({x0:ex,z0:az-7,x1:ex,z1:az+7,th:2.2});
+      LIGHTS.push({x:ex-3.2,y:hAt(ex,az)+10.5,z:az,r:20,c:[.48,.78,1.55],sub:1});
+      LIGHTS.push({x:ex-3.5,y:hAt(ex,az)+3.5,z:az,r:16,c:[.38,.66,1.35],sub:1})
+    }
+  }
+
+  /* =========================================================================
+     6. ABBAZIA DEL GIURAMENTO (3° Sigillo · I Tre Giurati a (-166, 360))
+        Completa le arcate interne di 2e_oath.js con chiostro d'accesso,
+        antiporta a doppia torre, cinta monastica e i Tre Campanili dei Giurati.
+     ========================================================================= */
+  function buildOathAbbey(){
+    if(WORLD_MIN>-480||!ARENAS.triad)return;
+    const {x:ax,z:az,r:ar}=ARENAS.triad;
+    const ST=0x81716a,DK=0x4a3d3b,TR=0xb7a088,BR=0xb87e38,IR=0x483633;
+    const JCOL=[0x712438,0xd7b873,0x431d52]; // Varen (cremisi), Liora (oro), Kael (viola)
+    const safe=(x,z,rad)=>hyp(x-ax,z-az)>26.2&&hyp(x+108,z-366)>5.0&&hyp(x+141,z-360)>4.2&&hyp(x+166,z-386)>4.8&&roadAt(x,z)[0]>rad+3.5;
+
+    // 6a. Chiostro esterno e galleria dei pellegrini lungo la via da (-110, 360) verso (-166, 360)
+    const hAbb=hAt(ax,az),cloX=[-118,-126,-134],cloOff=8.8;
+    for(let k=0;k<cloX.length;k++){
+      const cx=cloX[k];
+      for(const s of[-1,1]){
+        const cz=az+s*cloOff,dy=hAbb-hAt(cx,cz),m=M(cx,cz,s>0?PI:0,1,dy);
+        m.box(0,-2.0,0,2.35,5.8,2.35,DK);
+        m.box(0,4.6,0,1.55,8.4,1.55,ST);
+        m.box(0,8.95,0,1.95,.42,1.95,TR);
+        buttress(m,0,-1.0,6.2,.88,.95,DK,TR,-1);
+        m.cyl(0,9.15,0,.55,.04,2.4,4,IR);
+        m.em=.82;m.blob(0,11.65,0,.15,GLOW_GOLD,1.6);m.em=0;
+        wallBanner(m,0,6.8,.86,1.05,3.4,JCOL[(k+(s>0?1:0))%3],BR,.46);
+        if(safe(cx,cz,1.05)){cBox(cx,cz,.95,.95,0,10+max(0,dy));mapTowers.push({x:cx,z:cz,r:1.05})}
+        occ(cx,cz,3.0,.52);
+        // Arcate del chiostro che collegano i pilastri lungo il viale
+        if(k<cloX.length-1){
+          const mx=(cx+cloX[k+1])*.5,am=M(mx,cz,0,1,hAbb-hAt(mx,cz));
+          gothicArchSpan(am,abs(cloX[k+1]-cx)-1.2,5.6,2.2,.75,ST,TR,false);
+          am.box(0,8.1,0,abs(cloX[k+1]-cx),.48,1.05,TR);
+          // Falda di tetto spiovente da chiostro sul lato esterno
+          am.push(0,8.9,s*1.2,-s*.42,0,0);
+          am.box(0,0,0,abs(cloX[k+1]-cx)+.4,.28,2.8,DK);
+          am.pop()
+        }
+      }
+      // Archi aerei ogivali sul viale dei pellegrini
+      const vm=M(cx,az,PI*.5,1,hAbb-hAt(cx,az));
+      gothicArchSpan(vm,cloOff*2-1.4,7.8,3.8,.88,ST,TR,k==1);
+      if(k==0)LIGHTS.push({x:cx,y:hAt(cx,az)+7.5,z:az,r:15,c:[1.3,.74,.32],sub:1})
+    }
+
+    // 6b. Antiporta monumentale dell'Abbazia a doppia torre (x = -135.5, z = 360 ± 8.8)
+    const gx=ax+30.5,gOff=8.8;
+    for(const s of[-1,1]){
+      const gz=az+s*gOff,m=M(gx,gz,0);
+      m.box(0,.8,0,4.2,2.0,4.2,DK);
+      m.box(0,7.4,0,3.5,13.4,3.5,ST);
+      for(const y of[4.8,9.8,14.2])m.box(0,y,0,3.9,.42,3.9,TR);
+      for(const bx of[-1.6,1.6])for(const bz of[-1.6,1.6])m.box(bx,5.8,bz,.72,11.6,.72,DK,.9);
+      gothicWindow(m,1.8,7.2,0,.74,2.8,.22,GLOW_GOLD,DK,.9);
+      gothicWindow(m,-1.8,7.2,0,.74,2.8,.22,GLOW_GOLD,DK,.88);
+      // Cella campanaria + campana di bronzo + cuspide in ferro
+      for(const bx of[-1.2,1.2])for(const bz of[-1.2,1.2])m.box(bx,15.8,bz,.58,2.8,.58,TR);
+      m.cyl(0,15.3,0,.76,.34,1.15,8,BR);
+      m.box(0,17.35,0,3.5,.46,3.5,TR);
+      m.cyl(0,17.6,0,1.7,.05,4.6,4,IR);
+      m.em=.86;m.blob(0,22.3,0,.22,GLOW_GOLD,1.6);m.em=0;
+      wallBanner(m,1.9,11.8,0,1.4,4.8,s>0?JCOL[0]:JCOL[2],BR,.62);
+      if(safe(gx,gz,1.9)){cBox(gx,gz,1.9,1.9,0,20);mapTowers.push({x:gx,z:gz,r:2.3})}
+      occ(gx,gz,5.0,.58)
+    }
+    // Ponte merlato e stemma tripartito sospesi sopra l'ingresso (passaggio libero sotto!)
+    {
+      const pm=M(gx,az,PI*.5);
+      gothicArchSpan(pm,gOff*2-3.2,8.0,4.2,1.1,ST,TR,false);
+      pm.box(0,12.6,0,gOff*2-2.6,1.6,2.1,ST);
+      pm.box(0,13.55,0,gOff*2-2.2,.36,2.3,TR);
+      for(let i=-4;i<=4;i++)pm.box(i*1.65,14.25,0,.85,1.0,2.2,ST);
+      // Tre medaglioni d'ottone dei Giurati sul fronte est
+      for(let k=-1;k<=1;k++){
+        pm.push(k*2.3,12.6,1.14,0,0,PI*.25);
+        pm.box(0,0,0,.95,.95,.14,BR);
+        pm.em=.88;pm.box(0,0,.08,.56,.56,.08,GLOW_GOLD);pm.em=0;
+        pm.pop()
+      }
+      LIGHTS.push({x:gx,y:hAt(gx,az)+11.5,z:az,r:17,c:[1.35,.78,.34],sub:1})
+    }
+
+    // 6c. I Tre Campanili monumentali dei Giurati (r = 30.2, allineati a i = 4, 12, 20 di 2e_oath.js)
+    const campIdx=[4,12,20],Rcamp=30.2,Rinn=23.5;
+    for(let c=0;c<3;c++){
+      const i=campIdx[c],a=i*TAU/24;
+      const cx=ax+sin(a)*Rcamp,cz=az+cos(a)*Rcamp;
+      const main=c===1,H=main?16.4:14.2,sh=main?5.0:4.4;
+      const m=M(cx,cz,a);
+      // Basamento massiccio + corpo torre + contrafforti
+      m.box(0,.9,0,4.9,2.4,4.9,DK);
+      m.box(0,H*.5+.8,0,4.1,H,4.1,ST);
+      for(const y of[5.2,10.2,H+.7])m.box(0,y,0,4.55,.46,4.55,TR);
+      for(const bx of[-1.9,1.9])for(const bz of[-1.9,1.9])m.box(bx,H*.45,bz,.82,H*.9,.82,DK,.9);
+      // Vetrate gotiche ambrate sui lati interno ed esterno
+      gothicWindow(m,0,7.6,-2.1,.92,3.4,.26,GLOW_GOLD,DK,.92);
+      gothicWindow(m,0,7.6,2.1,.92,3.4,.26,GLOW_GOLD,DK,.88);
+      if(main)gothicWindow(m,0,13.0,-2.1,.82,2.8,.24,GLOW_GOLD,DK,.92);
+      // Cella campanaria aperta con grande campana di bronzo
+      const by=H+1.0;
+      for(const bx of[-1.45,1.45])for(const bz of[-1.45,1.45])m.box(bx,by+1.6,bz,.68,3.4,.68,TR);
+      m.box(0,by+3.45,0,4.1,.52,4.1,TR);
+      m.cyl(0,by+.85,0,1.15,.52,1.75,10,BR);
+      m.cyl(0,by+.72,0,1.28,1.18,.22,10,TR);
+      m.blob(0,by+.55,0,.28,IR,1.4);
+      // Cuspide slanciata + stendardo del Giurato
+      m.cyl(0,by+3.7,0,1.95,.06,sh,4,IR);
+      m.em=.9;m.blob(0,by+3.8+sh,0,.26,GLOW_GOLD,1.6);m.em=0;
+      wallBanner(m,0,12.2,-2.2,1.65,5.6,JCOL[c],BR,-.65);
+      // Doppi archi rampanti verso il pilastro alto di 2e_oath.js a r = 23.5
+      const span=Rcamp-Rinn-.8;
+      m.limb([0,13.6,-1.9],[0,10.8,-span-1.2],.48,.42,5,ST);
+      m.limb([0,9.4,-1.9],[0,7.2,-span-1.2],.36,.32,5,TR);
+      cBox(cx,cz,2.2,2.2,-a,H+6);occ(cx,cz,6.2,.65);mapTowers.push({x:cx,z:cz,r:2.8});
+      LIGHTS.push({x:cx-sin(a)*3.5,y:hAt(cx,cz)+by+1.2,z:cz-cos(a)*3.5,r:18,c:[1.3,.74,.32],sub:1})
+    }
+
+    // 6d. Cinta monastica esterna con contrafforti e finestre (r = 29.8, aperta a Est e a Sud per strade e memorie!)
+    const segs=18,Rw=29.8;
+    const wPos=i=>[ax+sin(i*TAU/segs)*Rw,az+cos(i*TAU/segs)*Rw];
+    // Lascia aperti i settori Est (intorno a a = PI/2, via dei pellegrini + mem_triad_pact)
+    // e Sud (intorno a a = 0, mem_triad_choir a (-166, 386))
+    const wallOpen=i=>{
+      const a=i*TAU/segs;
+      return abs(angDiff(a,0))<.58||abs(angDiff(a,PI*.5))<.52
+    };
+    for(let i=0;i<segs;i++){
+      const ni=(i+1)%segs;
+      if(wallOpen(i)||wallOpen(ni))continue;
+      const [x0,z0]=wPos(i),[x1,z1]=wPos(ni);
+      const mx=(x0+x1)*.5,mz=(z0+z1)*.5;
+      if(!safe(mx,mz,1.6))continue;
+      const tall=i>=7&&i<=11;
+      const h=tall?7.8:5.6;
+      wall(x0,z0,x1,z1,h,1.25,ST,{cren:tall?1:0,br:tall?.14:.26});
+      dressWall(x0,z0,x1,z1,h,1.25,{col:ST,dk:DK,trim:TR,face:1,windows:1,banners:tall?1:0,glow:GLOW_GOLD,ban:JCOL[i%3],bTrim:BR,step:10})
+    }
+  }
+
   buildCitadel();
   buildVaelRuins();
   buildChapel();
   buildLandmarks();
+  buildLunarCathedral();
+  buildOathAbbey();
 }

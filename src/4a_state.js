@@ -1,10 +1,47 @@
 /* ===== STATO E COMBATTIMENTO ===== */
 const SAVE='cenere-antica-v1',OPT='cenere-antica-opt';
-const newS=()=>({v:1,lv:{vig:0,tem:0,frz:0,arc:0},souls:0,fire:'start',fires:{},f:{},wp:'sword',wp2:null,wps:['sword'],up:0,stone:0,seeds:0,drop:null,ng:0,time:0,hour:10,deaths:0});
+const newS=()=>({v:1,world:3,lv:{vig:0,tem:0,frz:0,arc:0},souls:0,fire:'start',fires:{},f:{},wp:'sword',wp2:null,wps:['sword'],up:0,stone:0,seeds:0,drop:null,ng:0,time:0,hour:10,deaths:0});
 let S=newS();
 const hasSave=()=>{try{return !!localStorage.getItem(SAVE)}catch(e){return false}};
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
-const loadS=()=>{try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.v==1){S={...newS(),...d};return true}}catch(e){}return false};
+function restoreWorld(d){
+  // Il vecchio estremo est era a x=320. Oltre quella quota c'erano solo le quattro mappe interne.
+  if(!d.world){
+    for(const p of [d.drop,d.pin])if(p&&p.x>400)p.x+=256;
+    const pin=d.pin;
+    if(pin&&pin.n!='Punto segnato'){
+      for(const [x,z,id] of [[-185,5,'beast'],[190,-15,'serin'],[-38,-46,'triad'],[-185,-165,'fenra'],[185,-165,'gorm'],[185,208,'morwen'],[150,-133,'titan'],[145,202,'witch']]){
+        if(pin.x!=x||pin.z!=z)continue;
+        const dest=ARENAS[id]||FIRES.find(f=>f.id==id);
+        pin.x=dest.x;pin.z=dest.z;break
+      }
+    }
+  }
+  if((d.world??0)<3){
+    // Le vecchie sale erano di 13 caselle. Conserva gli obiettivi e sposta le
+    // ceneri sul pavimento libero più vicino, fuori da trappole e arene.
+    for(const p of [d.pin,d.drop]){
+      if(!p)continue;
+      const room=depthAt(p.x);if(!room)continue;
+      const cell=depthTile(room,p.x,p.z);
+      let dest;
+      if(p===d.pin&&p.n!='Punto segnato'){
+        if(p.z==-24)dest=room.arena;
+        if(abs(p.z-31.7)<.1)dest=room.hearth;
+        if(abs(p.z-37.9)<.1)dest=room.exit
+      }
+      const safe=c=>c.k=='.'&&!inside(room.arena,c);
+      if(!dest&&(!cell||cell===room.gate||secretTile(cell.k)||solidAt(p.x,1,p.z,.6)||p===d.drop&&!safe(cell))){
+        const dist=c=>hyp(c.x-p.x,c.z-p.z);
+        dest=room.cells.filter(safe).reduce((a,b)=>dist(a)<dist(b)?a:b)
+      }
+      if(dest){p.x=dest.x;p.z=dest.z}
+    }
+    d.world=3
+  }
+  return {...newS(),...d}
+}
+const loadS=()=>{try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.v==1){S=restoreWorld(d);return true}}catch(e){}return false};
 const G={mode:'title',t:0,hs:0,shake:0,boss:null,lock:null,cy:PI,cp:.22,near:null,combat:0,slow:1,zone:-1};
 const WPN={
  sword:{n:'Spada del Pellegrino',dm:42,st:15,sp:1.08,po:15,mesh:'p_sword',L:['slash1','slash2','over'],H:'over',sh:1,d:'Equilibrata. Scudo per parare.'},
@@ -80,16 +117,16 @@ const ET={
  gorm:{n:'Gorm, Titano di Pietra',hp:2500,sp:2.2,run:5,poise:240,xp:4600,scale:3.8,r:1.5,w:1.45,turn:1.9,rest:[.6,1.5],two:1,hyper:1,boss:1,reach:.64,col:[.8,.62,.4],A:[{c:'slam',s:.62,d:122,w:3,g:2.5,kb:1,nb:1,ev:[[.64,'shock']]},{c:'gs1',s:.62,d:96,w:3,g:2.4,ch:2,cp:.6,kb:1},{c:'gs2',s:.64,d:92,w:1.5,g:2.2,kb:1},{c:'stomp',s:.85,d:84,r:7,w:3,ev:[[.58,'shock']]},{c:'hurl',s:.95,d:100,m:9,r:40,w:4,ev:[[1.1,'rock']]},{c:'invoke',s:.75,d:86,r:40,w:2.2,ph:1,ev:[[.75,'rubble']]}]},
  morwen:{n:'Morwen, Strega delle Sfere',hp:1800,sp:2.2,run:4.2,poise:120,xp:4200,scale:1.35,r:.45,turn:6,rest:[.7,1.6],hyper:1,boss:1,keep:8,hov:.35,blink:1,bk:'hex',col:[.75,.38,1],A:[{c:'invoke',s:1,d:33,m:3,r:40,w:3,ev:[[.6,'bolt'],[.68,'bolt'],[.76,'bolt'],[.84,'bolt'],[.92,'bolt']]},{c:'invoke',s:1,d:43,m:3,r:40,w:2.4,ev:[[.7,'pillar'],[1.0,'pillar']]},{c:'invoke',s:.9,d:55,r:13,w:2.4,ev:[[.72,'nova']]},{c:'slash1',s:.85,d:38,w:2,g:1.5},{c:'invoke',s:.95,d:36,r:40,w:2.6,ph:1,ev:[[.6,'comets']]}]},
  king:{n:'Aldren, Re di Cenere',hp:2700,sp:2.1,run:5.6,poise:210,xp:12000,scale:1.75,r:.75,w:1.12,turn:4,rest:[0.5,1.2],two:1,hyper:1,boss:1,A:[{c:'gs1',s:.78,d:92,w:3,g:2.8,ch:1,cp:.8},{c:'gs2',s:.8,d:89,w:1.2,g:2.4,ch:2,cp:.6},{c:'slam',s:.8,d:123,w:2,g:2.4,kb:1,ev:[[.64,'shock']]},{c:'leap',s:.85,d:127,m:6,r:18,w:4,kb:1,nb:1,ev:[[.95,'shock']]},{c:'invoke',s:.9,d:78,r:26,m:3,w:2,ev:[[.7,'pillars']]},{c:'spin',s:.62,d:97,w:1.6,g:2,kb:1},{c:'invoke',s:.8,d:66,r:30,m:4,w:2.2,ph:1,ev:[[.7,'rain']]}]}};
-const BOSS={veglia:{a:'veglia',x:62,z:60,wp:'halb'},beast:{a:'beast',x:-193,z:2,seal:'Sigillo del Muschio'},serin:{a:'serin',x:194,z:-19,seal:'Sigillo della Luna',wp:'kat'},king:{a:'king',x:0,z:-192,wp:'king'},fenra:{a:'fenra',x:-190,z:-169,tal:'talBr'},gorm:{a:'gorm',x:191,z:-170,tal:'talTit'},morwen:{a:'morwen',x:ARENAS.morwen.x+5,z:ARENAS.morwen.z,wp:'hex'},
+const BOSS={veglia:{a:'veglia',x:62,z:60,wp:'halb'},beast:{a:'beast',x:ARENAS.beast.x-8,z:ARENAS.beast.z-3,seal:'Sigillo del Muschio'},serin:{a:'serin',x:ARENAS.serin.x+4,z:ARENAS.serin.z-4,seal:'Sigillo della Luna',wp:'kat'},king:{a:'king',x:0,z:-192,wp:'king'},fenra:{a:'fenra',x:ARENAS.fenra.x-5,z:ARENAS.fenra.z-4,tal:'talBr'},gorm:{a:'gorm',x:ARENAS.gorm.x+6,z:ARENAS.gorm.z-5,tal:'talTit'},morwen:{a:'morwen',x:ARENAS.morwen.x+5,z:ARENAS.morwen.z,wp:'hex'},
  neride:{a:'neride',x:-190,z:155,tal:'talTide'},vark:{a:'vark',x:ARENAS.vark.x+5,z:ARENAS.vark.z-2,tal:'talForge'}};
 const SP=[
  ['hollow',-3,148],['hollow',6,132],['hollow',-12,112],['hollow',-42,117],['hollow',-50,121],['hollow',-38,124],['archer',-54,129],['archer',-44,131],['guard',-47,127],
- ['hollow',12,92],['hollow',-1,83],['archer',10,76],['giant',78,142],['wolf',-82,150],['wolf',-86,146],['wolf',-80,143],['hollow',36,120],['hollow',40,124],['wolf',110,90],['wolf',114,94],['wolf',108,96],
- ['hollow',-40,52],['archer',-52,44],['hollow',-70,50],['hollow',-112,40],['hollow',-122,30],['archer',-137,34],['guard',-143,20],['hollow',-120,0],['hollow',-125,-4],['wolf',-160,60],['wolf',-156,64],['wolf',-164,56],['giant',-150,-30],['hollow',-135,70],['archer',-130,74],
- ['hollow',60,32],['hollow',78,31],['hollow',118,14],['mage',128,20],['guard',136,11],['mage',146,0],['hollow',150,14],['guard',160,13],['archer',157,27],['mage',172,-2],['knight',152,22],['hollow',140,22],['hollow',134,0],
+ ['hollow',12,92],['hollow',-1,83],['archer',10,76],['giant',78,142],['wolf',-82,150],['wolf',-86,146],['wolf',-80,143],['hollow',36,120],['hollow',40,124],['votive',110,90],['wolf',114,94],['wolf',108,96],
+ ['hollow',-40,52],['archer',-52,44],['hollow',-70,50],['hollow',-112,40],['hollow',-122,30],['archer',-137,34],['guard',-143,20],['hollow',-120,0],['hollow',-188,1],['wolf',-160,60],['wolf',-156,64],['wolf',-164,56],['giant',-150,-30],['hollow',-135,70],['archer',-130,74],
+ ['votive',60,32],['hollow',78,31],['hollow',118,14],['mage',128,20],['guard',136,11],['mage',146,0],['hollow',204,-19],['guard',160,13],['moonbow',157,27],['mage',172,-2],['knight',152,22],['hollow',208,-23],['hollow',235,-34],
  ['hollow',-4,8],['guard',6,-10],['archer',10,-24],['guard',-5,-34],['hollow',4,-46],['guard',4,-58],
- ['wolf',-92,-66],['wolf',-96,-70],['wolf',-112,-88],['wolf',-108,-92],['wolf',-146,-128],['wolf',-150,-124],['wolf',-148,-134],['giant',-165,-95],['knight',-125,-128],
- ['giant',122,-104],['mage',134,-112],['hollow',118,-90],['hollow',112,-94],
+ ['wolf',-92,-66],['wolf',-96,-70],['wolf',-112,-88],['wolf',-108,-92],['rimefang',-146,-128],['wolf',-150,-124],['wolf',-148,-134],['giant',-165,-95],['knight',-125,-128],
+ ['giant',122,-104],['mage',134,-112],['hewer',118,-90],['hollow',112,-94],
  ['guard',-4,-104],['guard',4,-104],['archer',-20,-100],['archer',20,-100],['knight',0,-124],['guard',-26,-128],['mage',26,-126],['knight',20,-142],['guard',-38,-111],['archer',-34,-140],
  ['drowned',-91,157],['drowned',-94,165],['drowned',-108,141],['drowned',-176,130],
  ['cinder',131,112],['guard',137,108],['cinder',177,76],['cinder',188,103]];
@@ -101,11 +138,16 @@ const ITEMS=[
 for(const d of DEPTHS){
   const a=d.arena;
   BOSS[d.boss]={a:d.boss,x:a.x,z:a.z-4,tal:d.reward,mini:true};
+  let stones=0;
   for(const {k,x,z} of d.cells){
     if(depthEnemies[k])SP.push([depthEnemies[k],x,z]);
     if(k=='S')ITEMS.push({id:d.secret,k:d.secret,x,z});
-    if(k=='t')ITEMS.push({id:d.id+'Stone',k:'stone',x,z})
+    if(k=='t')ITEMS.push({id:d.id+'Stone'+(stones++?'2':''),k:'stone',x,z})
   }
+  // Riserva gli ID fin dal caricamento. Anche i client riconoscono i rinforzi.
+  const pair={vesper:['knell','hollow'],glass:['facet','mage'],roots:['rootborn','tinder'],ossuary:['pall','frostkin']}[d.id];
+  d.reinforcements=d.ambush.links.filter(c=>c.k=='.').slice(0,2).map((c,i)=>
+    SP.push([pair[i],c.x,c.z,'ambush'])-1)
 }
 // Le posizioni notturne hanno ID stabili anche quando il mondo si ripopola.
 BOSS.nivara={a:'nivara',x:ARENAS.nivara.x,z:ARENAS.nivara.z-5,tal:'talMoon'};
@@ -125,7 +167,7 @@ let EN=[];const PRJ=[],HZ=[];
 function spawnE(type,x,z){const T=ET[type],e=mkE(T,x,z,rnd(TAU));collide(e,T.r);e.y=hAt(e.x,e.z);e.type=type;e.mesh=type;e.cm=coopM(T);const m=(1+.65*NGV())*e.cm;e.hp=e.mhp=T.hp*m;e.po=e.maxPo=maxPoise(T);e.poLock=0;e.hx=e.x;e.hz=e.z;e.dm=enemyDamage(T);e.cd=rnd(1);e.ai=rnd(.3);e.sd=rnd()<.5?1:-1;e.seen=0;return e}
 function populate(night){
   SP.forEach((s,i)=>{
-    if(!!ET[s[0]].night!==night)return;
+    if(s[3]=='ambush'||!!ET[s[0]].night!==night)return;
     const e=spawnE(...s);e.id=i;
     if(night)e.cd=1.8;
     EN.push(e)
@@ -138,6 +180,7 @@ function populate(night){
   }
 }
 function respawnAll(){
+  for(const d of DEPTHS)d.sprung=false;
   EN=[];PRJ.length=HZ.length=PFX.length=0;G.boss=null;G.lock=null;
   populate(false);if(isNight())populate(true)
 }
@@ -159,7 +202,8 @@ function stunE(e){
 function hitEnemy(e,d,po,o={}){const by=o.by||PL,d0=d,po0=po;
   if(!canHit(e,by))return;
   if(o.crit){if(!NET.cl&&(e.state!='stun'||e.critBy!==by))return;e.critBy=null}
-  if(e.T.shield&&!['atk','stun','stag'].includes(e.state)&&!o.mag&&!o.heavy&&abs(angDiff(e.yaw,Math.atan2(by.x-e.x,by.z-e.z)))<1&&e.seen){d*=.22;po*=.8;snd('block',e);burst(e.x+sin(e.yaw)*.5,e.y+1.2,e.z+cos(e.yaw)*.5,8,4,.35,.12,FXD.spark);e.gA=1}
+  const blocked=e.T.shield&&!['atk','stun','stag'].includes(e.state)&&!o.mag&&!o.heavy&&abs(angDiff(e.yaw,Math.atan2(by.x-e.x,by.z-e.z)))<1&&e.seen;
+  if(blocked){d*=.22;po*=.8;snd('block',e);burst(e.x+sin(e.yaw)*.5,e.y+1.2,e.z+cos(e.yaw)*.5,8,4,.35,.12,FXD.spark);e.gA=1}
   else{const k=.25*min(1,1/e.T.scale);burst(lerp(e.x,by.x,k),e.y+1.1*min(e.T.scale,2),lerp(e.z,by.z,k),10,3.4,.5,.16,FXD.blood,9,.8);snd(o.mag?'boom':'hit',e)}
   if(!e.seen&&!e.T.boss){d*=1.8;if(!o.by)toast('Colpo alle spalle',1)}
   d=Math.round(d);e.flash=.16;e.barT=5;
@@ -172,6 +216,9 @@ function hitEnemy(e,d,po,o={}){const by=o.by||PL,d0=d,po0=po;
   const a=Math.atan2(e.x-by.x,e.z-by.z),k=e.T.hyper?.6:2.6;e.kx+=sin(a)*k;e.kz+=cos(a)*k;
   if(e.hp<=0)return killE(e);
   if(breakPoise(e,po)){snd('break',e);burst(e.x,e.y+1.2*e.T.scale,e.z,24,5,.6,.18,FXD.spark);G.hs=.09;if(e.T.hyper&&!o.by)toast('Postura spezzata! Premi {use} per il colpo critico',2.2)}
+  else if(blocked&&e.T.riposte&&hyp(e.x-by.x,e.z-by.z)<4.4){
+    e.cd=0;setSt(e,'chase');e.counterUntil=e.time+.65
+  }
   else if(!e.T.hyper&&e.state!='stun'&&!(e.state=='atk'&&e.clip.hit&&e.ct>e.clip.hit[0]-.08)
     &&(!RPS.length||e.state!='stag'&&e.poLock<=0&&!(e.stagLock>0))){
     setSt(e,'stag',CL[e.T.q?'qhurt':'hurt']);if(RPS.length)e.stagLock=1.15
@@ -229,10 +276,10 @@ function updPrj(dt){for(let i=PRJ.length-1;i>=0;i--){const b=PRJ[i],me=PL,p=b?by
   if(dead){const k=PRJ.indexOf(b);if(k>=0)PRJ.splice(k,1);if(b.k!='arrow'){burst(b.x,b.y,b.z,14,4,.5,.3,c,2);if(b.k=='fire'||b.k=='ember')snd('boom',b);if(b.k=='rock'){snd('slam',b);groundRing(b.x,b.z,.6,22,[.5,.42,.32,.5],5);const q=hyp(me.x-b.x,me.z-b.z);shake(clamp(.5-q*.025,0,.45));if(!b.own&&q<2.8&&me.y<b.y+2)hurtP(b.d*.6,null,{x:b.x,z:b.z,nb:1})}}}}}
 const haz=o=>{if(NET.sup)return;if(!NET.rx)send({t:'haz',h:{...o,x:r2(o.x),z:r2(o.z),y:r2(o.y||0)}});o.t=0;HZ.push(o)};
 function updHz(dt){const p=PL;for(const h of HZ.slice()){h.t+=dt;const d=hyp(p.x-h.x,p.z-h.z),air=p.y-hAt(p.x,p.z);
-  if(h.k=='ring'){h.r=max(0,h.t-(h.dl||0))*h.sp;if(h.t<(h.dl||0))continue;if(!h.hit&&abs(d-h.r)<.7&&air<.45){if(hurtP(h.d,null,{x:h.x,z:h.z}))h.hit=1}if(rnd()<.8)groundRing(h.x,h.z,h.r,10,h.c,1);if(h.r>h.R)h.end=1}
+  if(h.k=='ring'){h.r=max(0,h.t-(h.dl||0))*h.sp;if(h.t<(h.dl||0))continue;if(!h.hit&&abs(d-h.r)<.7&&air<.45&&(!h.bounded||losClear(h.x,hAt(h.x,h.z)+.6,h.z,p.x,p.y+.6,p.z))){if(hurtP(h.d,null,{x:h.x,z:h.z}))h.hit=1}if(rnd()<.8)groundRing(h.x,h.z,h.r,10,h.c,1);if(h.r>h.R)h.end=1}
   else if(h.k=='pillar'){if(h.t>h.dl&&!h.hit){h.hit=1;snd('boom',h);shake(clamp(.3-d*.012,0,.3));for(let j=0;j<24;j++)emit(h.x+rnd(-h.R,h.R)*.6,h.y+rnd(1),h.z+rnd(-h.R,h.R)*.6,0,rnd(3,10),0,rnd(.4,.9),rnd(.5,1.1),...h.c);if(d<h.R+.2&&air<2.5)hurtP(h.d,null,{x:h.x,z:h.z,nb:1})}if(h.t>h.dl+.25)h.end=1}
   else if(h.k=='thread')updateFrostThread(h,p,air);
-  else if(h.k=='pool'){if(h.t>.8&&d<h.R&&air<.3&&live()&&p.state!='dead'&&p.state!='sit'){p.hp-=h.d*dt;if(p.hp<=0)dieP()}if(rnd()<.35)emit(h.x+rnd(-h.R,h.R)*.7,h.y+.1,h.z+rnd(-h.R,h.R)*.7,0,rnd(.5,1.3),0,1,.4,.4,.6,.12);if(h.t>h.life)h.end=1}}
+  else if(h.k=='pool'){const col=h.c||[.4,.6,.12];if(h.t>.8&&d<h.R&&air<.3&&live()&&p.state!='dead'&&p.state!='sit'){p.hp-=h.d*dt;if(p.hp<=0)dieP()}if(rnd()<.35)emit(h.x+rnd(-h.R,h.R)*.7,h.y+.1,h.z+rnd(-h.R,h.R)*.7,0,rnd(.5,1.3),0,1,.4,...col);if(h.t>h.life)h.end=1}}
   for(let i=HZ.length-1;i>=0;i--)if(HZ[i].end)HZ.splice(i,1)}
 const EV={
  // Due file di esplosioni attraversano il punto in cui si trovava il bersaglio.

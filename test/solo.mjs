@@ -30,7 +30,7 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
    for(const [id,h,x,z,yaw,pitch] of [
      ['falò',10,0,180,Math.PI,.28],['sole',17,-6,39,-1.98,-.085],
      ['tramonto',18.4,-106,153,-1.69,-.08],['notte',2,0,180,Math.PI,.18],
-     ['boss',17.2,-282,9,-2.52,-.082],['cripta',10,526,12,-Math.PI/2,.12]
+     ['boss',17.2,-282,9,-2.52,-.082],['cripta',10,768,48,-Math.PI/2,.12]
    ]){
      const foto=await H.ev(`
        S=newS();S.hour=${h};S.fires.start=1;toFire('start');setQ(3);T.go(${x},${z},${yaw},${pitch});
@@ -125,16 +125,6 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
      await H.ev(`$('#hud').style.visibility='';G.slow=1;setQ(1)`)
    }
  }
- // Con --foto salva le due vedute di gioco per la wiki.
- if(process.argv.includes('--foto')){
-   for(const [id,x,z,yaw,pitch] of [['vesper',526,12,-Math.PI/2,.12],['glass',778,6,-Math.PI/2,.12]]){
-     await H.ev(`S=newS();toFire('start');setQ(3);T.go(${x},${z},${yaw},${pitch});T.shot();CAM.ty=PL.y+1.55;PL.inv=99;$('#hud').style.visibility='hidden';update(.01);updEnv(.1,1);render(.01)`);
-     await W(450);
-     const shot=await H.c('Page.captureScreenshot',{format:'jpeg',quality:90});
-     fs.writeFileSync(new URL('../wiki/img/'+id+'.jpg',import.meta.url),Buffer.from(shot.data,'base64'));
-     await H.ev(`$('#hud').style.visibility='';G.slow=1;setQ(1)`)
-   }
- }
  log('grafica',await H.ev(fs.readFileSync(new URL('grafica.js',import.meta.url),'utf8')));
  log('animazioni',await H.ev(fs.readFileSync(new URL('animazioni.js',import.meta.url),'utf8')));
  log('meteo',await H.ev(fs.readFileSync(new URL('meteo.js',import.meta.url),'utf8')));
@@ -143,8 +133,9 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
    const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-giurati-');log('foto giurati',dir);
    for(const phase of [1,2,3]){
      const foto=await H.ev(`
-       T.start(3);T.shot();S.hour=15.4;WEATHER.set('clear',true);
-       T.go(-29,-45,-PI/2-.022,.04);CAM.ty=PL.y+1.55;PL.inv=30;T.sim(.55);
+       T.start(3);T.shot();S.hour=15.4;S.f.film_triad=S.ng+1;WEATHER.set('clear',true);
+       PT.d.fill(0);PT.i=0;
+       T.go(cloister.x+11,cloister.z+1,-PI/2-.022,.04);CAM.ty=PL.y+1.55;PL.inv=30;T.sim(.55);
        for(let i=1;i<${phase};i++){hitEnemy(G.boss,9999,0);T.sim(1.46)}
        for(let i=0;i<5;i++){updEnv(.016,1);render(.016)}
        return cv.toDataURL('image/jpeg',.94).split(',')[1]`);
@@ -158,7 +149,38 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  log('borghi',await H.ev(fs.readFileSync(new URL('borghi.js',import.meta.url),'utf8')));
  log('fortezza',await H.ev(fs.readFileSync(new URL('fortezza.js',import.meta.url),'utf8')));
  log('controller',await H.ev(fs.readFileSync(new URL('controller.js',import.meta.url),'utf8')));
+ log('santuari',await H.ev(fs.readFileSync(new URL('santuari.js',import.meta.url),'utf8')));
  log('frontiere',await H.ev(fs.readFileSync(new URL('frontiere.js',import.meta.url),'utf8')));
+ log('bestiario',await H.ev(fs.readFileSync(new URL('bestiario.js',import.meta.url),'utf8')));
+ if(process.argv.includes('--bestiario')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-bestiario-');log('foto bestiario',dir);
+   const ids=await H.ev("return [...new Set(SP.map(s=>s[0]))].sort()");
+   for(const id of ids){
+     const foto=await H.ev(`
+       T.start(3);T.shot();WEATHER.set('clear',true);S.hour=10;
+       const id='${id}',t=ET[id],sc=t.scale;
+       const scene={knell:'oswin',facet:'iriel',tinder:'malcor',pall:'soren',rootborn:'malcor',frostkin:'soren',
+         bogtusk:'beast',moonbow:'serin',rimefang:'fenra',hewer:'gorm',orrery:'morwen',penitent:'triad',
+         seer:'eidra',salter:'salmar',drowned:'neride',cinder:'vark',shade:'nivara',duskHound:'nivara'};
+       const {x,z}=ARENAS[scene[id]||'veglia'];
+       const e=spawnE(id,x,z);e.yaw=t.q?-.92:t.bow?.54:-.21;e.time=1.3;e.ph=0;e.seen=1;
+       EN=[e];e.state='wait';for(let j=0;j<20;j++){bodyFx(e,2);animate(e,.025)}
+       const tall=['knell','hewer','penitent','pall'].includes(id);
+       T.go(x-.32,z+(t.q?5.4:tall?6.55:5.82)*sc-.6,PI,0);
+       CAM.ty=e.y+(t.q?.83:tall?1.31:1.16)*sc;CAM.l=.6;
+       PT.d.fill(0);PT.i=0;updEnv(0,1);
+       const fov=viewFov;
+       try{viewFov=()=>.435;render(0);render(0)}finally{viewFov=fov}
+       if(!e.vis||gl.getError())throw Error('Ritratto '+id);
+       const tile=document.createElement('canvas'),s=cv.height;tile.width=tile.height=288;
+       tile.getContext('2d').drawImage(cv,(cv.width-s)/2,0,s,s,0,0,288,288);
+       return tile.toDataURL('image/jpeg',.91).split(',')[1]`);
+     const bytes=Buffer.from(foto,'base64');
+     fs.writeFileSync(dir+'/'+id+'.jpg',bytes);
+     if(process.argv.includes('--wiki'))fs.writeFileSync(new URL('../wiki/img/mob-'+id+'.jpg',import.meta.url),bytes);
+   }
+   await H.ev('WEATHER.auto();T.run();T.start(1)')
+ }
  log('giorno e notte',await H.ev(fs.readFileSync(new URL('ciclo.js',import.meta.url),'utf8')));
  log('sotterranei',await H.ev(fs.readFileSync(new URL('sotterranei.js',import.meta.url),'utf8')));
  log('arene, coop e nuoto',await H.ev(fs.readFileSync(new URL('avventura.js',import.meta.url),'utf8')));
@@ -175,10 +197,14 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  const first=await H.ev(`
    if(mapView.zoom<=1||S.pin?.x!==ARENAS.vark.x||S.pin?.z!==ARENAS.vark.z)throw Error('Zoom o meta errati');
    return mapView.cx`);
- await mouse('mousePressed',x,y,{button:'left'});await mouse('mouseMoved',x-80,y,{buttons:1});
- await mouse('mouseReleased',x-80,y,{button:'left'});
+ await mouse('mousePressed',x,y,{button:'left',buttons:1});
+ for(let d=20;d<=80;d+=20){
+   await mouse('mouseMoved',x-d,y,{button:'left',buttons:1});
+   await H.ev('await new Promise(requestAnimationFrame)')
+ }
+ await mouse('mouseReleased',x-80,y,{button:'left',buttons:0});
  await H.ev(`
-   if(mapView.cx===${first}||S.pin?.x!==ARENAS.vark.x)throw Error('Trascinamento carta');
+   if(mapView.cx===${first}||S.pin?.x!==ARENAS.vark.x)throw Error('Trascinamento carta '+JSON.stringify([mapView.cx,S.pin]));
    $('#map [data-act="fit"]').click();
    if(mapView.zoom!==1)throw Error('Panoramica');
    const b=$('#legend button:nth-child(2)');
@@ -188,11 +214,61 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
    $('#unpin').click();if(S.pin)throw Error('Rimozione meta')`);
  await key('KeyM');await H.ev(`if(G.mode!='play')throw Error('Chiusura mappa');wantLock=0;unlock()`);
  log('mappa interattiva','ok');
- const roads=await H.ev(`const o={};S.f.gate=1;GATE.on=false;ROADS.forEach((r,i)=>{if(i==0)T.go(0,180,PI);else if(i<10)T.go(0,40,0);else T.go(...r[0].slice(0,2),0);o[i]=T.walk(r.map(p=>[p[0],i==0&&p[1]>190?184:p[1]]))});IN.mz=0;return o`);
+ const roads=await H.ev(`const o={};S.f.gate=1;GATE.on=false;ROADS.forEach((r,i)=>{if(i==0)T.go(0,180,PI);else T.go(...r[0].slice(0,2),0);o[i]=T.walk(r.map(p=>[p[0],i==0&&p[1]>190?184:p[1]]))});IN.mz=0;return o`);
  log('strade',roads);if(Object.values(roads).some(x=>x!='ok'))throw Error('Strada bloccata');
  log('pausa ferma il mondo',await H.ev(`G.mode='play';setSt(PL,'move');pause();const a=G.boss,t=S.time;await new Promise(r=>setTimeout(r,600));const r=S.time==t;closeMenu();wantLock=0;return r`));
  log('parata+critico',await H.ev(`S=newS();toFire('start');T.go(0,128,PI);const e=spawnE('hollow',0,125.8);e.id=0;e.yaw=0;e.seen=1;EN=[e];G.lock=e;e.cd=99;PL.inv=0;startA(e,ET.hollow.A[0]);T.sim(2,()=>{IN.guard=e.state=='atk'&&e.ct>.15});IN.guard=0;const p=e.state;T.sim(.1);press('use');T.sim(1.3);return [p,e.state,S.souls]`));
  log('titolo',await H.ev(`save();titleMenu();return MI.items.map(i=>i.t)`));await W(300);await H.shot('titolo');await H.ev(`coopM_(titleMenu)`);await W(300);await H.shot('due');
+ // Le foto vengono scattate nella stessa griglia usata dal gioco.
+ if(process.argv.includes('--foto')||process.argv.includes('--sotterranei')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-labirinti-');log('foto sotterranei',dir);
+   for(const [id,kind,phase] of [['vesper','D',0],['glass','P',.55],['roots','G',3.3],['ossuary','A',.28]]){
+     const jpg=await H.ev(`
+       T.start(3);T.shot();EN=[];S.fires['${id}']=1;
+       const d=DEPTHS.find(d=>d.id=='${id}'),t=d.cells.find(c=>c.k=='${kind}');
+       const east=t.across&&t.k!='D';
+       T.go(t.x+(east?5:-.85),t.z+(east?.85:5),(east?-PI/2:PI)-.12,.08);
+       CAM.ty=PL.y+1.55;PL.inv=99;PL.yaw=G.cy;T.sim(.15);PT.d.fill(0);PT.i=0;
+       S.time=60+${phase}-(t.offset||0);
+       if(t.k=='A')armDarts(t,60-t.offset);
+       if(t.k=='P')S.time=1.9*30+.72-t.offset;
+       updEnv(.1,1);for(let i=0;i<5;i++)render(.01);
+       return cv.toDataURL('image/jpeg',.92).split(',')[1]`);
+     const bytes=Buffer.from(jpg,'base64');
+     fs.writeFileSync(dir+'/'+id+'.jpg',bytes);
+     if(process.argv.includes('--foto'))fs.writeFileSync(new URL('../wiki/img/'+id+'.jpg',import.meta.url),bytes);
+     if(process.argv.includes('--sotterranei')){
+       await H.ev('mapT()');await W(250);
+       const pic=await H.c('Page.captureScreenshot',{format:'jpeg',quality:90});
+       fs.writeFileSync(dir+'/'+id+'-map.jpg',Buffer.from(pic.data,'base64'));
+       await H.ev('mapT();wantLock=0;unlock()')
+     }
+     await H.ev('T.run();T.start(1)')
+   }
+ }
+ if(process.argv.includes('--santuari')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-santuari-');log('foto santuari',dir);
+   for(const [id,x,z,h] of [
+     ['beast',48,34,16],['serin',-54,0,17],['triad',56,0,15],['veglia',-34,-4,17],
+     ['fenra',40,32,14],['gorm',-47,29,15],['morwen',-52,0,18]
+   ])for(const dist of [41,7]){
+     const foto=await H.ev(`
+       T.start(3);T.shot();S.hour=${h};WEATHER.set('clear',true);S.f['film_${id}']=S.ng+1;
+       const a=ARENAS['${id}'],angle=Math.atan2(${x},${z})+(${dist}==7?.28:0);
+       T.go(a.x+sin(angle)*${dist},a.z+cos(angle)*${dist},angle+PI,${dist==41?-.09:-.07});
+       PL.inv=30;CAM.ty=PL.y+1.55;T.sim(.22);updEnv(.01,1);
+       if(${dist}==7&&'${id}'!='triad'){
+         const b=BOSS['${id}'];G.cy=Math.atan2(b.x-PL.x,b.z-PL.z)+.32
+       }
+       PT.d.fill(0);PT.i=0;
+       for(let i=0;i<5;i++)render(.01);
+       return cv.toDataURL('image/jpeg',.92).split(',')[1]`);
+     const bytes=Buffer.from(foto,'base64');
+     fs.writeFileSync(dir+'/'+id+dist+'.jpg',bytes);
+     if(dist==7&&process.argv.includes('--wiki'))fs.writeFileSync(new URL('../wiki/img/'+id+'.jpg',import.meta.url),bytes);
+     await H.ev('WEATHER.auto();T.run();T.start(1)')
+   }
+ }
  if(process.argv.includes('--luci')){
    // Riparti in contesti WebGL privi di texture di profondità o di alta precisione.
    await H.c('Page.enable');
@@ -215,15 +291,54 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
        return 'ok'`));
    }
  }
+ const mobs=await H.ev("return [...new Set(SP.map(s=>s[0]))].map(id=>[ET[id].n,ET[id].hp,ET[id].xp])");
+ const pins=await H.ev(`return [
+   ...FIRES.filter(f=>!depthAt(f.x)&&f.id!='start').map(f=>['f',f.x,f.z]),
+   ...Object.values(ARENAS).filter(a=>!depthAt(a.x)).map(a=>['b',a.x,a.z]),
+   ...ITEMS.filter(i=>i.k=='stone'&&!depthAt(i.x)).map(i=>['p',i.x,i.z])
+ ].map(([kind,x,z])=>[kind,(x-WORLD_MIN)*100/WORLD_SIZE,(z-WORLD_MIN)*100/WORLD_SIZE])`);
  await H.c('Page.navigate',{url:new URL('wiki-cenere-antica.html',url).href});
  await W(600);
  const wiki=await H.ev(`
-   await Promise.all([...document.images].map(img=>img.decode()));
+   await Promise.all([...document.images].filter(img=>img.hasAttribute('src')).map(img=>img.decode()));
+   for(const [kind,x,z] of ${JSON.stringify(pins)}){
+     const marks=[...document.querySelectorAll('.pin.'+kind)];
+     if(!marks.some(m=>Math.hypot(parseFloat(m.style.left)-x,parseFloat(m.style.top)-z)<.001))
+       throw Error('Posizione wiki '+[kind,x,z])
+   }
    for(const id of ['triad','neride','vark','pearl','vesper','glass','nivara','salmar','eidra','roots','ossuary']){
      document.querySelector('[data-go="'+id+'"]').click();
      if(!document.querySelector('.pin.on'))throw Error('Mappa '+id);
    }
+   const rows=[...document.querySelectorAll('#tab tr')];
+   for(const [name,hp,xp] of ${JSON.stringify(mobs)}){
+     const row=rows.find(r=>r.querySelector('b').textContent==name);
+     if(!row||+row.cells[1].textContent!=hp||+row.cells[2].textContent!=xp||row.querySelector('img')?.naturalWidth!==288)throw Error('Bestiario wiki '+name)
+   }
+   const search=document.getElementById('cercaNemico'),dialog=document.getElementById('ritratto');
+   for(const [term,n] of [['grotte di vetro',1],['ZANNA',1],['?',0],['',26]]){
+     search.value=term;search.dispatchEvent(new Event('input'));
+     if(rows.filter(r=>r.offsetHeight>0).length!==n)throw Error('Ricerca '+term)
+   }
+   rows[0].querySelector('button').click();await dialog.querySelector('img').decode();
+   if(!dialog.open||dialog.querySelector('h3').textContent!==rows[0].querySelector('b').textContent)throw Error('Ritratto');
+   dialog.close();
    return [document.querySelectorAll('article.boss').length,document.querySelectorAll('.pin.f').length,document.querySelectorAll('#tab tr').length,document.querySelectorAll('.pin.d').length]`);
+ if(process.argv.includes('--bestiario')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-schede-');log('wiki bestiario',dir);
+   for(const width of [1152,390]){
+     await H.c('Emulation.setDeviceMetricsOverride',{width,height:808,deviceScaleFactor:1,mobile:false});
+     await H.ev(`document.documentElement.style.scrollBehavior='auto';
+       const section=document.querySelector('#nemici');section.scrollIntoView();
+       if(section.scrollWidth>innerWidth)throw Error('Bestiario fuori schermo');
+       const q=document.querySelector('#cercaNemico');q.value='ossario';q.dispatchEvent(new Event('input'));
+       if(document.querySelectorAll('#tab tr:not([hidden])').length!=2)throw Error('Ricerca Ossario');
+       q.value='';q.dispatchEvent(new Event('input'))`);
+     await W(150);
+     const shot=await H.c('Page.captureScreenshot',{format:'jpeg',quality:90});
+     fs.writeFileSync(dir+'/bestiario-'+width+'.jpg',Buffer.from(shot.data,'base64'))
+   }
+ }
  log('wiki scontri, falò, nemici, accessi',wiki);log('errori',H.exc);
- if(wiki.join()!= '17,13,15,4'||H.exc.length)throw Error('Controlla wiki e console');
+ if(wiki.join()!= '17,17,26,4'||H.exc.length)throw Error('Controlla wiki e console');
 }catch(e){console.error('ERR',e.message);process.exitCode=1}finally{procs.forEach(p=>p.kill());setTimeout(()=>{try{fs.rmSync(tmp,{recursive:true,force:true})}catch{}process.exit()},1500)}

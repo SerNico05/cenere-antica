@@ -1,6 +1,7 @@
 // Eseguito da solo.mjs. Le transizioni non devono ripopolare gli altri incontri.
 const check=(v,msg)=>{if(!v)throw Error(msg)};
 const a=ARENAS.nivara,nightEnemies=()=>EN.filter(e=>e.T.night);
+const nightly=SP.filter(([type])=>ET[type].night).length+1;
 const boss=()=>EN.find(e=>e.bid=='nivara');
 const marker=()=>mapPoints().find(m=>m.night);
 S=newS();delete S.hour;save();
@@ -12,7 +13,7 @@ toFire('start');
 const old=EN[0];old.hp-=7;const hp=old.hp;
 const played=S.time;
 changeHour(19.9999);update(.025);
-check(isNight()&&nightEnemies().length==10&&boss()&&marker(),'Tramonto naturale');
+check(isNight()&&nightEnemies().length==nightly&&boss()&&marker(),'Tramonto naturale');
 check(old===EN[0]&&old.hp===hp,'Nemici diurni preservati');
 check(new Set(EN.map(e=>e.id)).size==EN.length,'ID duplicati al tramonto');
 for(const e of nightEnemies()){
@@ -51,6 +52,6 @@ toFire('start');check(!boss(),'Vittoria permanente');
 S=newS();S.hour=22;G.slow=1;toFire('start');T.go(a.x,a.z,PI);T.sim(.1);
 changeHour(6);toFire('start',false);T.sim(3.3);
 check(!boss()&&!G.boss&&!arenaAt(a),'Abbandono dopo l’alba');
-changeHour(20);check(boss()?.hp==boss()?.mhp&&nightEnemies().length==10,'Nuova notte');
+changeHour(20);check(boss()?.hp==boss()?.mhp&&nightEnemies().length==nightly,'Nuova notte');
 S=newS();G.hs=0;G.slow=1;toFire('start');save();
 return 'ok'

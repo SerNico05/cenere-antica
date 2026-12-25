@@ -140,11 +140,18 @@ const ZONE_EPITAPHS={
   'Lago delle Voci':'Le voci sotto l’acqua non cantano: chiamano qualcuno che le tiri fuori.',
   'Falesie di Scoria':'Il martello non si ferma mai, perché il silenzio è più pesante del ferro.',
   'Saline di Mirra':'Dove il mare si ritirò dal fuoco, lasciando navi di legno bianco e marinai di sale.',
-  'Alture dell’Aurora':'Sotto un cielo che non conosce più primavera, anche le stelle gelano in silenzio.',
+  'Alture dell’Aurora':'Oltre la Rocca il fuoco del Re non arriva più: il Gelo Senza Nome sta già tornando sulle creste.',
   'Catacombe del Vespro':'Ogni rintocco prega i morti di chiudere gli occhi. Nessuno obbedisce.',
   'Grotte di Vetro':'Chi chiese di non sentire più dolore diventò fredda come il vetro.',
   'Radici del Rogo':'Qui l’Albero beve ancora i morti di Vael, bruciandoli prima che possano dimenticare.',
-  'Ossario del Gelo':'Le tombe più antiche non temono la cenere: temono il silenzio che la precedette.'
+  'Ossario del Gelo':'Le tombe più antiche non temono la cenere: temono il silenzio che la precedette.',
+  'Santuario delle Radici Marce':'Dove un guardiano affondò nel fango pur di soffocare la brace nel proprio petto.',
+  'Cattedrale Spezzata della Luna':'Sotto il rosone infranto danza ancora chi non seppe abbassare la lama sul proprio re.',
+  'Abbazia del Giuramento':'Tre campane battono all’unisono per chi legò il sangue a una promessa impossibile da sciogliere.',
+  'Memoriale delle Ventidue Spade':'Ventidue nomi nella polvere, e un solo capitano rimasto a custodirli dal vento.',
+  'Tana delle Zanne':'Fra le ossa del branco una lupa veglia ancora il passo di chi non tornerà mai.',
+  'Cava del Titano':'Pietra su pietra per una corona che finì per diventare una bara.',
+  'Cerchio delle Sfere':'Sotto l’astrolabio di bronzo bruciano i rimorsi di chi sussurrò il nome del Rogo.'
 };
 
 const DEATH_WHISPERS=[
@@ -187,7 +194,7 @@ const BOSS_LORE={
   death:['«...tre voci... tacciono nello stesso respiro... finalmente siamo sciolti...»','Ultimo respiro dei Tre Giurati'],
   title:'Ricordo del Sigillo del Giuramento',
   quote:'«Giurarono col sangue che nessuno dei tre avrebbe mai ceduto da solo. Quando la follia arrivò, si trascinarono nell’abisso tenendosi per mano.»',
-  text:'Varen, Kael e Liora erano i Tre Testimoni della Corona, i giudici incaricati di custodire la parola del Re. La notte del Rogo furono i primi tre a tendere i polsi al fuoco per dimostrare al popolo che l’eresia di Aldren non uccideva.\n\nLa brace non li incenerì: saldò i loro tre cuori in un solo battito. Quando Ulmarg e Serin chiusero la Rocca Cinerea, i Tre Giurati presero il terzo Sigillo e si murarono nel Chiostro del Giuramento lungo la via del ponte, terrorizzati dall’idea che uno di loro potesse impazzire e aprire il cancello. Nemmeno la morte li separa davvero: ogni volta che uno cade, la sua anima viene strappata dentro i superstiti finché un solo corpo non brucia con la voce di tutti e tre.'
+  text:'Varen, Kael e Liora erano i Tre Testimoni della Corona, i giudici incaricati di custodire la parola del Re. La notte del Rogo furono i primi tre a tendere i polsi al fuoco per dimostrare al popolo che l’eresia di Aldren non uccideva.\n\nLa brace non li incenerì: saldò i loro tre cuori in un solo battito. Quando Ulmarg e Serin chiusero la Rocca Cinerea, i Tre Giurati presero il terzo Sigillo e si murarono nel Chiostro del Giuramento al termine del sentiero dei pellegrini a sud-ovest, terrorizzati dall’idea che uno di loro potesse impazzire e aprire il cancello. Nemmeno la morte li separa davvero: ogni volta che uno cade, la sua anima viene strappata dentro i superstiti finché un solo corpo non brucia con la voce di tutti e tre.'
  },
  fenra:{
   intro:['Un ululato spezzato fende il Bosco Muto: non è fame, è un lutto antico quanto la neve.','Fenra, Lupa d’Inverno'],
@@ -343,11 +350,11 @@ const MEMS=[
   title:'Giuramento delle Ventidue Spade',
   quote:'«Marciammo per salvare il Re dal suo stesso rogo. Le porte si chiusero davanti ai nostri occhi.»',
   text:'Ai margini del cerchio di colonne giace uno stendardo strappato. Elenca ventidue nomi di guardie reali cadute per mano della cenere e del fumo prima ancora di toccare la Rocca.\n\nL’ultimo sopravvissuto, il loro capitano, rifiutò di andarsene e giurò di vegliare le loro spade finché la maledizione non fosse stata spezzata.'},
- {id:'mem_swamp',x:-154,z:21,zone:'Palude di Morgh',
+ {id:'mem_swamp',x:-342,z:-130,zone:'Palude di Morgh',
   title:'Corteccia che Sanguina',
   quote:'«Il Sigillo mi brucia nel petto come una brace viva. Se il fango mi copre, forse smetterò di sentirlo.»',
   text:'Parole incise nella pietra dell’arco prima che le radici la spaccassero. È la mano di Ulmarg, un tempo guardiano delle foreste.\n\nQui inizia la sua metamorfosi: pur di soffocare il richiamo del fuoco di Aldren, il campione si lasciò marcire nella palude finché la bestia non divorò l’uomo.'},
- {id:'mem_vael',x:154,z:17,zone:'Rovine di Vael',
+ {id:'mem_vael',x:331,z:-22,zone:'Rovine di Vael',
   title:'Lettera Senza Destinatario',
   quote:'«Aldren, perdonami. Ho sollevato la Lama Lunare sul tuo collo e non sono riuscita a colpire. Ti ho chiuso dentro perché sono una codarda.»',
   text:'Una pergamena piegata ai piedi della statua, macchiata di cera blu. È la lettera che Serin non ebbe mai il coraggio di far scivolare sotto il cancello della Rocca.\n\n«Se un giorno arriverà qualcuno senza pietà né memoria, gli darò il mio Sigillo col sangue, purché ti conceda la morte che io ti ho negato.»'},
@@ -355,15 +362,15 @@ const MEMS=[
   title:'Il Nastro di Lira',
   quote:'«Non avere paura del buio, piccola mia. Il Cervo Pallido conosce la strada di casa.»',
   text:'Un nastro azzurro sbiadito, legato a una delle pietre della radura. Qui la principessa Lira veniva a cavalcare prima che il Gelo Senza Nome la portasse via.\n\nDopo il suo funerale, suo padre Aldren ordinò di chiudere il bosco al canto e al passo degli uomini. Da allora soltanto i lupi osano attraversarlo.'},
- {id:'mem_fenra',x:-161,z:-152,zone:'Bosco Muto',
+ {id:'mem_fenra',x:-224,z:-290,zone:'Bosco Muto',
   title:'Ossa nella Brina',
   quote:'«La lupa bianca non ringhia per fame. Difende una tomba vuota da un fuoco che non perdona.»',
   text:'Accanto ai due bracieri azzurri giace il diario congelato di un cacciatore reale. Racconta di come Fenra seguì il feretro di Lira fino alla radura e non lasciò più il Bosco Muto.\n\nQuando il Rogo bruciò gli alberi vicini, la lupa trascinò le ossa del proprio branco nella sua tana per non restare sola nella neve.'},
- {id:'mem_gorm',x:154,z:-138,zone:'Passo del Titano',
+ {id:'mem_gorm',x:270,z:-262,zone:'Passo del Titano',
   title:'Incisione dello Scalpellino',
   quote:'«Pietra su pietra per il Re buono. Poi il fumo salì dalle torri e capii che avevo costruito una bara.»',
   text:'Solchi profondi scavati nella roccia con un colpo di maglio. È la confessione di Gorm, ultimo dei giganti muratori.\n\n«Non verrò giù da questa cava. Se qualcuno vuole la mia vita, porti un’arma abbastanza pesante da farmi finalmente dormire.»'},
- {id:'mem_morwen',x:152,z:204,zone:'Soglia del Cerchio',
+ {id:'mem_morwen',x:253,z:305,zone:'Soglia del Cerchio',
   title:'Appunti della Cieca',
   quote:'«Gli promisi che il fuoco avrebbe ucciso l’inverno. Invece ha ucciso soltanto il diritto di morire.»',
   text:'Fogli bruciacchiati tenuti fermi da una pietra di quarzo viola. Morwen annotò con orrore i primi giorni dopo il Rogo: i morti si rialzavano senza memoria, l’acqua diventava veleno, e il sovrano implorava invano che le sue catene si spezzassero.\n\nL’ultima riga è scritta alla cieca: «Non fu il Re ad accendere la torcia. Le sue mani tremavano troppo.»',
@@ -381,25 +388,25 @@ const MEMS=[
   quote:'«Per pietà di ciò che resta di Vael, questo cancello resterà chiuso. Che il Re bruci solo, finché la cenere non lo avrà dimenticato.»',
   text:'Un decreto di bronzo fissato davanti al ponte della Rocca, siglato da Ulmarg, Serin e dai Tre Giurati. Non era un bando contro gli invasori, ma un sigillo di quarantena contro il loro stesso sovrano.\n\nA margine, qualcuno ha inciso in fretta: «La sorella del Re è fuggita a sud verso la Cappella. Porta ancora la fuliggine sulle dita.»',
   clue:1},
- {id:'mem_triad_pact',x:-13,z:-46,zone:'Chiostro del Giuramento',
+ {id:'mem_triad_pact',x:-141,z:360,zone:'Chiostro del Giuramento',
   title:'Patto dei Tre Polsi',
   quote:'«Se uno di noi cade, gli altri due ne porteranno il respiro. Se due cadono, l’ultimo diverrà tutti e tre.»',
   text:'Una lastra d’ottone spezzata sulla soglia orientale del Chiostro, segnata da tre impronte di palmi bruciati.\n\nVaren, Kael e Liora la incisero l’alba dopo il Rogo, quando scoprirono che le loro ferite sanguinavano all’unisono. Credevano fosse una grazia della fiamma; capirono troppo tardi che era una catena impossibile da sciogliere.'},
- {id:'mem_triad_choir',x:-38,z:-20,zone:'Chiostro del Giuramento',
+ {id:'mem_triad_choir',x:-166,z:386,zone:'Chiostro del Giuramento',
   title:'Lamento del Coro Spezzato',
   quote:'«Varen non dorme più. Kael affila la lama sulle proprie nocche. E io sento i loro incubi come fossero miei. Che qualcuno ci uccida in un solo colpo.»',
-  text:'Parole graffiate da Liora sul lato meridionale del Chiostro del Giuramento, accanto a un batacchio di campana fuso dal calore.\n\nIn fondo alla preghiera resta una confessione che Nera non ha mai voluto ripetere: «Non ci siamo fermati qui per proteggere Aldren. Ci siamo fermati perché da questo colle sentiamo ancora sua sorella piangere a sud.»',
+  text:'Parole graffiate da Liora sul lato meridionale del Chiostro del Giuramento, accanto a un batacchio di campana fuso dal calore.\n\nIn fondo alla preghiera resta una confessione che Nera non ha mai voluto ripetere: «Non ci siamo fermati qui per proteggere Aldren. Ci siamo fermati perché da queste arcate sentiamo ancora sua sorella piangere presso la Cappella.»',
   clue:1},
  {id:'mem_throne',x:10,z:-143,zone:'Rocca Cinerea',
   title:'Preghiera del Re Solo',
   quote:'«Nera, se mi senti ancora dalla Cappella, smetti di mandarmi i morti. Non so più abbassare la spada, e ogni volto che spezzo mi somiglia.»',
   text:'Una tavola spezzata nel cortile interno del castello, annerita dal calore che scende dalla sala del trono.\n\nRe Aldren sapeva che sua sorella stava risvegliando cadaveri uno dopo l’altro per cercare qualcuno capace di finirlo. Eppure, incatenato al Rogo, il suo corpo bruciava e combatteva contro la sua stessa volontà.',
   clue:1},
- {id:'mem_vesper',x:518,z:34,zone:'Catacombe del Vespro',
+ {id:'mem_vesper',x:DEPTHS.find(d=>d.id=='vesper').cx+6,z:60,zone:'Catacombe del Vespro',
   title:'Registro del Campanaro',
   quote:'«Cento rintocchi, e ancora le bare si aprono. Ho le mani piene di sangue, ma se smetto di suonare li sentirò grattare la pietra.»',
   text:'Il libro dei morti delle Catacombe del Vespro, aperto sull’ultima pagina compilata da Oswin.\n\nLe prime cinquanta pagine portano date, nomi e preghiere. Le ultime cento contengono solo una parola ripetuta fino a sfondare la carta: «DORMITE».'},
- {id:'mem_glass',x:762,z:34,zone:'Grotte di Vetro',
+ {id:'mem_glass',x:DEPTHS.find(d=>d.id=='glass').cx-6,z:60,zone:'Grotte di Vetro',
   title:'Supplica di Vetro',
   quote:'«Non voglio più sentire il freddo né il loro pianto. Fammi di cristallo, Albero, così niente potrà più ferirmi.»',
   text:'Parole graffiate con una scheggia sulla parete umida dell’atrio delle Grotte di Vetro. La scrittura è minuta, incerta: quella della giovane novizia Iriel.\n\nPiù sotto, con tratto spezzato: «Mi ero sbagliata. Il vetro non dimentica. Il vetro fa solo più male quando si rompe.»'}
@@ -411,11 +418,11 @@ if(typeof ARENAS!=='undefined'&&ARENAS.nivara){
    text:'I resti di un astrolabio d’argento abbandonato ai margini delle pietre di Nivara. Le sue ultime note misurano il lento morire della luce: solo fra le venti e le sei, quando il bagliore del Rogo arretra, la Custode dell’Eclissi osa uscire dall’ombra per maledire il fuoco del Re.'});
 }
 MEMS.push(
- {id:'mem_roots',x:1030,z:34,zone:'Radici del Rogo',
+ {id:'mem_roots',x:DEPTHS.find(d=>d.id=='roots').cx+6,z:60,zone:'Radici del Rogo',
   title:'Giuramento del Giardiniere',
   quote:'«Le radici non bevono più acqua, mio Re. Bevono il mio sangue e chiedono ancora legna.»',
   text:'Parole graffiate col pugnale sulla parete annerita dell’atrio. È la testimonianza di Malcor, sceso sotto le falesie per custodire le radici dell’Albero Bianco.\n\nLe ultime righe sono illeggibili: la corteccia bruciata è cresciuta sopra la pietra, sigillando la supplica di chi non è mai riuscito a risalire.'},
- {id:'mem_ossuary',x:1274,z:34,zone:'Ossario del Gelo',
+ {id:'mem_ossuary',x:DEPTHS.find(d=>d.id=='ossuary').cx-6,z:60,zone:'Ossario del Gelo',
   title:'Corona del Primogenito',
   quote:'«Qui giace Soren, che non regnò mai. Che suo fratello Aldren abbia più fortuna contro l’inverno.»',
   text:'Un’iscrizione funebre incisa nel marmo azzurro dell’Ossario. Prima che il Gelo Senza Nome colpisse la piccola Lira, aveva già spento il fratello maggiore di Aldren e Nera.\n\nSotto la lapide qualcuno ha aggiunto una riga spezzata: «Il sigillo della bara è rotto dall’interno.»'}
@@ -617,7 +624,7 @@ function storyChapters(){
      b:'Ti sei risvegliato fra le lapidi della Cappella del Risveglio, con la spada consunta di un pellegrino senza passato. Nera, la custode delle braci, ti ha indicato l’Albero in fiamme all’orizzonte e ti ha affidato il Cervo Pallido.\n\nIl suo ordine è semplice e spietato: strappa i tre Sigilli a Ulmarg nella Palude di Morgh, a Serin nelle Rovine di Vael e ai Tre Giurati nel Chiostro del Giuramento, apri la Rocca Cinerea a nord e metti fine al rogo di Re Aldren.'},
     {t:'Atto II · I Tre Sigilli della Quarantena',sub:hasSeals()?'Tutti e tre spezzati':WF('gate')?'Rocca già aperta':`${sealCount()} di 3`,
      q:'«Non chiusero il cancello per tenere fuori i nemici. Lo chiusero per murarvi dentro il loro Re.»',
-     b:`Sigillo del Muschio (Palude di Morgh): ${WF('beast')?'Spezzato. Ulmarg ha finalmente trovato il freddo che cercava nel fango.':'Ancora intatto. La bestia marcisce nella palude a ovest.'}\n\nSigillo della Luna (Rovine di Vael): ${WF('serin')?'Spezzato. Serin è caduta sussurrando il nome dell’uomo che non seppe uccidere.':'Ancora intatto. La Lama della Luna danza fra le case vuote a est.'}\n\nSigillo del Giuramento (Chiostro del Giuramento): ${WF('triad')?'Spezzato. Varen, Kael e Liora sono finalmente sciolti dal patto di sangue che li incatenava.':'Ancora intatto. I Tre Giurati vegliano a ovest della via della Rocca, legati a un solo battito.'}`},
+     b:`Sigillo del Muschio (Santuario delle Radici Marce): ${WF('beast')?'Spezzato. Ulmarg ha finalmente trovato il freddo che cercava nel fango.':'Ancora intatto. La bestia marcisce nella palude profonda a ovest.'}\n\nSigillo della Luna (Cattedrale Spezzata della Luna): ${WF('serin')?'Spezzato. Serin è caduta sussurrando il nome dell’uomo che non seppe uccidere.':'Ancora intatto. La Lama della Luna danza oltre le rovine a est.'}\n\nSigillo del Giuramento (Abbazia del Giuramento): ${WF('triad')?'Spezzato. Varen, Kael e Liora sono finalmente sciolti dal patto di sangue che li incatenava.':'Ancora intatto. I Tre Giurati vegliano nell’Abbazia del Giuramento a sud-ovest, legati a un solo battito.'}`},
     {t:'Atto III · La Verità del Rogo',sub:hasTruth()?'Svelata':'Nascosta nella cenere',
      q:hasTruth()?'«Le mani del Re tremavano troppo. Fu sua sorella a raccogliere la torcia dalla polvere.»':'«Qualcosa nel racconto di Nera non torna. Cerca fra le memorie del mondo e ascolta i viandanti.»',
      b:hasTruth()?'Hai ricostruito la verità che Nera ti aveva taciuto: Aldren non rifiutò di morire per arroganza. Distrutto dalla morte della figlia Lira, si offrì all’Albero Bianco per salvare Vael dal Gelo.\n\nMa la notte del Rogo il Re si piegò in lacrime e non riuscì ad accendere il fuoco. Fu Nera — sua sorella minore — a prendere la torcia e a dare fuoco alle radici. Da secoli sconta la colpa risvegliando i morti uno dopo l’altro per porre fine al tormento di suo fratello.':'Nera afferma che Aldren brucia per aver rifiutato la morte, eppure i monumenti, i boss e i pochi sopravvissuti sembrano piangere il Re più che odiarlo.\n\nParla con Bran il disertore, esplora le rovine di Morwen e leggi gli editti davanti alla Rocca Cinerea.'},
@@ -761,7 +768,7 @@ function neraMainLines(){
     const miss=[];
     if(!WF('beast'))miss.push('Ulmarg nella palude a ovest');
     if(!WF('serin'))miss.push('Serin fra le rovine di Vael a est');
-    if(!WF('triad'))miss.push('i Tre Giurati nel Chiostro a ovest della via della Rocca');
+    if(!WF('triad'))miss.push('i Tre Giurati nel Chiostro a sud-ovest della Piana');
     const got=sealCount()==2
       ?`Due Sigilli sono già cenere. Cerca ${miss[0]}.`
       :`Un Sigillo è spezzato. Restano ancora ${miss.join(' e ')}.`;
@@ -772,7 +779,7 @@ function neraMainLines(){
     ]
   }
   return [
-    'Tre Sigilli tengono chiusa la Rocca: la palude di Morgh a ovest, le rovine di Vael a est, e il Chiostro dei Tre Giurati lungo la via a nord del Crocevia.',
+    'Tre Sigilli tengono chiusa la Rocca: la palude di Morgh a ovest, le rovine di Vael a est, e il Chiostro dei Tre Giurati lungo la via a sud-ovest della Piana.',
     night?'Di notte la cenere fa meno male agli occhi... ma le ombre ricordano ciò che il giorno nasconde.':'Se i cadaveri armati ti sbarrano la via, cerca le memorie d’argento fra le pietre: i morti hanno ancora qualcosa da dire.',
     'E non perdere il Cervo Pallido. Era l’unica creatura in questo regno che non aveva paura della neve.'
   ]
@@ -818,7 +825,7 @@ function talkNera(){
     const intro=[
       'Ti sei alzato, dunque. Ventisei prima di te sono usciti da quelle fosse dietro la cappella. Nessuno è tornato.',
       'Guarda a nord: l’Albero brucia da quando Re Aldren ha rifiutato di morire, trascinando il regno di Vael nella cenere. Tre Sigilli tengono chiuso il cancello della sua Rocca.',
-      'Uno marcisce con la Bestia nella palude a ovest, uno è stretto fra le dita di Serin nelle rovine a est, e il terzo è custodito dai Tre Giurati nel Chiostro a ovest della via della Rocca. Strappali tutti e tre, e metti fine al suo rogo.',
+      'Uno marcisce con la Bestia nelle profondità della palude a ovest, uno è stretto fra le dita di Serin oltre le rovine a est, e il terzo è custodito dai Tre Giurati nel Chiostro a sud-ovest. Strappali tutti e tre, e metti fine al suo rogo.',
       'Prendi il Cervo Pallido. Chiamalo con {mount}, corre più veloce del rimorso... e apparteneva a qualcuno che non può più cavalcarlo.'
     ];
     return saySeq('Nera, custode delle braci',intro,()=>{
@@ -993,6 +1000,7 @@ function endingPages(kind){
       S.ng++;
       for(const k in BOSS)delete S.f[k];
       delete S.f.gate;
+      for(const d of DEPTHS)delete S.f[d.gateKey];
       for(const k of['st_taren_0','st_taren_1','st_taren_2','st_vaelia_0','st_vaelia_1','st_bran_0','st_bran_1','st_orin_0','st_orin_1','st_ending'])delete S.f[k];
       S.fire='start';S.drop=null;begin()
     }}

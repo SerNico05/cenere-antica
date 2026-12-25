@@ -37,7 +37,7 @@ RS.s=.6;resize();frame();check(shadows.size==1024,'Riduzione adattiva della mapp
 RS.dm=.7;frame();check(shadows.size==512,'Ombre a distanza ridotta');
 setQ(2);S.hour=2;updEnv(0,1);frame();check(shadows.active&&E.night>.9,'Ombra lunare');
 S.f.elk=1;mountT();T.sim(.1);frame();check(PL.mount,'Ombre in sella');
-dismount();T.go(526,12,-PI/2);frame();check(!shadows.active&&CINEMA.state.active,'Sotterraneo');
+dismount();T.go(DEPTHS[0].cx,48,-PI/2);frame();check(!shadows.active&&CINEMA.state.active,'Sotterraneo');
 setSt(PL,'cast',CL.cast);PL.ct=.37;frame();
 const hasFire=()=>[0,1,2,3].some(i=>LC[3*i]>1&&
   abs(LP[4*i]-(PL.x+sin(PL.yaw)*.8))<.01&&abs(LP[4*i+1]-PL.y-1.45)<.01&&
