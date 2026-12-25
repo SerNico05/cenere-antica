@@ -80,12 +80,13 @@ function addCol(c){const d=depthAt(c.x);if(d){c.on=true;d.walls.push(c);return c
 const colsAt=(x,z)=>depthAt(x)?.walls||COL[clamp(Math.floor((z-WORLD_MIN)/8),0,NCOL-1)*NCOL+clamp(Math.floor((x-WORLD_MIN)/8),0,NCOL-1)];
 const cCirc=(x,z,r,h=20)=>addCol({k:0,x,z,r,top:hAt(x,z)+h});
 const cBox=(x,z,hx,hz,a,h=20)=>addCol({k:1,x,z,hx,hz,c:cos(a),s:sin(a),top:hAt(x,z)+h});
-function collide(e,r){for(const c of colsAt(e.x,e.z)){if(!c.on||c.ceiling!==undefined||e.y>c.top)continue;const dx=e.x-c.x,dz=e.z-c.z;
+function inCol2D(x,z,r,c){const dx=x-c.x,dz=z-c.z;if(!c.k)return hyp(dx,dz)<c.r+r;const lx=dx*c.c+dz*c.s,lz=-dx*c.s+dz*c.c;return hyp(lx-clamp(lx,-c.hx,c.hx),lz-clamp(lz,-c.hz,c.hz))<r}
+function collide(e,r){const bh=e===PL?(e.swim?1.15:e.mount?2.5:1.7):1.6*(e.T?.scale||1);for(const c of colsAt(e.x,e.z)){if(!c.on||c.ceiling!==undefined||e.y>=c.top-.02||(c.bot!==undefined&&e.y+bh<=c.bot+.02))continue;const dx=e.x-c.x,dz=e.z-c.z;
   if(!c.k){const d=hyp(dx,dz),R=r+c.r;if(d<R){if(d<.001)e.x+=R;else{e.x=c.x+dx/d*R;e.z=c.z+dz/d*R}}}
   else{let lx=dx*c.c+dz*c.s,lz=-dx*c.s+dz*c.c;const qx=clamp(lx,-c.hx,c.hx),qz=clamp(lz,-c.hz,c.hz),ex=lx-qx,ez=lz-qz,d=hyp(ex,ez);
     if(d>=r)continue;if(d<1e-5){const px=c.hx-abs(lx),pz=c.hz-abs(lz);if(px<pz)lx=(lx<0?-1:1)*(c.hx+r);else lz=(lz<0?-1:1)*(c.hz+r)}else{lx=qx+ex/d*r;lz=qz+ez/d*r}
     e.x=c.x+lx*c.c-lz*c.s;e.z=c.z+lx*c.s+lz*c.c}}}
-function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(c.ceiling!==undefined&&y<c.ceiling)||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
+function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(c.bot!==undefined&&y<c.bot)||(c.ceiling!==undefined&&y<c.ceiling)||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
 function losClear(ax,ay,az,bx,by,bz){const d=hyp(bx-ax,by-ay,bz-az),n=Math.ceil(d/.8);for(let i=1;i<n;i++){const t=i/n,x=lerp(ax,bx,t),y=lerp(ay,by,t),z=lerp(az,bz,t);if(y<hAt(x,z)||solidAt(x,y,z,0))return false}return true}
 
 /* ---------- oggetti di scena ---------- */
@@ -117,7 +118,7 @@ function tower(x,z,r,h,col,roof){mapTowers.push({x,z,r});const m=M(x,z);const n=
   for(let i=0;i<9;i+=1){const a=i/9*TAU;m.box(cos(a)*q*1.08,h+1.5,sin(a)*q*1.08,.8,.9,.8,col)}
   if(roof)m.cyl(0,h+1.1,0,q*1.05,0,r*2.4,9,0x3a2a2c);m.em=.8;for(let i=0;i<4;i++){const a=i/4*TAU+.4;m.box(cos(a)*r*.93,h*.62,sin(a)*r*.93,.34,1.2,.34,0xd9702a)}m.em=0;occ(x,z,r+4,.6);cCirc(x,z,r,40)}
 function pillar(x,z,h,col=ST0,br){const m=M(x,z,R());m.box(0,.1,0,1.3,.7,1.3,col);m.cyl(0,.4,0,.46,.4,br?h*rr(.3,.8):h,8,col);if(!br)m.box(0,h+.55,0,1.25,.4,1.25,col);else m.limb([1,.3,.6],[2.6,.35,1.2],.42,.4,7,col);cCirc(x,z,.6);occ(x,z,2,.4)}
-function arch(x,z,yaw,w=4,h=5,col=ST0){const m=M(x,z,yaw);for(const s of[-1,1]){m.box(s*w/2,h/2-.5,0,1,h+1,1,col);m.box(s*w*.34,h+.1,0,w*.4,.75,.95,col);const q=[x+cos(yaw)*s*w/2,z-sin(yaw)*s*w/2];cBox(q[0],q[1],.5,.5,-yaw)}m.box(0,h+.55,0,w+1.7,.8,1.1,col)}
+function arch(x,z,yaw,w=4,h=5,col=ST0){const m=M(x,z,yaw),h0=hAt(x,z),ca=cos(-yaw),sa=sin(-yaw);for(const s of[-1,1]){m.box(s*w/2,h/2-.5,0,1,h+1,1,col);m.box(s*w*.34,h+.1,0,w*.4,.75,.95,col);const q=[x+cos(yaw)*s*w/2,z-sin(yaw)*s*w/2];addCol({k:1,x:q[0],z:q[1],hx:.52,hz:.52,c:ca,s:sa,top:h0+h+.95})}m.box(0,h+.55,0,w+1.7,.8,1.1,col);addCol({k:1,x,z,hx:(w+1.7)/2,hz:.55,c:ca,s:sa,bot:h0+h+.12,top:h0+h+.95})}
 function brazier(x,z,c=[1.5,.75,.3],h=1.3){const m=M(x,z);m.limb([.3,0,0],[-.15,h,0],.05,.05,4,0x2c2826);m.limb([-.2,0,.25],[.1,h,-.1],.05,.05,4,0x2c2826);m.limb([-.2,0,-.25],[.1,h,.1],.05,.05,4,0x2c2826);m.cyl(0,h-.1,0,.22,.42,.35,7,0x3a3230);m.em=1;m.blob(0,h+.25,0,.3,[min(1,c[0]),c[1]*.8,c[2]*.6],.6);m.em=0;cCirc(x,z,.35,1.2);LIGHTS.push({x,y:hAt(x,z)+h+.8,z,r:11,c,fl:1})}
 function grave(x,z,yaw){const m=M(x,z,yaw,1,-.1);m.push(0,0,0,rr(-.15,.15),0,rr(-.12,.12));if(R()<.5)m.box(0,.55,0,.7,1.2,.2,0x77736c,.85,1);else{m.box(0,.6,0,.18,1.4,.16,0x77736c);m.box(0,.9,0,.75,.18,.16,0x77736c)}m.pop()}
 function stuckSword(x,z){const m=M(x,z,R()*TAU);m.push(0,0,0,rr(-.3,.3),0,rr(-.3,.3));m.box(0,.45,0,.07,.95,.02,0x8f8c88);m.box(0,.95,0,.3,.06,.06,0x55452f);m.box(0,1.1,0,.05,.26,.05,0x4a3522);m.pop()}
@@ -201,7 +202,7 @@ for(let i=1;i<16;i++){
   if(i%4==0)statue(x+cos(a)*3,z+sin(a)*3,-PI/2-a,1.45)
 }
 for(const z of[150,160])brazier(-164,z,[.32,1.4,1.4]);
-for(const x of[-128,-138,-151])arch(x,155,PI/2,6,5,0x537878);
+for(const[x,h]of[[-128,5],[-138,5],[-151,4]])arch(x,155,PI/2,6,h,0x537878);
 for(let i=0;i<200;i++){
   const x=rr(-162,-116),z=rr(123,187),y=hAt(x,z);if(y>WATER-1.6)continue;
   const m=M(x,z,rr(0,TAU),rr(.45,1.3));

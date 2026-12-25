@@ -26,8 +26,15 @@ function swimMotion(p,dt){
   const up=p.surfacing||IN.rise,down=IN.dive&&!up;
   const target=up?4:down?-3.2:p.y>floatY-.32?clamp((floatY-p.y)*6,-2,2):0;
   p.vy=lerp(p.vy,target,1-Math.exp(-9*dt));
-  const bottom=hAt(p.x,p.z),y=clamp(p.y+p.vy*dt,bottom,max(bottom,floatY));
-  if(y==bottom||y==floatY)p.vy=0;
+  let bottom=hAt(p.x,p.z),ceil=max(bottom,floatY);
+  const r=p.T.r;
+  for(const c of colsAt(p.x,p.z)){
+    if(!c.on||c.ceiling!==undefined||!inCol2D(p.x,p.z,r-.04,c))continue;
+    if(p.y>=c.top-.38)bottom=max(bottom,c.top);
+    else if(c.bot!==undefined&&p.y+1.15<=c.bot+.38)ceil=min(ceil,c.bot-1.15);
+  }
+  const y=clamp(p.y+p.vy*dt,bottom,max(bottom,ceil));
+  if(y==bottom||y==ceil)p.vy=0;
   p.y=y;
   const under=y<floatY-.45;
   p.air=clamp(p.air+dt*(under?-1/18:1/3),0,1);
@@ -38,12 +45,27 @@ function swimMotion(p,dt){
     emit(p.x+sin(a)*.55,under?y+1.25:WATER,p.z+cos(a)*.55,0,under?1.5:.25,0,under?1.2:.55,.18,.55,.95,1,.6)
   }
 }
-function moveBody(e,vx,vz,dt,r){const g0=hAt(e.x,e.z);vx+=e.kx;vz+=e.kz;const f=Math.exp(-7*dt);e.kx*=f;e.kz*=f;const ox=e.x,oz=e.z;e.x+=vx*dt;e.z+=vz*dt;collide(e,r);collide(e,r);
+// Quota minima del fondale guadabile da un nemico (oltre questa soglia l'acqua è troppo profonda).
+const enemyFloorMin=e=>WATER-clamp((e.T.q?.62:.92)*e.T.scale,.62,1.35);
+function moveBody(e,vx,vz,dt,r){const g0=hAt(e.x,e.z),deep=!depthAt(e.x)&&e!==PL;
+  if(deep&&e.y<WATER-.08){vx*=.74;vz*=.74}
+  vx+=e.kx;vz+=e.kz;const f=Math.exp(-7*dt);e.kx*=f;e.kz*=f;const ox=e.x,oz=e.z;e.x+=vx*dt;e.z+=vz*dt;collide(e,r);collide(e,r);
   if(!depthAt(ox)){e.x=clamp(e.x,LIMIT_MIN,LIMIT_MAX);e.z=clamp(e.z,LIMIT_MIN,LIMIT_MAX)}
   let g=hAt(e.x,e.z);const d=hyp(e.x-ox,e.z-oz);
-  if(d>1e-4&&e.y<=g0+.1&&g-g0>d*1.25){e.x=ox;e.z=oz;g=g0}
+  if(deep){
+    const minG=enemyFloorMin(e);
+    // Se il nemico sta entrando in acqua troppo profonda, scivola lungo la riva invece di scendere sott'acqua.
+    if(g<minG&&g<g0-.005){
+      const gx=hAt(e.x,oz),gz=hAt(ox,e.z);
+      if(gx>=minG&&gx>=gz){e.z=oz;g=gx}
+      else if(gz>=minG){e.x=ox;g=gz}
+      else{e.x=ox;e.z=oz;g=g0}
+    }
+  }
+  const moved=hyp(e.x-ox,e.z-oz);
+  if(moved>1e-4&&e.y<=g0+.1&&g-g0>moved*1.25){e.x=ox;e.z=oz;g=g0}
   if(e===PL&&e.swim){swimMotion(e,dt);return d}
-  e.vy-=21*dt;e.y+=e.vy*dt;if(e.y<=g){if(e===PL&&e.vy<-6)snd('land');e.y=g;e.vy=0}else if(e.vy<=0&&e.y-g<.35&&e.y-g<d*1.6+.02){e.y=g;e.vy=0}return d}
+  e.vy-=21*dt;e.y+=e.vy*dt;if(e.y<=g){if(e===PL&&e.vy<-6)snd('land');e.y=g;e.vy=0}else if(e.vy<=0&&e.y-g<.35&&e.y-g<moved*1.6+.02){e.y=g;e.vy=0}return hyp(e.x-ox,e.z-oz)}
 function pSwing(h){const p=PL,w=WPN[S.wp],rch=h[2]+(p.mount?1:0)+(w.rb||0);for(const e of EN.slice()){if(!canHit(e)||p.hits.has(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=hyp(dx,dz);if(d>rch+e.T.r||depthAt(p.x)&&!losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z)||abs(p.y-e.y-(e.lift||0))>2.2*max(1,e.T.scale))continue;if(d>e.T.r+.3&&abs(angDiff(p.yaw,Math.atan2(dx,dz)))>h[3]+.15)continue;p.hits.add(e);G.hs=max(G.hs,p.heavy||w.two?.075:.045);shake(w.two||p.heavy?.22:.1);const c=1+(p.ch||0)*.75;p.fp=min(mFP(),p.fp+(S.f.talPrism?3:1.5));hitEnemy(e,pDmg()*p.mul*c*rnd(.95,1.05),w.po*(p.heavy?2.3*c:p.mul),{heavy:p.heavy||w.two});if(w.bleed&&e.state!='dead'){e.bl=(e.bl||0)+w.bleed*(p.heavy?1.6:1);if(e.bl>=100){e.bl=0;burst(e.x,e.y+1.1*e.T.scale,e.z,46,6,1,.24,FXD.blood,9,.8);snd('crit',e);hitEnemy(e,min(170,e.mhp*.07)+pDmg()*1.5,12,{heavy:1});toast('Emorragia',1.2)}}}}
 /* effetti speciali delle armi: terremoto e colonne di fuoco. own=1 fa danno, gli altri li vedono soltanto */
 const PFX=[];
@@ -160,9 +182,15 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
       e.via=home?depthWaypoint(room,e,e.hx,e.hz):
         e.seen&&!e.los?depthWaypoint(room,e,p.x,p.z):null
     }
-    if(!e.seen&&!boss&&p.state!='dead'&&d<T.sight*(p.mount?1.25:1)&&e.los&&(abs(angDiff(e.yaw,ang))<1.15||d<3.5||(p.spd>6&&d<10))){e.seen=1;for(const q of EN)if(q!==e&&!q.T.boss&&hyp(q.x-e.x,q.z-e.z)<7)q.seen=1;snd(T.q?'growl':'alert',e)}}
+    if(!e.seen&&!boss&&p.state!='dead'&&!(e.swCool>0&&p.swim)&&d<T.sight*(p.mount?1.25:1)&&e.los&&(abs(angDiff(e.yaw,ang))<1.15||d<3.5||(p.spd>6&&d<10))){e.seen=1;for(const q of EN)if(q!==e&&!q.T.boss&&!(q.swCool>0&&p.swim)&&hyp(q.x-e.x,q.z-e.z)<7)q.seen=1;snd(T.q?'growl':'alert',e)}}
   if(p.state=='dead'&&e.state!='atk'&&!boss){e.seen=0;if(e.state!='idle'&&e.state!='home')setSt(e,'home')}
   const hd=hyp(e.x-e.hx,e.z-e.hz);if(!boss&&e.seen&&(hd>(T.q?55:46)||depthAt(e.x)&&!e.los&&d>21)&&e.state!='atk'){e.seen=0;setSt(e,'home')}
+  // Se il bersaglio nuota in acqua profonda irraggiungibile, i nemici da mischia desistono dalla riva.
+  if(e.swCool>0){if(!p.swim)e.swCool=0;else e.swCool=max(0,e.swCool-dt)}
+  if(!boss&&e.seen&&!T.bow&&!T.keep&&!depthAt(e.x)&&p.swim&&hAt(p.x,p.z)<enemyFloorMin(e)-.3){
+    e.swT=(e.swT||0)+dt;
+    if(e.swT>3.2&&e.state!='atk'){e.seen=0;e.swT=0;e.swCool=4.5;setSt(e,'home')}
+  }else e.swT=0;
   if(e.bid=='triad'&&e.act&&(e.state=='chase'||e.state=='wait'))moveOath(e,d,ang,dt);
   else switch(e.state){
    case'idle':if(e.seen&&(!boss||e.act)){e.state='chase';break}if(!boss){if(e.cd<0){e.cd=rnd(3,8);e.wk=rnd()<.5?rnd(1,2.4):0;e.wa=hd>4?Math.atan2(e.hx-e.x,e.hz-e.z):rnd(TAU)}if(e.wk>0){e.wk-=dt;eMove(e,e.wa,T.sp*.6,dt,e.wa)}}break;
@@ -190,9 +218,19 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
        setSt(e,'chase');e.critD=0;e.critBy=null;e.cd=RPS.length?.18:.5;
        e.poLock=RPS.length?(boss?2.5+.5*RPS.length:1.2):0
      }break}
+  const sx0=e.x,sz0=e.z;
   for(const q of EN){if(q===e||q.far||q.state=='dead')continue;const ax=e.x-q.x,az=e.z-q.z,m=T.r+q.T.r;if(abs(ax)>m||abs(az)>m)continue;const D=hyp(ax,az);if(D<m&&D>.01){e.x+=ax/D*(m-D)*.4;e.z+=az/D*(m-D)*.4}}
   pushP(e,PL);for(const r of RPS)if(r.ok)pushP(e,r);
+  if(!depthAt(sx0)){const g1=hAt(e.x,e.z);if(g1<enemyFloorMin(e)&&g1<hAt(sx0,sz0)){e.x=sx0;e.z=sz0}}
   const mv=moveBody(e,e.mvx,e.mvz,dt,min(T.r,1.5));if(e.want>0&&mv<e.want*.35&&!(e.side>0)){e.side=.7;if(rnd()<.4)e.sd*=-1}
+  // Schizzi durante il guado e annegamento se finisce comunque in acqua profonda (es. spinto da un colpo).
+  if(!depthAt(e.x)&&e.y<WATER-.08){
+    if(mv>dt*.4&&rnd()<dt*8)emit(e.x+rnd(-.3,.3),WATER+.04,e.z+rnd(-.3,.3),rnd(-.6,.6),rnd(.5,1.2),rnd(-.6,.6),.45,.28,.5,.75,.85,.4,2);
+    if(!boss&&hAt(e.x,e.z)<enemyFloorMin(e)-.35&&e.y<WATER-.95){
+      snd('splash',e);burst(e.x,WATER+.1,e.z,24,2.8,.8,.3,[.55,.88,1],2);
+      return killE(e)
+    }
+  }
   if(bz&&e.act){const ax=e.x-bz.x,az=e.z-bz.z,D=hyp(ax,az),R=bz.r-T.r*.6;if(D>R){e.x=bz.x+ax/D*R;e.z=bz.z+az/D*R}}
   bodyFx(e,d);
   if(e.vis||boss||d<30)animate(e,dt)}

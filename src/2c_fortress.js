@@ -524,15 +524,19 @@ function buildFortress(){
 
     // 4c. Santuario delle Acque sul Lago delle Voci (-108, 176 — si riflette nel lago!)
     if(pathClear(-108,176,7.5)){
-      const lx=-108,lz=176,m=M(lx,lz,-2.35);
+      const lx=-108,lz=176,yaw=-2.35,m=M(lx,lz,yaw),h0=hAt(lx,lz),ca=cos(-yaw),sa=sin(-yaw);
       const st=0x5f8584,dk=0x3d5c5c,tr=0x8db2b0;
       m.cyl(0,-3.6,0,6.6,6.0,4.0,10,dk);
       m.cyl(0,.4,0,5.3,5.1,.45,10,st);
+      addCol({k:0,x:lx,z:lz,r:6.2,top:h0+.4});
+      addCol({k:0,x:lx,z:lz,r:5.2,top:h0+.85});
       for(let i=0;i<5;i++){
         const a=lerp(-PI*.62,PI*.62,i/4);
         const px=sin(a)*4.4,pz=cos(a)*4.4;
         m.box(px,3.3,pz,.85,5.8,.85,st);
         m.box(px,6.3,pz,1.1,.32,1.1,tr);
+        const wx=lx+sin(a+yaw)*4.4,wz=lz+cos(a+yaw)*4.4;
+        addCol({k:1,x:wx,z:wz,hx:.46,hz:.46,c:ca,s:sa,top:h0+6.5});
         if(i<4){
           const na=lerp(-PI*.62,PI*.62,(i+1)/4);
           m.limb([px,6.1,pz],[sin(na)*4.4,6.1,cos(na)*4.4],.34,.34,5,tr)
@@ -542,8 +546,9 @@ function buildFortress(){
       gothicArchSpan(m,5.2,5.8,2.6,.72,st,tr,true);
       m.box(0,1.45,0,1.7,1.2,1.7,tr);
       m.em=.95;m.blob(0,2.5,0,.35,GLOW_TEAL,1.4);m.em=0;
-      cCirc(lx,lz,1.2,3);occ(lx,lz,7,.5);
-      LIGHTS.push({x:lx,y:hAt(lx,lz)+3.2,z:lz,r:14,c:[.30,1.25,1.28],sub:1})
+      addCol({k:1,x:lx,z:lz,hx:.9,hz:.9,c:ca,s:sa,top:h0+2.85});
+      occ(lx,lz,7,.5);
+      LIGHTS.push({x:lx,y:h0+3.2,z:lz,r:14,c:[.30,1.25,1.28],sub:1})
     }
 
     // 4d. Santuario di Basalto verso le Falesie di Scoria (156, 114)

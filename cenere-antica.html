@@ -892,12 +892,13 @@ function addCol(c){const d=depthAt(c.x);if(d){c.on=true;d.walls.push(c);return c
 const colsAt=(x,z)=>depthAt(x)?.walls||COL[clamp(Math.floor((z-WORLD_MIN)/8),0,NCOL-1)*NCOL+clamp(Math.floor((x-WORLD_MIN)/8),0,NCOL-1)];
 const cCirc=(x,z,r,h=20)=>addCol({k:0,x,z,r,top:hAt(x,z)+h});
 const cBox=(x,z,hx,hz,a,h=20)=>addCol({k:1,x,z,hx,hz,c:cos(a),s:sin(a),top:hAt(x,z)+h});
-function collide(e,r){for(const c of colsAt(e.x,e.z)){if(!c.on||c.ceiling!==undefined||e.y>c.top)continue;const dx=e.x-c.x,dz=e.z-c.z;
+function inCol2D(x,z,r,c){const dx=x-c.x,dz=z-c.z;if(!c.k)return hyp(dx,dz)<c.r+r;const lx=dx*c.c+dz*c.s,lz=-dx*c.s+dz*c.c;return hyp(lx-clamp(lx,-c.hx,c.hx),lz-clamp(lz,-c.hz,c.hz))<r}
+function collide(e,r){const bh=e===PL?(e.swim?1.15:e.mount?2.5:1.7):1.6*(e.T?.scale||1);for(const c of colsAt(e.x,e.z)){if(!c.on||c.ceiling!==undefined||e.y>=c.top-.02||(c.bot!==undefined&&e.y+bh<=c.bot+.02))continue;const dx=e.x-c.x,dz=e.z-c.z;
   if(!c.k){const d=hyp(dx,dz),R=r+c.r;if(d<R){if(d<.001)e.x+=R;else{e.x=c.x+dx/d*R;e.z=c.z+dz/d*R}}}
   else{let lx=dx*c.c+dz*c.s,lz=-dx*c.s+dz*c.c;const qx=clamp(lx,-c.hx,c.hx),qz=clamp(lz,-c.hz,c.hz),ex=lx-qx,ez=lz-qz,d=hyp(ex,ez);
     if(d>=r)continue;if(d<1e-5){const px=c.hx-abs(lx),pz=c.hz-abs(lz);if(px<pz)lx=(lx<0?-1:1)*(c.hx+r);else lz=(lz<0?-1:1)*(c.hz+r)}else{lx=qx+ex/d*r;lz=qz+ez/d*r}
     e.x=c.x+lx*c.c-lz*c.s;e.z=c.z+lx*c.s+lz*c.c}}}
-function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(c.ceiling!==undefined&&y<c.ceiling)||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
+function solidAt(x,y,z,pad=.15){for(const c of colsAt(x,z)){if(!c.on||y>c.top||(c.bot!==undefined&&y<c.bot)||(c.ceiling!==undefined&&y<c.ceiling)||(!c.k&&c.r<1))continue;const dx=x-c.x,dz=z-c.z;if(!c.k){if(hyp(dx,dz)<c.r+pad)return true}else if(abs(dx*c.c+dz*c.s)<c.hx+pad&&abs(-dx*c.s+dz*c.c)<c.hz+pad)return true}return false}
 function losClear(ax,ay,az,bx,by,bz){const d=hyp(bx-ax,by-ay,bz-az),n=Math.ceil(d/.8);for(let i=1;i<n;i++){const t=i/n,x=lerp(ax,bx,t),y=lerp(ay,by,t),z=lerp(az,bz,t);if(y<hAt(x,z)||solidAt(x,y,z,0))return false}return true}
 
 /* ---------- oggetti di scena ---------- */
@@ -929,7 +930,7 @@ function tower(x,z,r,h,col,roof){mapTowers.push({x,z,r});const m=M(x,z);const n=
   for(let i=0;i<9;i+=1){const a=i/9*TAU;m.box(cos(a)*q*1.08,h+1.5,sin(a)*q*1.08,.8,.9,.8,col)}
   if(roof)m.cyl(0,h+1.1,0,q*1.05,0,r*2.4,9,0x3a2a2c);m.em=.8;for(let i=0;i<4;i++){const a=i/4*TAU+.4;m.box(cos(a)*r*.93,h*.62,sin(a)*r*.93,.34,1.2,.34,0xd9702a)}m.em=0;occ(x,z,r+4,.6);cCirc(x,z,r,40)}
 function pillar(x,z,h,col=ST0,br){const m=M(x,z,R());m.box(0,.1,0,1.3,.7,1.3,col);m.cyl(0,.4,0,.46,.4,br?h*rr(.3,.8):h,8,col);if(!br)m.box(0,h+.55,0,1.25,.4,1.25,col);else m.limb([1,.3,.6],[2.6,.35,1.2],.42,.4,7,col);cCirc(x,z,.6);occ(x,z,2,.4)}
-function arch(x,z,yaw,w=4,h=5,col=ST0){const m=M(x,z,yaw);for(const s of[-1,1]){m.box(s*w/2,h/2-.5,0,1,h+1,1,col);m.box(s*w*.34,h+.1,0,w*.4,.75,.95,col);const q=[x+cos(yaw)*s*w/2,z-sin(yaw)*s*w/2];cBox(q[0],q[1],.5,.5,-yaw)}m.box(0,h+.55,0,w+1.7,.8,1.1,col)}
+function arch(x,z,yaw,w=4,h=5,col=ST0){const m=M(x,z,yaw),h0=hAt(x,z),ca=cos(-yaw),sa=sin(-yaw);for(const s of[-1,1]){m.box(s*w/2,h/2-.5,0,1,h+1,1,col);m.box(s*w*.34,h+.1,0,w*.4,.75,.95,col);const q=[x+cos(yaw)*s*w/2,z-sin(yaw)*s*w/2];addCol({k:1,x:q[0],z:q[1],hx:.52,hz:.52,c:ca,s:sa,top:h0+h+.95})}m.box(0,h+.55,0,w+1.7,.8,1.1,col);addCol({k:1,x,z,hx:(w+1.7)/2,hz:.55,c:ca,s:sa,bot:h0+h+.12,top:h0+h+.95})}
 function brazier(x,z,c=[1.5,.75,.3],h=1.3){const m=M(x,z);m.limb([.3,0,0],[-.15,h,0],.05,.05,4,0x2c2826);m.limb([-.2,0,.25],[.1,h,-.1],.05,.05,4,0x2c2826);m.limb([-.2,0,-.25],[.1,h,.1],.05,.05,4,0x2c2826);m.cyl(0,h-.1,0,.22,.42,.35,7,0x3a3230);m.em=1;m.blob(0,h+.25,0,.3,[min(1,c[0]),c[1]*.8,c[2]*.6],.6);m.em=0;cCirc(x,z,.35,1.2);LIGHTS.push({x,y:hAt(x,z)+h+.8,z,r:11,c,fl:1})}
 function grave(x,z,yaw){const m=M(x,z,yaw,1,-.1);m.push(0,0,0,rr(-.15,.15),0,rr(-.12,.12));if(R()<.5)m.box(0,.55,0,.7,1.2,.2,0x77736c,.85,1);else{m.box(0,.6,0,.18,1.4,.16,0x77736c);m.box(0,.9,0,.75,.18,.16,0x77736c)}m.pop()}
 function stuckSword(x,z){const m=M(x,z,R()*TAU);m.push(0,0,0,rr(-.3,.3),0,rr(-.3,.3));m.box(0,.45,0,.07,.95,.02,0x8f8c88);m.box(0,.95,0,.3,.06,.06,0x55452f);m.box(0,1.1,0,.05,.26,.05,0x4a3522);m.pop()}
@@ -1013,7 +1014,7 @@ for(let i=1;i<16;i++){
   if(i%4==0)statue(x+cos(a)*3,z+sin(a)*3,-PI/2-a,1.45)
 }
 for(const z of[150,160])brazier(-164,z,[.32,1.4,1.4]);
-for(const x of[-128,-138,-151])arch(x,155,PI/2,6,5,0x537878);
+for(const[x,h]of[[-128,5],[-138,5],[-151,4]])arch(x,155,PI/2,6,h,0x537878);
 for(let i=0;i<200;i++){
   const x=rr(-162,-116),z=rr(123,187),y=hAt(x,z);if(y>WATER-1.6)continue;
   const m=M(x,z,rr(0,TAU),rr(.45,1.3));
@@ -1936,15 +1937,19 @@ function buildFortress(){
 
     // 4c. Santuario delle Acque sul Lago delle Voci (-108, 176 — si riflette nel lago!)
     if(pathClear(-108,176,7.5)){
-      const lx=-108,lz=176,m=M(lx,lz,-2.35);
+      const lx=-108,lz=176,yaw=-2.35,m=M(lx,lz,yaw),h0=hAt(lx,lz),ca=cos(-yaw),sa=sin(-yaw);
       const st=0x5f8584,dk=0x3d5c5c,tr=0x8db2b0;
       m.cyl(0,-3.6,0,6.6,6.0,4.0,10,dk);
       m.cyl(0,.4,0,5.3,5.1,.45,10,st);
+      addCol({k:0,x:lx,z:lz,r:6.2,top:h0+.4});
+      addCol({k:0,x:lx,z:lz,r:5.2,top:h0+.85});
       for(let i=0;i<5;i++){
         const a=lerp(-PI*.62,PI*.62,i/4);
         const px=sin(a)*4.4,pz=cos(a)*4.4;
         m.box(px,3.3,pz,.85,5.8,.85,st);
         m.box(px,6.3,pz,1.1,.32,1.1,tr);
+        const wx=lx+sin(a+yaw)*4.4,wz=lz+cos(a+yaw)*4.4;
+        addCol({k:1,x:wx,z:wz,hx:.46,hz:.46,c:ca,s:sa,top:h0+6.5});
         if(i<4){
           const na=lerp(-PI*.62,PI*.62,(i+1)/4);
           m.limb([px,6.1,pz],[sin(na)*4.4,6.1,cos(na)*4.4],.34,.34,5,tr)
@@ -1954,8 +1959,9 @@ function buildFortress(){
       gothicArchSpan(m,5.2,5.8,2.6,.72,st,tr,true);
       m.box(0,1.45,0,1.7,1.2,1.7,tr);
       m.em=.95;m.blob(0,2.5,0,.35,GLOW_TEAL,1.4);m.em=0;
-      cCirc(lx,lz,1.2,3);occ(lx,lz,7,.5);
-      LIGHTS.push({x:lx,y:hAt(lx,lz)+3.2,z:lz,r:14,c:[.30,1.25,1.28],sub:1})
+      addCol({k:1,x:lx,z:lz,hx:.9,hz:.9,c:ca,s:sa,top:h0+2.85});
+      occ(lx,lz,7,.5);
+      LIGHTS.push({x:lx,y:h0+3.2,z:lz,r:14,c:[.30,1.25,1.28],sub:1})
     }
 
     // 4d. Santuario di Basalto verso le Falesie di Scoria (156, 114)
@@ -3161,13 +3167,13 @@ const BOSS={veglia:{a:'veglia',x:62,z:60,wp:'halb'},beast:{a:'beast',x:-193,z:2,
 const SP=[
  ['hollow',-3,148],['hollow',6,132],['hollow',-12,112],['hollow',-42,117],['hollow',-50,121],['hollow',-38,124],['archer',-54,129],['archer',-44,131],['guard',-47,127],
  ['hollow',12,92],['hollow',-1,83],['archer',10,76],['giant',78,142],['wolf',-82,150],['wolf',-86,146],['wolf',-80,143],['hollow',36,120],['hollow',40,124],['wolf',110,90],['wolf',114,94],['wolf',108,96],
- ['hollow',-40,52],['archer',-52,44],['hollow',-70,50],['hollow',-112,40],['hollow',-122,30],['archer',-138,36],['guard',-143,20],['hollow',-120,0],['hollow',-125,-4],['wolf',-160,60],['wolf',-156,64],['wolf',-164,56],['giant',-150,-30],['hollow',-135,70],['archer',-130,74],
+ ['hollow',-40,52],['archer',-52,44],['hollow',-70,50],['hollow',-112,40],['hollow',-122,30],['archer',-137,34],['guard',-143,20],['hollow',-120,0],['hollow',-125,-4],['wolf',-160,60],['wolf',-156,64],['wolf',-164,56],['giant',-150,-30],['hollow',-135,70],['archer',-130,74],
  ['hollow',60,32],['hollow',78,31],['hollow',118,14],['mage',128,20],['guard',136,11],['mage',146,0],['hollow',150,14],['guard',160,13],['archer',157,27],['mage',172,-2],['knight',152,22],['hollow',140,22],['hollow',134,0],
  ['hollow',-4,8],['guard',6,-10],['archer',10,-24],['guard',-5,-34],['hollow',4,-46],['guard',4,-58],
  ['wolf',-92,-66],['wolf',-96,-70],['wolf',-112,-88],['wolf',-108,-92],['wolf',-146,-128],['wolf',-150,-124],['wolf',-148,-134],['giant',-165,-95],['knight',-125,-128],
  ['giant',122,-104],['mage',134,-112],['hollow',118,-90],['hollow',112,-94],
  ['guard',-4,-104],['guard',4,-104],['archer',-20,-100],['archer',20,-100],['knight',0,-124],['guard',-26,-128],['mage',26,-126],['knight',20,-142],['guard',-38,-111],['archer',-34,-140],
- ['drowned',-91,157],['drowned',-94,165],['drowned',-109,138],['drowned',-176,130],
+ ['drowned',-91,157],['drowned',-94,165],['drowned',-108,141],['drowned',-176,130],
  ['cinder',131,112],['guard',137,108],['cinder',177,76],['cinder',188,103]];
 const ITEMS=[
  {id:'pearl',k:'pearl',x:-144,z:155},
@@ -3808,8 +3814,15 @@ function swimMotion(p,dt){
   const up=p.surfacing||IN.rise,down=IN.dive&&!up;
   const target=up?4:down?-3.2:p.y>floatY-.32?clamp((floatY-p.y)*6,-2,2):0;
   p.vy=lerp(p.vy,target,1-Math.exp(-9*dt));
-  const bottom=hAt(p.x,p.z),y=clamp(p.y+p.vy*dt,bottom,max(bottom,floatY));
-  if(y==bottom||y==floatY)p.vy=0;
+  let bottom=hAt(p.x,p.z),ceil=max(bottom,floatY);
+  const r=p.T.r;
+  for(const c of colsAt(p.x,p.z)){
+    if(!c.on||c.ceiling!==undefined||!inCol2D(p.x,p.z,r-.04,c))continue;
+    if(p.y>=c.top-.38)bottom=max(bottom,c.top);
+    else if(c.bot!==undefined&&p.y+1.15<=c.bot+.38)ceil=min(ceil,c.bot-1.15);
+  }
+  const y=clamp(p.y+p.vy*dt,bottom,max(bottom,ceil));
+  if(y==bottom||y==ceil)p.vy=0;
   p.y=y;
   const under=y<floatY-.45;
   p.air=clamp(p.air+dt*(under?-1/18:1/3),0,1);
@@ -3820,12 +3833,27 @@ function swimMotion(p,dt){
     emit(p.x+sin(a)*.55,under?y+1.25:WATER,p.z+cos(a)*.55,0,under?1.5:.25,0,under?1.2:.55,.18,.55,.95,1,.6)
   }
 }
-function moveBody(e,vx,vz,dt,r){const g0=hAt(e.x,e.z);vx+=e.kx;vz+=e.kz;const f=Math.exp(-7*dt);e.kx*=f;e.kz*=f;const ox=e.x,oz=e.z;e.x+=vx*dt;e.z+=vz*dt;collide(e,r);collide(e,r);
+// Quota minima del fondale guadabile da un nemico (oltre questa soglia l'acqua è troppo profonda).
+const enemyFloorMin=e=>WATER-clamp((e.T.q?.62:.92)*e.T.scale,.62,1.35);
+function moveBody(e,vx,vz,dt,r){const g0=hAt(e.x,e.z),deep=!depthAt(e.x)&&e!==PL;
+  if(deep&&e.y<WATER-.08){vx*=.74;vz*=.74}
+  vx+=e.kx;vz+=e.kz;const f=Math.exp(-7*dt);e.kx*=f;e.kz*=f;const ox=e.x,oz=e.z;e.x+=vx*dt;e.z+=vz*dt;collide(e,r);collide(e,r);
   if(!depthAt(ox)){e.x=clamp(e.x,LIMIT_MIN,LIMIT_MAX);e.z=clamp(e.z,LIMIT_MIN,LIMIT_MAX)}
   let g=hAt(e.x,e.z);const d=hyp(e.x-ox,e.z-oz);
-  if(d>1e-4&&e.y<=g0+.1&&g-g0>d*1.25){e.x=ox;e.z=oz;g=g0}
+  if(deep){
+    const minG=enemyFloorMin(e);
+    // Se il nemico sta entrando in acqua troppo profonda, scivola lungo la riva invece di scendere sott'acqua.
+    if(g<minG&&g<g0-.005){
+      const gx=hAt(e.x,oz),gz=hAt(ox,e.z);
+      if(gx>=minG&&gx>=gz){e.z=oz;g=gx}
+      else if(gz>=minG){e.x=ox;g=gz}
+      else{e.x=ox;e.z=oz;g=g0}
+    }
+  }
+  const moved=hyp(e.x-ox,e.z-oz);
+  if(moved>1e-4&&e.y<=g0+.1&&g-g0>moved*1.25){e.x=ox;e.z=oz;g=g0}
   if(e===PL&&e.swim){swimMotion(e,dt);return d}
-  e.vy-=21*dt;e.y+=e.vy*dt;if(e.y<=g){if(e===PL&&e.vy<-6)snd('land');e.y=g;e.vy=0}else if(e.vy<=0&&e.y-g<.35&&e.y-g<d*1.6+.02){e.y=g;e.vy=0}return d}
+  e.vy-=21*dt;e.y+=e.vy*dt;if(e.y<=g){if(e===PL&&e.vy<-6)snd('land');e.y=g;e.vy=0}else if(e.vy<=0&&e.y-g<.35&&e.y-g<moved*1.6+.02){e.y=g;e.vy=0}return hyp(e.x-ox,e.z-oz)}
 function pSwing(h){const p=PL,w=WPN[S.wp],rch=h[2]+(p.mount?1:0)+(w.rb||0);for(const e of EN.slice()){if(!canHit(e)||p.hits.has(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=hyp(dx,dz);if(d>rch+e.T.r||depthAt(p.x)&&!losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z)||abs(p.y-e.y-(e.lift||0))>2.2*max(1,e.T.scale))continue;if(d>e.T.r+.3&&abs(angDiff(p.yaw,Math.atan2(dx,dz)))>h[3]+.15)continue;p.hits.add(e);G.hs=max(G.hs,p.heavy||w.two?.075:.045);shake(w.two||p.heavy?.22:.1);const c=1+(p.ch||0)*.75;p.fp=min(mFP(),p.fp+(S.f.talPrism?3:1.5));hitEnemy(e,pDmg()*p.mul*c*rnd(.95,1.05),w.po*(p.heavy?2.3*c:p.mul),{heavy:p.heavy||w.two});if(w.bleed&&e.state!='dead'){e.bl=(e.bl||0)+w.bleed*(p.heavy?1.6:1);if(e.bl>=100){e.bl=0;burst(e.x,e.y+1.1*e.T.scale,e.z,46,6,1,.24,FXD.blood,9,.8);snd('crit',e);hitEnemy(e,min(170,e.mhp*.07)+pDmg()*1.5,12,{heavy:1});toast('Emorragia',1.2)}}}}
 /* effetti speciali delle armi: terremoto e colonne di fuoco. own=1 fa danno, gli altri li vedono soltanto */
 const PFX=[];
@@ -3942,9 +3970,15 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
       e.via=home?depthWaypoint(room,e,e.hx,e.hz):
         e.seen&&!e.los?depthWaypoint(room,e,p.x,p.z):null
     }
-    if(!e.seen&&!boss&&p.state!='dead'&&d<T.sight*(p.mount?1.25:1)&&e.los&&(abs(angDiff(e.yaw,ang))<1.15||d<3.5||(p.spd>6&&d<10))){e.seen=1;for(const q of EN)if(q!==e&&!q.T.boss&&hyp(q.x-e.x,q.z-e.z)<7)q.seen=1;snd(T.q?'growl':'alert',e)}}
+    if(!e.seen&&!boss&&p.state!='dead'&&!(e.swCool>0&&p.swim)&&d<T.sight*(p.mount?1.25:1)&&e.los&&(abs(angDiff(e.yaw,ang))<1.15||d<3.5||(p.spd>6&&d<10))){e.seen=1;for(const q of EN)if(q!==e&&!q.T.boss&&!(q.swCool>0&&p.swim)&&hyp(q.x-e.x,q.z-e.z)<7)q.seen=1;snd(T.q?'growl':'alert',e)}}
   if(p.state=='dead'&&e.state!='atk'&&!boss){e.seen=0;if(e.state!='idle'&&e.state!='home')setSt(e,'home')}
   const hd=hyp(e.x-e.hx,e.z-e.hz);if(!boss&&e.seen&&(hd>(T.q?55:46)||depthAt(e.x)&&!e.los&&d>21)&&e.state!='atk'){e.seen=0;setSt(e,'home')}
+  // Se il bersaglio nuota in acqua profonda irraggiungibile, i nemici da mischia desistono dalla riva.
+  if(e.swCool>0){if(!p.swim)e.swCool=0;else e.swCool=max(0,e.swCool-dt)}
+  if(!boss&&e.seen&&!T.bow&&!T.keep&&!depthAt(e.x)&&p.swim&&hAt(p.x,p.z)<enemyFloorMin(e)-.3){
+    e.swT=(e.swT||0)+dt;
+    if(e.swT>3.2&&e.state!='atk'){e.seen=0;e.swT=0;e.swCool=4.5;setSt(e,'home')}
+  }else e.swT=0;
   if(e.bid=='triad'&&e.act&&(e.state=='chase'||e.state=='wait'))moveOath(e,d,ang,dt);
   else switch(e.state){
    case'idle':if(e.seen&&(!boss||e.act)){e.state='chase';break}if(!boss){if(e.cd<0){e.cd=rnd(3,8);e.wk=rnd()<.5?rnd(1,2.4):0;e.wa=hd>4?Math.atan2(e.hx-e.x,e.hz-e.z):rnd(TAU)}if(e.wk>0){e.wk-=dt;eMove(e,e.wa,T.sp*.6,dt,e.wa)}}break;
@@ -3972,9 +4006,19 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
        setSt(e,'chase');e.critD=0;e.critBy=null;e.cd=RPS.length?.18:.5;
        e.poLock=RPS.length?(boss?2.5+.5*RPS.length:1.2):0
      }break}
+  const sx0=e.x,sz0=e.z;
   for(const q of EN){if(q===e||q.far||q.state=='dead')continue;const ax=e.x-q.x,az=e.z-q.z,m=T.r+q.T.r;if(abs(ax)>m||abs(az)>m)continue;const D=hyp(ax,az);if(D<m&&D>.01){e.x+=ax/D*(m-D)*.4;e.z+=az/D*(m-D)*.4}}
   pushP(e,PL);for(const r of RPS)if(r.ok)pushP(e,r);
+  if(!depthAt(sx0)){const g1=hAt(e.x,e.z);if(g1<enemyFloorMin(e)&&g1<hAt(sx0,sz0)){e.x=sx0;e.z=sz0}}
   const mv=moveBody(e,e.mvx,e.mvz,dt,min(T.r,1.5));if(e.want>0&&mv<e.want*.35&&!(e.side>0)){e.side=.7;if(rnd()<.4)e.sd*=-1}
+  // Schizzi durante il guado e annegamento se finisce comunque in acqua profonda (es. spinto da un colpo).
+  if(!depthAt(e.x)&&e.y<WATER-.08){
+    if(mv>dt*.4&&rnd()<dt*8)emit(e.x+rnd(-.3,.3),WATER+.04,e.z+rnd(-.3,.3),rnd(-.6,.6),rnd(.5,1.2),rnd(-.6,.6),.45,.28,.5,.75,.85,.4,2);
+    if(!boss&&hAt(e.x,e.z)<enemyFloorMin(e)-.35&&e.y<WATER-.95){
+      snd('splash',e);burst(e.x,WATER+.1,e.z,24,2.8,.8,.3,[.55,.88,1],2);
+      return killE(e)
+    }
+  }
   if(bz&&e.act){const ax=e.x-bz.x,az=e.z-bz.z,D=hyp(ax,az),R=bz.r-T.r*.6;if(D>R){e.x=bz.x+ax/D*R;e.z=bz.z+az/D*R}}
   bodyFx(e,d);
   if(e.vis||boss||d<30)animate(e,dt)}

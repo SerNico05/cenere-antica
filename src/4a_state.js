@@ -85,13 +85,13 @@ const BOSS={veglia:{a:'veglia',x:62,z:60,wp:'halb'},beast:{a:'beast',x:-193,z:2,
 const SP=[
  ['hollow',-3,148],['hollow',6,132],['hollow',-12,112],['hollow',-42,117],['hollow',-50,121],['hollow',-38,124],['archer',-54,129],['archer',-44,131],['guard',-47,127],
  ['hollow',12,92],['hollow',-1,83],['archer',10,76],['giant',78,142],['wolf',-82,150],['wolf',-86,146],['wolf',-80,143],['hollow',36,120],['hollow',40,124],['wolf',110,90],['wolf',114,94],['wolf',108,96],
- ['hollow',-40,52],['archer',-52,44],['hollow',-70,50],['hollow',-112,40],['hollow',-122,30],['archer',-138,36],['guard',-143,20],['hollow',-120,0],['hollow',-125,-4],['wolf',-160,60],['wolf',-156,64],['wolf',-164,56],['giant',-150,-30],['hollow',-135,70],['archer',-130,74],
+ ['hollow',-40,52],['archer',-52,44],['hollow',-70,50],['hollow',-112,40],['hollow',-122,30],['archer',-137,34],['guard',-143,20],['hollow',-120,0],['hollow',-125,-4],['wolf',-160,60],['wolf',-156,64],['wolf',-164,56],['giant',-150,-30],['hollow',-135,70],['archer',-130,74],
  ['hollow',60,32],['hollow',78,31],['hollow',118,14],['mage',128,20],['guard',136,11],['mage',146,0],['hollow',150,14],['guard',160,13],['archer',157,27],['mage',172,-2],['knight',152,22],['hollow',140,22],['hollow',134,0],
  ['hollow',-4,8],['guard',6,-10],['archer',10,-24],['guard',-5,-34],['hollow',4,-46],['guard',4,-58],
  ['wolf',-92,-66],['wolf',-96,-70],['wolf',-112,-88],['wolf',-108,-92],['wolf',-146,-128],['wolf',-150,-124],['wolf',-148,-134],['giant',-165,-95],['knight',-125,-128],
  ['giant',122,-104],['mage',134,-112],['hollow',118,-90],['hollow',112,-94],
  ['guard',-4,-104],['guard',4,-104],['archer',-20,-100],['archer',20,-100],['knight',0,-124],['guard',-26,-128],['mage',26,-126],['knight',20,-142],['guard',-38,-111],['archer',-34,-140],
- ['drowned',-91,157],['drowned',-94,165],['drowned',-109,138],['drowned',-176,130],
+ ['drowned',-91,157],['drowned',-94,165],['drowned',-108,141],['drowned',-176,130],
  ['cinder',131,112],['guard',137,108],['cinder',177,76],['cinder',188,103]];
 const ITEMS=[
  {id:'pearl',k:'pearl',x:-144,z:155},
