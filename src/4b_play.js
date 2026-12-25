@@ -7,7 +7,7 @@ function findLock(auto){let b=null,bs=1e9;for(const e of EN){if(!canHit(e))conti
 function cycleLock(dir){if(!G.lock)return;const rel=e=>angDiff(G.cy,Math.atan2(e.x-PL.x,e.z-PL.z)),me=rel(G.lock);let b=null,bs=9;for(const e of EN){if(e===G.lock||!canHit(e)||hyp(e.x-PL.x,e.z-PL.z)>28)continue;const a=(rel(e)-me)*dir;if(a>0&&a<bs){bs=a;b=e}}if(b)G.lock=b}
 function pAtk(c,m,h){const p=PL;p.st-=WPN[S.wp].st*(h?1.5:1);p.stD=.75;setSt(p,'atk',CL[c]);p.hits=new Set();p.mul=m;p.heavy=h;p.ch=0;p.chF=0;p.snd=0;p.waved=0;p.as=WPN[S.wp].sp;if(WPN[S.wp].bow){if(!G.lock&&!p.mount)p.yaw=G.cy}else if(IN.ml>.1&&!G.lock)p.yaw=IN.wa}
 function critT(){for(const e of EN)if(e.state=='stun'&&!e.critD&&canHit(e)&&inRange(e,PL))return e;return null}
-function roll(ml,wx,wz){const p=PL;p.st-=(S.f.talBr?15:21)*(S.f.talSalt?.8:1);p.stD=.6;setSt(p,'roll');p.back=ml<.1;p.ra=p.back?p.yaw+PI:Math.atan2(wx,wz);if(!p.back)p.yaw=p.ra;p.inv=.44;snd('roll');p.combo=0;for(let i=0;i<6;i++)emit(p.x,p.y+.1,p.z,rnd(-1,1),rnd(.2,.9),rnd(-1,1),.6,.5,.4,.34,.26,.3,0)}
+function roll(ml,wx,wz){const p=PL;p.st-=rollPrice(bonuses());p.stD=.6;setSt(p,'roll');p.back=ml<.1;p.ra=p.back?p.yaw+PI:Math.atan2(wx,wz);if(!p.back)p.yaw=p.ra;p.inv=.44;snd('roll');p.combo=0;for(let i=0;i<6;i++)emit(p.x,p.y+.1,p.z,rnd(-1,1),rnd(.2,.9),rnd(-1,1),.6,.5,.4,.34,.26,.3,0)}
 function mountT(){const p=PL;if(p.mount)return dismount();if(!S.f.elk)return toast('Non hai ancora una cavalcatura: parla con Nera, al primo falò',2.5);if(depthAt(p.x)||arenaAt(p)||p.swim||inFight()||abs(p.x)<58&&p.z<-95&&p.z>BZ[0])return toast('Qui il Cervo Pallido non può venire',1.5);p.mount=1;p.vel=p.spd;ELK.pose.set(QST);snd('mount');burst(p.x,p.y+.8,p.z,36,3,.9,.35,FXD.moon,0)}
 // Sui bassifondi si cammina. In acqua alta la quota è controllata dalle bracciate.
 const floatY=WATER-1.18;
@@ -19,7 +19,8 @@ function swimState(p){
     burst(p.x,WATER,p.z,16,2,.55,.23,[.5,.85,1]);
   }
   p.swim=wet;
-  if(wet){p.mesh='swimmer';G.lock=null}
+  p.mesh=playerMesh(wet);
+  if(wet)G.lock=null;
   else p.surfacing=0
 }
 function swimMotion(p,dt){
@@ -66,7 +67,7 @@ function moveBody(e,vx,vz,dt,r){const g0=hAt(e.x,e.z),deep=!depthAt(e.x)&&e!==PL
   if(moved>1e-4&&e.y<=g0+.1&&g-g0>moved*1.25){e.x=ox;e.z=oz;g=g0}
   if(e===PL&&e.swim){swimMotion(e,dt);return d}
   e.vy-=21*dt;e.y+=e.vy*dt;if(e.y<=g){if(e===PL&&e.vy<-6)snd('land');e.y=g;e.vy=0}else if(e.vy<=0&&e.y-g<.35&&e.y-g<moved*1.6+.02){e.y=g;e.vy=0}return hyp(e.x-ox,e.z-oz)}
-function pSwing(h){const p=PL,w=WPN[S.wp],rch=h[2]+(p.mount?1:0)+(w.rb||0);for(const e of EN.slice()){if(!canHit(e)||p.hits.has(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=hyp(dx,dz);if(d>rch+e.T.r||depthAt(p.x)&&!losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z)||abs(p.y-e.y-(e.lift||0))>2.2*max(1,e.T.scale))continue;if(d>e.T.r+.3&&abs(angDiff(p.yaw,Math.atan2(dx,dz)))>h[3]+.15)continue;p.hits.add(e);G.hs=max(G.hs,p.heavy||w.two?.075:.045);shake(w.two||p.heavy?.22:.1);const c=1+(p.ch||0)*.75;p.fp=min(mFP(),p.fp+(S.f.talPrism?3:1.5));hitEnemy(e,pDmg()*p.mul*c*rnd(.95,1.05),w.po*(p.heavy?2.3*c:p.mul),{heavy:p.heavy||w.two});if(w.bleed&&e.state!='dead'){e.bl=(e.bl||0)+w.bleed*(p.heavy?1.6:1);if(e.bl>=100){e.bl=0;burst(e.x,e.y+1.1*e.T.scale,e.z,46,6,1,.24,FXD.blood,9,.8);snd('crit',e);hitEnemy(e,min(170,e.mhp*.07)+pDmg()*1.5,12,{heavy:1});toast('Emorragia',1.2)}}}}
+function pSwing(h){const p=PL,w=WPN[S.wp],rch=h[2]+(p.mount?1:0)+(w.rb||0);for(const e of EN.slice()){if(!canHit(e)||p.hits.has(e))continue;const dx=e.x-p.x,dz=e.z-p.z,d=hyp(dx,dz);if(d>rch+e.T.r||depthAt(p.x)&&!losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z)||abs(p.y-e.y-(e.lift||0))>2.2*max(1,e.T.scale))continue;if(d>e.T.r+.3&&abs(angDiff(p.yaw,Math.atan2(dx,dz)))>h[3]+.15)continue;p.hits.add(e);G.hs=max(G.hs,p.heavy||w.two?.075:.045);shake(w.two||p.heavy?.22:.1);const c=1+(p.ch||0)*.75;p.fp=min(mFP(),p.fp+(S.f.talPrism?3:1.5));hitEnemy(e,pDmg()*p.mul*c*rnd(.95,1.05),w.po*bonuses().poise*(p.heavy?2.3*c:p.mul),{heavy:p.heavy||w.two});if(w.bleed&&e.state!='dead'){e.bl=(e.bl||0)+w.bleed*(p.heavy?1.6:1);if(e.bl>=100){e.bl=0;burst(e.x,e.y+1.1*e.T.scale,e.z,46,6,1,.24,FXD.blood,9,.8);snd('crit',e);hitEnemy(e,min(170,e.mhp*.07)+pDmg()*1.5,12,{heavy:1});toast('Emorragia',1.2)}}}}
 /* effetti speciali delle armi: terremoto e colonne di fuoco. own=1 fa danno, gli altri li vedono soltanto */
 const PFX=[];
 function pfx(k,x,z,R,d,dl,own){PFX.push({k,x,z,R,d,t:dl,own,arena:own?arenaAt(PL)||null:null});if(own)send({t:'fx',k,x:r2(x),z:r2(z),dl:r2(dl)})}
@@ -77,7 +78,7 @@ function bowShot(){const p=PL,k=G.lock,X=p.x+sin(p.yaw)*.4,Z=p.z+cos(p.yaw)*.4,Y
 function wSpecial(w){const p=PL,c=1+(p.ch||0)*.5,s=sin(p.yaw),z=cos(p.yaw);if(w.sk=='quake')pfx('quake',p.x+s*1.9,p.z+z*1.9,4.2,pDmg()*.6*c,.08,1);else if(w.sk=='er'&&p.fp>=12){p.fp-=12;for(let j=1;j<5;j++)pfx('er',p.x+s*(1.2+j*2),p.z+z*(1.2+j*2),1.5,pDmg()*.6*c,.06+j*.11,1)}}
 function swapW(){if(!S.wp2||!S.wps.includes(S.wp2))return toast('Ti serve una seconda arma: cercala nel mondo',2);[S.wp,S.wp2]=[S.wp2,S.wp];PL.combo=0;snd('ui');toast(WPN[S.wp].n,1.2)}
 
-function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);p.mesh=w.mesh;swimState(p);if(!p.swim)p.air=min(1,(p.air??1)+dt/3);p.inv=max(0,p.inv-dt);p.hurtT=max(0,(p.hurtT||0)-dt);
+function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);swimState(p);if(!p.swim)p.air=min(1,(p.air??1)+dt/3);p.inv=max(0,p.inv-dt);p.hurtT=max(0,(p.hurtT||0)-dt);
   const mx=IN.mx,mz=IN.mz,ml=min(1,hyp(mx,mz)),fx=sin(G.cy),fz=cos(G.cy);let wx=fx*mz-fz*mx,wz=fz*mz+fx*mx;if(ml>.05){const l=hyp(wx,wz);wx/=l;wz/=l}IN.ml=ml;IN.wa=Math.atan2(wx,wz);
   IN.bt-=dt;if(IN.bt<=0)IN.buf=null;const lk=G.lock;let vx=0,vz=0;const gnd=p.y<=hAt(p.x,p.z)+.06,wet=p.y<WATER-.05,wm=wet?.72:1;p.guard=0;if(p.stD>0)p.stD-=dt;
   const st=p.state;let spr=0;
@@ -119,15 +120,15 @@ function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);p
         else if(IN.buf=='light'&&p.st>2&&take('light')){const n=w.L.length,i=(p.combo||0)%n;pAtk(w.L[i],n>1&&i==n-1?1.4:1+.05*i);p.combo=i+1}
         else if(IN.buf=='heavy'&&p.st>2&&!p.mount&&take('heavy'))pAtk(w.H,1.6,1);
         else if(fin||(ml>.3&&p.ct>c.cancel+.12))setSt(p,'move')}}
-    else if(st=='roll'){const u=p.t/.62;p.rp=p.back?0:sstep(0,.82,u)*TAU;const s=(p.back?8.2:9.6)*(1-sstep(.45,1,u))*wm;vx=sin(p.ra)*s;vz=cos(p.ra)*s;if(u>=1||(u>.8&&IN.buf)){p.rp=0;setSt(p,'move');p.vel=3}}
-    else if(st=='crit'){p.ct+=dt;p.inv=.2;const e=p.tgt;if(!p.done&&p.ct>.44){p.done=1;G.hs=.16;shake(.5);snd('crit');burst(e.x,e.y+1.2*e.T.scale,e.z,34,6,.8,.2,FXD.blood,8,.8);hitEnemy(e,pDmg()*3.6*(S.f.talFang?1.2:1),0,{heavy:1,crit:1})}if(p.ct>1.2){if(!RPS.length&&e.state=='stun')e.ct=max(e.ct,e.clip.dur-.6);setSt(p,'move')}}
+    else if(st=='roll'){const u=p.t/.62;p.rp=p.back?0:sstep(0,.82,u)*TAU;const s=(p.back?8.2:9.6)*bonuses().travel*(1-sstep(.45,1,u))*wm;vx=sin(p.ra)*s;vz=cos(p.ra)*s;if(u>=1||(u>.8&&IN.buf)){p.rp=0;setSt(p,'move');p.vel=3}}
+    else if(st=='crit'){p.ct+=dt;p.inv=.2;const e=p.tgt;if(!p.done&&p.ct>.44){p.done=1;G.hs=.16;shake(.5);snd('crit');burst(e.x,e.y+1.2*e.T.scale,e.z,34,6,.8,.2,FXD.blood,8,.8);hitEnemy(e,pDmg()*3.6*bonuses().crit*(S.f.talFang?1.2:1),0,{heavy:1,crit:1})}if(p.ct>1.2){if(!RPS.length&&e.state=='stun')e.ct=max(e.ct,e.clip.dur-.6);setSt(p,'move')}}
     else if(st=='heal'){p.ct+=dt;if(!p.done&&p.ct>.6){p.done=1;drinkFlask(p);for(let i=0;i<22;i++)emit(p.x+rnd(-.5,.5),p.y+rnd(.2,1.2),p.z+rnd(-.5,.5),0,rnd(.6,2),0,rnd(.5,1),.2,1,.65,.2)}if(ml>.05){vx=wx*1.5;vz=wz*1.5;if(!lk)p.yaw=turnTo(p.yaw,IN.wa,5*dt)}if(p.ct>=p.clip.dur||(p.ct>=p.clip.cancel&&IN.buf))setSt(p,'move')}
     else if(st=='cast'){p.ct+=dt*1.15;if(lk)p.yaw=turnTo(p.yaw,Math.atan2(lk.x-p.x,lk.z-p.z),12*dt);else if(p.ct<.35)p.yaw=turnTo(p.yaw,G.cy,12*dt);
       if(!p.done&&p.ct>.41){p.done=1;p.fp-=castCost();const X=p.x+sin(p.yaw)*.8,Z=p.z+cos(p.yaw)*.8,Y=p.y+1.45;let v=-(G.cp-.2)*.8;if(lk)v=Math.atan2(lk.y+(lk.lift||0)+lk.T.scale-Y,hyp(lk.x-X,lk.z-Z));shot('fire',X,Y,Z,p.yaw,v+.02,21,pSp(),1,.45);snd('fire')}
       if(p.ct>=p.clip.dur||(p.ct>=p.clip.cancel&&IN.buf))setSt(p,'move')}
     else if(st=='sit'||st=='dead')p.ct+=dt;
     else{p.ct+=dt;if(!p.clip||p.ct>=p.clip.dur||(p.ct>=p.clip.cancel&&IN.buf=='roll'))setSt(p,'move')}}
-  if(!(p.stD>0)&&p.state!='atk'&&p.state!='roll')p.st=min(mST(),p.st+dt*(p.guard?17:46)*(S.f.talSt?1.3:1));p.st=max(p.st,-12);
+  if(!(p.stD>0)&&p.state!='atk'&&p.state!='roll')p.st=min(mST(),p.st+dt*(p.guard?17:46)*bonuses().regen*(S.f.talSt?1.3:1));p.st=max(p.st,-12);
   moveBody(p,vx,vz,dt,p.mount?.6:T.r);
   if(!p.swim)swimState(p);
   if(p.mount&&arenaAt(p))dismount();
@@ -249,7 +250,7 @@ const TIPS=[
 ];
 function findNear(){const p=PL;if(p.state!='move')return null;if(!p.swim&&critT()&&!p.mount)return{k:'crit',t:'Colpo critico'};
   for(const f of FIRES)if(hyp(p.x-f.x,p.z-f.z)<2.7)return{k:'fire',f,t:S.fires[f.id]?'Riposa al falò':'Accendi il falò'};
-  for(const i of ITEMS)if(!S.f[i.id]&&hyp(p.x-i.x,p.z-i.z)<2&&abs(p.y-hAt(i.x,i.z))<2)return{k:'item',i,t:'Raccogli'};
+  for(const i of ITEMS)if(!S.f[i.id]&&hyp(p.x-i.x,p.z-i.z)<2&&abs(p.y-hAt(i.x,i.z))<2)return{k:'item',i,t:i.gear?'Raccogli · '+GEAR[i.gear].n:'Raccogli'};
   if(S.drop&&hyp(p.x-S.drop.x,p.z-S.drop.z)<2.4&&abs(p.y-hAt(S.drop.x,S.drop.z))<2.4)return{k:'drop',t:'Recupera le ceneri perdute'};
   if(!neraGone()&&hyp(p.x-NPC.x,p.z-NPC.z)<2.7)return{k:'npc',t:'Parla con Nera'};
   if(!WF('gate')&&abs(p.x)<8&&abs(p.z+92)<5)return{k:'gate',t:hasSeals()?'Apri il cancello':'Esamina il cancello'};return nearPassage(p)}
@@ -258,7 +259,7 @@ function interact(){const n=G.near;if(!n)return;
   else if(n.k=='barred')tip('La leva si trova oltre la grata. Cerca un’altra strada.',4);
   else if(n.k=='passage')passage(n.d,n.out);
   else if(n.k=='fire'){if(inFight())return toast('Non mentre combatti',1.5);dismount();const f=n.f;if(!S.fires[f.id]){S.fires[f.id]=1;S.fire=f.id;save();snd('fireon');big('FALÒ ACCESO',f.n,2.4,'#e8b45a');burst(f.x,hAt(f.x,f.z)+.6,f.z,60,5,1.3,.4,FXD.ash,-1);PL.hp=mHP();PL.fl=mFL();PL.fp=mFP()}else restAt(f)}
-  else if(n.k=='item'){const i=n.i;S.f[i.id]=1;snd('item');if(i.k=='seed'){S.seeds++;PL.fl++}else if(i.k=='stone')S.stone++;else if(WPN[i.k])addWp(i.k);const nm=WPN[i.k]?[WPN[i.k].n,'premi {swap} per impugnarla, o sceglila a un falò']:INAME[i.k];toast(`${nm[0]}: ${nm[1]}`,4);save()}
+  else if(n.k=='item'){const i=n.i;S.f[i.id]=1;if(i.gear&&S.pin?.gear==i.gear)delete S.pin;snd('item');if(i.k=='seed'){S.seeds++;PL.fl++}else if(i.k=='stone')S.stone++;else if(WPN[i.k])addWp(i.k);const nm=WPN[i.k]?[WPN[i.k].n,'premi {swap} per impugnarla, o sceglila a un falò']:INAME[i.k];toast(`${nm[0]}: ${nm[1]}`,4);save()}
   else if(n.k=='drop'){S.souls+=S.drop.n;toast(`Recuperate ${S.drop.n} ceneri`,2.5);burst(S.drop.x,hAt(S.drop.x,S.drop.z)+.6,S.drop.z,40,3,1,.3,FXD.ash,-1);S.drop=null;snd('item');save()}
   else if(n.k=='npc')talk();
   else if(n.k=='gate'){if(hasSeals()){if(NET.cl)send({t:'gate'});else openGate()}else{const m=[];if(!WF('beast'))m.push('la Bestia nella palude, a ovest');if(!WF('serin'))m.push('la Lama fra le rovine, a est');if(!WF('triad'))m.push('i Tre Giurati nel Chiostro a ovest del ponte');tip('Sigilli '+(3-m.length)+'/3. Cerca '+m.join(' e ')+'.',6)}}}

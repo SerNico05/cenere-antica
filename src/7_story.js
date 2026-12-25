@@ -336,6 +336,25 @@ const ITEM_LORE={
  talShroud:'Lembo del velo funebre celato nel sarcofago dell’Ossario del Gelo. Ogni vita spenta vi lascia un soffio gelido che ridesta le forze.'
 };
 
+const ARMOR_IDS=new Set(['reed','iron','moon','thorn','coal','frost']);
+const GEAR_LORE={
+ reed:'Vesti di giunco cerato e cuoio d’acqua, portate dalle vedette che sorvegliavano i guadi di Morgh prima che Ulmarg si abbandonasse al fango.\n\nNon promettono di fermare una lama pesante: furono cucite per attraversare la nebbia senza lasciare un’impronta né un respiro udibile.',
+ iron:'Piastre spesse di ferro spento e cinghie d’ambra, battute nella fucina di Vark per gli scudieri che tennero le strade della Rocca Cinerea il giorno in cui cadde la prima cenere.\n\nChi la indossa cammina come una torre di pietra: lenta, sorda al dolore e incapace di arretrare.',
+ moon:'Manto tinto d’indaco freddo e argento velato, appartenuto agli astrologi di Vael che seguivano Serin scrutando la luna oltre il fumo dell’Albero.\n\nI suoi fili trattengono la luce calma della notte e impediscono alla brace di consumare la mente di chi lancia sortilegi.',
+ thorn:'Cuoio scuro e fasce intrecciate di rovo secco, cucite dai battitori del Bosco Muto che cacciavano al fianco di Fenra prima che gli uccelli smettessero di cantare.\n\nLascia libere le spalle per tendere l’arco e i polsi per affondare lame corte dove le piastre si aprono.',
+ coal:'Ferro nero temprato nella brace stessa dell’Albero Bianco, destinato ai cavalieri giurati che vegliavano il rogo di Re Aldren senza mai spegnere le torce.\n\nL’interno della corazza non si raffredda mai del tutto: brucia piano contro il petto e costringe il braccio a colpire con rabbia.',
+ frost:'Stoffe chiare orlate di brina e lamelle pallide del coro dell’osservatorio di Eidra, dove si pregava il Gelo come una misericordia e non come una condanna.\n\nSotto quel mantello il battito rallenta, le ferite si richiudono più docili e la lama altrui scivola come su ghiaccio fermo.',
+ ember:'Scheggia di carbone vivo staccata dalla radice più antica dell’Albero Bianco. Nella mano chiusa vibra ancora come una voce soffocata.\n\nIncastonata nella veste, accende il sangue di chi invoca la brace e rende ogni sortilegio più feroce.',
+ well:'Piccolo prisma cavo raccolto nelle Grotte di Vetro, colmo fino all’orlo di lacrime limpide che il calore del Rogo non riesce ad asciugare.\n\nChi lo porta sente lo spirito allargarsi come una cisterna silenziosa sotto la pietra.',
+ fang:'Zanna scarlatta incisa con la tacca dei vecchi cacciatori di Vael, macchiata da un sangue che rifiutò di rapprendersi.\n\nGuida il ferro verso le fessure dell’armatura e rende ogni affondo preciso una sentenza.',
+ wall:'Sigillo di sale compatto strappato agli scafi arenati dell’ammiraglio Sàlmar presso Mirra, duro come la chiglia di una nave mai salpata.\n\nSostiene il braccio dietro lo scudo e spezza l’urto dei colpi come un frangiflutti contro la marea.',
+ wind:'Spirale leggera di bronzo battuto, cucita sugli stivali dei messaggeri che attraversavano la Piana dei Caduti prima che i cancelli si chiudessero.\n\nSottrae peso al passo e lascia scivolare il corpo fuori dalla traiettoria del ferro.',
+ owl:'Lente di vetro pallido molata dalle vedette notturne di Vael, abituate a cercare ombre immobili nel fumo rosso del cielo.\n\nAvvicina il bersaglio lontano e concede alla corda dell’arco la fermezza di uno sguardo che non batte ciglio.',
+ bloom:'Fiore bianco essiccato accanto alle ventidue spade del cerchio della Veglia, unico stelo che rifiutò di annerire sotto la pioggia di cenere.\n\nStringerlo sul petto strappa alla morte un ultimo filo tenace di respiro.',
+ anvil:'Frammento dell’incudine spaccata di Vark, ancora segnato dal colpo che ribatté l’ultimo anello delle catene di Re Aldren.\n\nOgni fendente in mischia eredita il peso di quel martello e fa vacillare chi osa reggerne l’urto.'
+};
+function gearChronicleList(){return typeof gearChronicle==='function'?gearChronicle():[]}
+
 /* ---------- Memorie di Cenere sparse nel mondo ---------- */
 const MEMS=[
  {id:'mem_chapel',x:-11.5,z:182,zone:'Cappella del Risveglio',
@@ -666,11 +685,20 @@ function bookEntries(tab){
     }
     return out
   }
+  if(tab=='build')return gearChronicleList().map(g=>{
+    const isArmor=ARMOR_IDS.has(g.id);
+    return g.owned
+      ?{t:g.n,sub:(isArmor?'Armatura':'Runa')+(g.desc?' · '+g.desc:''),tag:isArmor?'Cronaca delle Armature':'Cronaca delle Rune',q:g.desc||'',b:GEAR_LORE[g.id]||'',ok:1}
+      :{t:isArmor?'??? (Armatura perduta)':'??? (Runa sconosciuta)',sub:'Non ancora trovata',tag:isArmor?'Armatura ancora celata':'Runa ancora celata',q:'',b:isArmor?'Un completo ancora nascosto nelle Terre di Cenere o custodito da un caduto. I suoi pezzi si scoprono insieme e si combinano liberamente.':'Una runa incisa ancora celata lungo i sentieri o nei sotterranei delle Terre di Cenere.',ok:0}
+  });
   return []
 }
 
 function renderBook(){
+  const gc=gearChronicleList();
   const tabs=[['story','Storia'],['mem',`Memorie (${memFound()}/${MEMS.length})`],['boss',`Caduti (${bossFound()}/${bossTotal()})`],['gear','Armi e Reliquie']];
+  if(gc.length)tabs.push(['build',`Armature e Rune (${gc.filter(g=>g.owned).length}/${gc.length})`]);
+  if(!tabs.some(([k])=>k==STUI.bookTab))STUI.bookTab='story';
   bookEl.querySelector('header span').textContent=hasTruth()?'La Verità del Rogo è nota':storyProgressLabel();
   const tb=bookEl.querySelector('.tabs');tb.innerHTML='';
   for(const [k,label] of tabs){
@@ -1344,6 +1372,7 @@ function storyInput({back,accept,step=0,tab=0,replay=false}){
     if(replay)return bookEl.querySelector('[data-st="prologue"]').click();
     if(tab){
       const tabs=['story','mem','boss','gear'];
+      if(gearChronicleList().length)tabs.push('build');
       STUI.bookTab=tabs[(tabs.indexOf(STUI.bookTab)+tabs.length+tab)%tabs.length];STUI.bookIdx=0
     }else if(step)STUI.bookIdx+=step;
     else return;

@@ -16,7 +16,7 @@ nav a{display:inline-block;color:#fff;text-decoration:none;padding:12px 11px;fon
 .map{position:relative;border:6px solid var(--ink);line-height:0}.map img{width:100%;height:auto}
 .pin{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px/22px "Segoe UI",sans-serif;text-align:center;padding:0;cursor:pointer;box-shadow:0 1px 4px #0009}
 .pin.on{outline:4px solid #fff;z-index:3;transform:scale(1.25)}.pin:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid #1667c9;outline-offset:2px}
-.d{background:#24556a}.f{background:#b8600c}.b{background:#9d1f17}.w{background:#1f4f9c}.s{background:#2f7a34}.t{background:#6d3a94}.p{background:#4c5560}.n{background:#0d6f74}.v{background:#8c4a27}.m{background:#4d6b8a}
+#build h3{margin:28px 0 12px}#build img{margin-bottom:14px}.g{background:#17665b}.d{background:#24556a}.f{background:#b8600c}.b{background:#9d1f17}.w{background:#1f4f9c}.s{background:#2f7a34}.t{background:#6d3a94}.p{background:#4c5560}.n{background:#0d6f74}.v{background:#8c4a27}.m{background:#4d6b8a}
 .filt{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.filt button{display:flex;align-items:center;gap:7px;min-height:40px;padding:0 12px;border:1px solid var(--ink);background:#fff;color:var(--ink);font:inherit;font-size:15px;border-radius:20px;cursor:pointer}.filt button i{width:13px;height:13px;border-radius:50%}.filt button[aria-pressed=false]{opacity:.5;text-decoration:line-through}
 #info{background:#fff;margin-top:12px;padding:12px 16px;min-height:92px}#info b{display:block;font-size:17px}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 34px;padding:0;margin:18px 0 0;list-style:none;counter-reset:k}
@@ -44,7 +44,7 @@ kbd{color:var(--ink);font:600 14px "Segoe UI",sans-serif;background:#fff;border:
 @media(min-width:601px){#nemici th:first-child{width:34%}#nemici th:last-child{width:47%}#tab tr{border-bottom:1px solid #cfc49f}#tab td{border:none}}
 @media(max-width:600px){#tab td:first-child:before{display:none}#tab td:first-child{margin-bottom:8px}}
 </style></head><body>
-<nav aria-label="Sezioni"><a href="#mappa">Mappa</a><a href="#percorso">Percorso</a><a href="#notte">Giorno e notte</a><a href="#storia">Storia e finali</a><a href="#sotterranei">Sotterranei</a><a href="#armi">Armi</a><a href="#boss">Boss</a><a href="#oggetti">Oggetti</a><a href="#nemici">Nemici</a><a href="#crescere">Livelli e forgia</a><a href="#combattere">Combattere</a><a href="#gruppo">In gruppo</a></nav>
+<nav aria-label="Sezioni"><a href="#mappa">Mappa</a><a href="#percorso">Percorso</a><a href="#notte">Giorno e notte</a><a href="#storia">Storia e finali</a><a href="#sotterranei">Sotterranei</a><a href="#build">Build</a><a href="#armi">Armi</a><a href="#boss">Boss</a><a href="#oggetti">Oggetti</a><a href="#nemici">Nemici</a><a href="#crescere">Livelli e forgia</a><a href="#combattere">Combattere</a><a href="#gruppo">In gruppo</a></nav>
 
 <header class="band hero" id="mappa"><div class="in"><div>
 <h1>Wiki di Cenere Antica</h1>
@@ -125,6 +125,23 @@ kbd{color:var(--ink);font:600 14px "Segoe UI",sans-serif;background:#fff;border:
 <p><b>Soren, Principe del Gelo</b> ha 1.820 vita e lascia 3.500 ceneri. Schiva di lato le sue lance di brina e salta gli anelli di gelo (due consecutivi sotto il 55% della vita). La sua <b>Corona di Brina</b> riduce del 20% i danni subiti quando sei sotto il 35% della vita.</p>
 <details><summary>Passaggio segreto e reliquia</summary><p>Dal lato nord-est della navata attraversa il velo di brina verso il sarcofago sigillato. Il <b>Sudario del Gelo</b> restituisce +18 vigore e +6 mana a ogni uccisione.</p></details></div></article></div></section>
 
+<section class="band" id="build"><div class="in">
+<h2>Build, armature e rune</h2>
+<div class="two"><div>
+<p>Riposa a un falò e scegli <b>Equipaggiamento</b>. Nella pausa puoi consultare i bonus, provare qualsiasi pezzo sul modello e scegliere <b>Segna meta</b> per trovarlo. Se è sottoterra, la bussola ti guida prima al portale.</p>
+<p>Ogni forziere con la gemma verde contiene un completo. Indossa liberamente pezzi di set diversi su testa, busto e gambe. Due pezzi abbinati attivano il primo bonus. Il terzo aggiunge il secondo. Le rune si trovano sui piedistalli viola o come ricompensa. Puoi tenerne attive due diverse. Le reliquie restano passive.</p>
+<p>La difesa riduce il danno dei colpi. Fino a peso 7 la schivata costa il 15% in meno e copre il 10% in più. Oltre 17 costa il 25% in più e copre il 16% in meno. Ogni tre punti di Tempra alzano di uno il limite del peso medio.</p>
+</div><div><img src="@ARMATURE@" alt="Anteprima del Bastione con confronto fra difesa, vita e peso">
+<p>Con <b>Build salvate</b> memorizzi fino a tre combinazioni di armi, armatura, rune e attributi. Se nel frattempo sei salito di livello, distribuisci i punti in più prima di confermare. Puoi anche ridistribuire tutti i punti gratis al falò.</p></div></div>
+<h3>I sei completi</h3>
+<table class="stack"><thead><tr><th>Completo</th><th>Peso</th><th>Difesa</th><th>Due pezzi</th><th>Tre pezzi</th><th>Dove trovarlo</th></tr></thead><tbody id="sets"></tbody></table>
+<h3>Le otto rune</h3>
+<table class="stack"><thead><tr><th>Runa</th><th>Effetto</th><th>Dove trovarla</th></tr></thead><tbody id="runes"></tbody></table>
+<h3>Tre combinazioni da provare</h3>
+<div class="three"><div><b>Custode</b><p>Bastione, spada e scudo, Muro di sale e Fiore della veglia. Investi in Tempra per reggere una serie di colpi.</p></div>
+<div><b>Incantatore</b><p>Astrologo Lunare, Bastone di Morwen, Brace viva e Pozzo di vetro. Aumenta Arcano e alterna il bastone a un’arma da mischia per recuperare mana.</p></div>
+<div><b>Cacciatore</b><p>Due pezzi del Cacciatore di Spine e giaco della Sentinella del Guado. Con arco, Zanne Gemelle, Occhio di civetta e Vento del passo puoi colpire e arretrare.</p></div></div>
+</div></section>
 <section class="band pale" id="armi"><div class="in"><h2>Le dieci armi</h2><p>Si scelgono a qualsiasi falò, con Cambia arma. Con <kbd>G</kbd> passi al volo fra le ultime due usate: per esempio arco e spada. La forgia vale per tutte insieme.</p><div class="three">
 <div><img src="@W_SWORD@" alt="Il protagonista con Spada del Pellegrino"><h3>Spada del Pellegrino</h3><p class="where">Ce l'hai dall'inizio.</p><dl><dt>Danno base</dt><dd>42</dd><dt>Vigore a colpo</dt><dd>15</dd></dl><p>La più semplice, con lo scudo.</p></div>
 <div><img src="@W_BOW@" alt="Il protagonista con Arco del Cacciatore"><h3>Arco del Cacciatore</h3><p class="where">Piana a est della prima strada, fra due Soldati. <button class="go" data-go="bow">Mappa</button></p><dl><dt>Danno base</dt><dd>37</dd><dt>Vigore a colpo</dt><dd>14</dd></dl><p>Frecce infinite. Il pesante si carica e, a piena carica, passa gli scudi. Si usa anche in sella al cervo.</p></div>
@@ -185,8 +202,15 @@ kbd{color:var(--ink);font:600 14px "Segoe UI",sans-serif;background:#fff;border:
 <section class="band night" id="gruppo"><div class="in"><h2>In gruppo, da 2 a 4</h2><div class="two"><div><ul><li>Il mondo è di chi ospita. Livelli, armi e oggetti restano a ognuno.</li><li>Ceneri e premi dei boss vanno a tutti. <b>Quello che sta a terra no:</b> armi, semi, pietre e talismani ognuno raccoglie i suoi, e nessuno li toglie agli altri.</li><li>Il cervo basta che lo abbia uno solo.</li><li><b>Chat scritta:</b> premi <kbd>Invio</kbd>, scrivi e premi di nuovo <kbd>Invio</kbd>. Mentre scrivi il mondo non si ferma.</li></ul></div><div><ul><li>Ogni compagno aggiunge ai valori base dei boss il 95% di vita, l’85% di postura e l’8% di danni. Per gli altri nemici gli aumenti sono del 45%, 50% e 5%.</li><li>Lo stordimento dura meno e altri colpi non lo prolungano. Solo un giocatore può eseguire il critico. Quando il boss si rialza resiste a nuovi stordimenti per 3–4 secondi.</li><li>Chi cade torna al falò e può rientrare nello scontro. Se cadete tutti, il boss si azzera.</li><li>Dalla pausa puoi raggiungere subito un compagno, e chi ospita può invitarne un altro.</li><li><b>Voce:</b> la prima volta premi <kbd>V</kbd> e consenti il microfono, poi <kbd>V</kbd> lo accende e lo spegne. In Pausa, Chat vocale puoi scegliere di tenerlo premuto per parlare, regolare il volume o silenziare qualcuno. Con le cuffie si sente meglio.</li></ul></div></div></div></section>
 
 <script>{
-const K={f:['Falò'],d:['Sotterranei'],b:['Boss'],w:['Armi'],s:['Semi'],t:['Talismani'],p:['Pietre'],n:['Nera e cancello'],v:['Viandanti'],m:['Memorie']};
+const K={g:['Equipaggiamento'],f:['Falò'],d:['Sotterranei'],b:['Boss'],w:['Armi'],s:['Semi'],t:['Talismani'],p:['Pietre'],n:['Nera e cancello'],v:['Viandanti'],m:['Memorie']};
 const D=[
+['g','reed','Sentinella del Guado',-8,176,'Nel cimitero a ovest della Cappella.'],
+['g','moon','Astrologo Lunare',106,31,'A est del falò della Porta di Vael.'],
+['g','thorn','Cacciatore di Spine',34,119,'Accanto alla strada vicino all’Arco del Cacciatore.'],
+['g','frost','Cantore di Brina',-219,-278,'A sud delle Pietre del Gelo.'],
+['g','ember','Brace viva',1,167,'A nord del falò della Cappella.'],
+['g','wall','Muro di sale',-247,68,'A sud del Molo Bianco.'],
+['g','owl','Occhio di civetta',-125,-108,'A sud della Radura Muta.'],
 ['f','start','Cappella del Risveglio',0,176,'Il primo falò, dove inizia il gioco.'],['f','cross','Crocevia delle Braci',-7,38,'Il falò centrale, all\'incrocio di tutte le strade.'],['f','swamp','Riva Marcia',-96,49,'All\'ingresso della palude occidentale.'],['f','mire','Ultimo Guado',-319,-126,'Sul sentiero della palude profonda, il più vicino a Ulmarg.'],['f','ruins','Porta di Vael',98,31,'All\'ingresso delle rovine orientali.'],['f','lunar','Viale della Luna',310,-9,'Oltre le rovine di Vael, il più vicino a Serin.'],['f','oath','Veglia dei Pellegrini',-108,366,'Lungo il sentiero a sud-ovest, appena prima del Chiostro dei Tre Giurati.'],['f','forest','Radura Muta',-125,-116,'Nel cerchio di pietre del bosco. Attento al Cavaliere di Brace.'],['f','frost','Pietre del Gelo',-219,-286,'Oltre il Bosco Muto a nord-ovest, il più vicino a Fenra.'],['f','bridge','Soglia della Rocca',8,-70,'Appena fuori dal castello.'],['f','court','Cortile del Re',-14,-143,'Dentro il castello, a sinistra prima dell\'ultimo passaggio. Accendilo prima di affrontare il re.'],
 ['f','titan','Passo del Titano',265,-258,'Sul sentiero oltre la torre a nord-est. Il più vicino a Gorm.'],['f','witch','Soglia del Cerchio',246,307,'In fondo alla strada a sud-est della partenza. Il più vicino a Morwen.'],['f','shore','Riva dei Sussurri',-105,159,'Sul ramo ovest del primo bivio, prima di attraversare il lago.'],
 ['f','kiln','Fornace Spenta',163,100,'Sulla salita alle Falesie di Scoria.'],
@@ -240,8 +264,39 @@ const D=[
 const map=document.getElementById('map'),info=document.getElementById('info'),pins=[],cnt={};
 const mk=(t,p={})=>Object.assign(document.createElement(t),p);
 function pick(i,scroll){const d=D[i];pins.forEach((p,k)=>p.classList.toggle('on',k===i));pins[i].hidden=false;info.replaceChildren(mk('b',{textContent:(d[0]=='p'||d[0]=='s'?(d[0]=='p'?'Pietra ':'Seme ')+d.n+': ':'')+d[2]}),document.createTextNode(d[5]));if(scroll)(innerWidth<861?map:document.getElementById('mappa')).scrollIntoView()}
-D.forEach((d,i)=>{d.n=cnt[d[0]]=(cnt[d[0]]||0)+1;const b=mk('button',{className:'pin '+d[0],textContent:{f:'F',d:'↓',b:'B',w:'A',t:'T',n:'N',v:'V',m:'E'}[d[0]]||d.n,title:d[2]});b.setAttribute('aria-label',K[d[0]][0]+': '+d[2]);let x=d[3],z=d[4];if(d[1]=='nera')x+=13;if(d[1]=='start')x-=5;b.style.left=(x+512)/10.24+'%';b.style.top=(z+512)/10.24+'%';if(d[0]=='m')b.hidden=true;b.onclick=()=>pick(i);map.append(b);pins.push(b)});
-for(const k in K){const b=mk('button',{type:'button'});b.append(mk('i',{className:k}),K[k][0]);b.setAttribute('aria-pressed',k=='m'?'false':'true');b.onclick=()=>{const on=b.getAttribute('aria-pressed')!='true';b.setAttribute('aria-pressed',on);D.forEach((d,i)=>{if(d[0]==k)pins[i].hidden=!on})};document.getElementById('filt').append(b)}
+D.forEach((d,i)=>{d.n=cnt[d[0]]=(cnt[d[0]]||0)+1;const b=mk('button',{className:'pin '+d[0],textContent:{g:'◇',f:'F',d:'↓',b:'B',w:'A',t:'T',n:'N',v:'V',m:'E'}[d[0]]||d.n,title:d[2]});b.setAttribute('aria-label',K[d[0]][0]+': '+d[2]);let x=d[3],z=d[4];if(d[1]=='nera')x+=13;if(d[1]=='start')x-=5;b.style.left=(x+512)/10.24+'%';b.style.top=(z+512)/10.24+'%';if(['m','g'].includes(d[0]))b.hidden=true;b.onclick=()=>pick(i);map.append(b);pins.push(b)});
+for(const k in K){const b=mk('button',{type:'button'});b.append(mk('i',{className:k}),K[k][0]);b.setAttribute('aria-pressed',['m','g'].includes(k)?'false':'true');b.onclick=()=>{const on=b.getAttribute('aria-pressed')!='true';b.setAttribute('aria-pressed',on);D.forEach((d,i)=>{if(d[0]==k)pins[i].hidden=!on})};document.getElementById('filt').append(b)}
+function gearRows(table,rows){
+  const body=document.getElementById(table);
+  for(const [id,...values] of rows){
+    const tr=body.insertRow(),i=D.findIndex(d=>d[1]==id);
+    for(const [j,value] of values.entries()){
+      const td=tr.insertCell();td.dataset.l=body.closest('table').tHead.rows[0].cells[j].textContent;
+      if(j==values.length-1){
+        const button=mk('button',{className:'go',textContent:value});
+        button.onclick=()=>pick(i,1);td.append(button)
+      }else td.textContent=value
+    }
+  }
+}
+gearRows('sets',[
+ ['reed','Sentinella del Guado',6,'4%','+14 vigore','+20% recupero vigore','Cappella del Risveglio'],
+ ['veglia','Bastione',25,'21%','+36 vita','−30% vigore in parata','Sconfiggi la Veglia'],
+ ['moon','Astrologo Lunare',7,'5%','+18 mana','+16% magia','Porta di Vael'],
+ ['thorn','Cacciatore di Spine',10,'8%','+12% arco e Zanne Gemelle','+25% critici','Arco del Cacciatore'],
+ ['vark','Cavaliere del Rogo',20,'15%','+10% danno fisico','+25% danni alla postura in mischia','Sconfiggi Vark'],
+ ['frost','Cantore di Brina',14,'12%','Fiaschetta +10% della vita massima','+12 mana per parata perfetta','Pietre del Gelo']
+]);
+gearRows('runes',[
+ ['ember','Brace viva','+12% danno magico','Cappella del Risveglio'],
+ ['glass','Pozzo di vetro','+24 mana','Grotte di Vetro · est'],
+ ['fenra','Zanna scarlatta','+20% danno critico','Sconfiggi Fenra'],
+ ['wall','Muro di sale','−25% vigore in parata','Molo Bianco'],
+ ['vesper','Vento del passo','−15% costo schivata','Catacombe del Vespro · ovest'],
+ ['owl','Occhio di civetta','+15% danno dell’arco','Radura Muta'],
+ ['ossuary','Fiore della veglia','+42 vita','Ossario del Gelo · ovest'],
+ ['roots','Incudine spezzata','+18% danni alla postura in mischia','Radici del Rogo · est']
+]);
 const row=(ul,i)=>{const d=D[i],l=mk('li'),t=mk('div'),b=mk('button',{className:'go',textContent:d[2]});b.onclick=()=>pick(i,1);t.append(b,mk('div',{textContent:d[5]}));l.append(mk('span',{className:'num '+d[0],textContent:d[0]=='t'?'T':d[0]=='m'?'E':d.n}),t);document.getElementById(ul).append(l)};
 D.forEach((d,i)=>{if('st'.includes(d[0]))row('rari',i);if(d[0]=='p')row('pietre',i);if(d[0]=='m')row('memorie',i)});
 for(const[nm,desc]of[['Registro del Campanaro','Catacombe del Vespro, sul lato est dell’atrio d’ingresso.'],['Supplica di Vetro','Grotte di Vetro, sul lato ovest dell’atrio d’ingresso.'],['Giuramento del Giardiniere','Radici del Rogo, sul lato est dell’atrio d’ingresso.'],['Corona del Primogenito','Ossario del Gelo, sul lato ovest dell’atrio d’ingresso.']]){const l=mk('li'),t=mk('div');t.append(mk('b',{textContent:nm}),mk('div',{textContent:desc}));l.append(mk('span',{className:'num d',textContent:'↓'}),t);document.getElementById('memorie').append(l)}

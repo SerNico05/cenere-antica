@@ -66,6 +66,10 @@ function filmStage(id,set){
 function filmActor([type,u,v,mesh]){
   const e=mkE(ET[type]||{scale:1,r:.36,w:1},0,0);
   e.mesh=mesh||(type=='hero'?'p_sword':type);e.type=type;
+  if(type=='hero'&&armorCode(S.gear.armor)){
+    const wp=mesh=='unarmed'?'none':mesh=='p_king'?'king':'sword';
+    e.mesh=wornMesh('cinema',wp,armorCode(S.gear.armor))
+  }
   if(type.startsWith('triad'))e.bid='triad';
   e.u=u;e.v=v;e.time=0;e.vis=true;
   return e

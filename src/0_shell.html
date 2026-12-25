@@ -143,6 +143,40 @@ kbd.face0{color:#aeeb88}kbd.face1{color:#ff9488}kbd.face2{color:#8fceff}kbd.face
  [data-pad] #map header small{margin-bottom:3px}
  [data-pad] #map footer{font-size:14px}
 }
+/* Equipaggiamento e confronto delle statistiche */
+#menu.equipment{background:linear-gradient(100deg,#080705f7,#13120eeb 54%,#070b0ee6);justify-content:center}
+#menu.equipment .in{width:min(1120px,98vw);margin:0;display:grid;grid-template-columns:46% 1fr;grid-template-rows:auto auto 1fr auto;column-gap:4%;padding:20px 24px}
+#menu.equipment h1{font-size:clamp(23px,2.4vw,36px);letter-spacing:.055em}
+#menu.equipment .sub{font-size:15px;line-height:1.35}
+#menu.equipment .list{grid-column:1;overflow:auto;scrollbar-color:#88754d transparent}
+#menu.equipment button{font-size:17px;padding:8px 10px;align-items:center}
+#menu.equipment button.off{opacity:.64}#menu.equipment button.on{background:linear-gradient(90deg,#ae873448,#76552310);border-color:#d6bb77}
+#menu.equipment button .value{font-size:15px}
+#menu.equipment #menuPad{grid-column:1;font-size:14px}
+.fitting{grid-column:2;grid-row:1 / 5;align-self:start;margin:0;padding:16px 22px;background:linear-gradient(145deg,#27251ecc,#111412d9);border:1px solid #94835980;border-top:2px solid #c5a45f}
+.fitting header{color:#e6c982;letter-spacing:.06em;font-size:18px;text-align:center}
+.fitting canvas{display:block;height:clamp(158px,32vh,320px);width:auto;max-width:100%;margin:2px auto;background:radial-gradient(ellipse at 50% 46%,#82714c59,transparent 70%)}
+.fitting .numbers{display:grid;grid-template-columns:1fr 1fr;gap:4px 22px;border-block:1px solid #99855577;padding:10px 0}
+.fitting .numbers div{display:flex;justify-content:space-between;color:#c4b799;font-size:15px}
+.fitting b{color:#fff3d4;font-weight:400;font-variant-numeric:tabular-nums}
+.fitting b.gain{color:#97e4be}.fitting b.loss{color:#f39476}
+.fitting .perks,.fitting p{color:#d8bf82;font-size:15px;line-height:1.34;white-space:pre-line;margin-top:12px}
+.fitting p{color:#eee4ca}
+@media(max-height:650px){#menu.equipment .in{padding:8px 14px}#menu.equipment button{padding:5px 8px;font-size:16px}.fitting canvas{height:23vh}.fitting{padding:8px 14px}.fitting .perks,.fitting p{font-size:14px;margin-top:6px}}
+@media(min-width:781px){
+ #menu.equipment .in{height:min(675px,96vh);align-content:start}
+ #menu.equipment .list{min-height:0}
+ .fitting{display:grid;grid-template-columns:52% 1fr;align-items:center;gap:8px 14px;min-height:min(520px,85vh)}
+ .fitting header,.fitting .perks,.fitting p{grid-column:1 / 3}
+ .fitting canvas{height:auto;width:100%;margin:0;max-height:47vh;object-fit:contain}
+ .fitting .numbers{display:block;border:0}
+ .fitting .numbers div{padding:5px 0;border-bottom:1px solid #aa95682b}
+ .fitting .perks{border-top:1px solid #99855577;padding-top:10px}
+ .fitting .perks,.fitting p{margin:0;line-height:1.42}
+ .fitting p{min-height:3em}
+}
+@media(min-width:781px) and (max-width:980px){.fitting{grid-template-columns:44% 1fr;gap:8px}#menu.equipment .in{padding:12px;column-gap:2%}.fitting .numbers div{font-size:14px}}
+@media(max-width:780px){#menu.equipment .in{display:block;padding:10px 14px}#menu.equipment .list{max-height:42vh;margin-top:10px}#menu.equipment .sub{margin-bottom:6px}.fitting{padding:9px;overflow:auto}.fitting canvas{float:left;width:26%;height:auto}.fitting .numbers{gap:2px 8px}.fitting .numbers div,.fitting p,.fitting .perks{font-size:13px}.fitting header{font-size:15px}.fitting .perks{clear:left}#menu.equipment button{padding:5px;font-size:15px}}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" class="hid">

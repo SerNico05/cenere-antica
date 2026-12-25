@@ -16,6 +16,7 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 ## Cosa c'è
 
 - 9 zone in superficie, 4 sotterranei, 21 falò, 26 nemici comuni, 13 boss, 4 miniboss e 10 armi
+- 6 completi da scoprire, 18 pezzi di armatura, 8 rune e 3 build salvabili
 - Nuoto, immersioni e un tesoro sul fondale
 - Combo, colpi caricati, schivata, parata perfetta, colpo critico, magia
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
@@ -90,6 +91,27 @@ Le frecce indicano la croce direzionale. Nei menu scorri con la levetta sinistra
 In acqua alta nuoti automaticamente. Tieni premuto **Shift** per scendere e **F** per risalire. Se finisci il fiato, risali da solo. Dal primo bivio vai a ovest per il Lago delle Voci, oppure a est e poi a nord per le Falesie di Scoria. Sono entrambe zone facoltative.
 
 ![Lago delle Voci visto dalla riva](wiki/img/lago.jpg)
+
+## Equipaggiamento e build
+
+Nella pausa apri **Equipaggiamento** per provare un completo sul modello 3D, confrontare i valori e scegliere **Segna meta** sugli oggetti che ti mancano. Al falò puoi anche indossarli. Per iniziare cerca il forziere nel cimitero a ovest della Cappella del Risveglio e la runa viola poco a nord del falò.
+
+Ogni completo sblocca tre pezzi combinabili per testa, busto e gambe. Due pezzi della stessa scuola attivano un bonus e il terzo ne aggiunge un altro. I pezzi del Pellegrino sono la dotazione di partenza. Incidi due rune diverse e cambiale liberamente al falò. Le vecchie reliquie restano attive. Nella **Cronaca delle Ceneri** trovi la storia degli oggetti raccolti.
+
+| Completo | Dove si ottiene | Due pezzi | Terzo pezzo |
+|---|---|---|---|
+| Sentinella del Guado | Cappella del Risveglio | +14 vigore fisico | +20% recupero vigore |
+| Bastione | Cavaliere della Veglia | +36 vita | −30% vigore speso parando |
+| Astrologo Lunare | Porta di Vael | +18 mana | +16% danni magici |
+| Cacciatore di Spine | Vicino all’Arco del Cacciatore | +12% danni con arco e Zanne Gemelle | +25% danno critico |
+| Cavaliere del Rogo | Vark | +10% danno fisico | +25% danni alla postura in mischia |
+| Cantore di Brina | Pietre del Gelo | La fiaschetta cura un ulteriore 10% della vita massima | +12 mana con una parata perfetta |
+
+Il peso leggero (fino a 7) allunga la schivata del 10% e costa il 15% di vigore in meno. Il peso pesante (oltre 17) la accorcia del 16% e costa il 25% in più. Ogni tre punti di Tempra alzano di uno il limite del peso medio.
+
+In **Build salvate** scegli uno dei tre spazi per conservare le due armi, i pezzi indossati, le rune e gli attributi. Quando richiami una build di livello inferiore, assegna i punti guadagnati nel frattempo. Con **Ridistribuisci punti** puoi ripartire da zero senza perdere livelli o spendere ceneri. Indietro annulla la ridistribuzione.
+
+I salvataggi precedenti conservano progressi e bonus. Se hai già sconfitto Veglia, Vark o Fenra, trovi i rispettivi premi nell’equipaggiamento. In cooperativa ognuno conserva le proprie build. Per entrare nella stessa partita serve lo stesso HTML aggiornato.
 
 ## Giorno e notte
 
@@ -239,6 +261,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `3b_motion.js` | Abiti, mantelli, appoggio dei piedi e finimenti del cervo |
 | `3c_ascension.js` | Trasformazioni dei guardiani in seconda fase |
 | `3d_bestiary.js`, `4ae_bestiary.js` | Modelli, mosse e attacchi delle pattuglie delle sette vie e dei quattro sotterranei |
+| `3e_armor.js`, `4af_gear.js`, `6b_equipment.js` | Armature modulari, rune, inventario, anteprima e build |
 | `4a_state.js` | Armi, nemici, boss, oggetti, salvataggio |
 | `4b_play.js` | Giocatore, intelligenza dei nemici, telecamera |
 | `4c_net.js` | Gioco in gruppo |
@@ -273,6 +296,8 @@ node test/voce.mjs
 La prova in solitaria decodifica i 17 file audio nel browser, controlla il ritardo del tuono e verifica i 42 effetti delle scene, anche quando salti una sequenza.
 
 La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 36 inquadrature su due profili grafici, le scelte al trono e la galleria dei finali. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
+
+La prova dell’equipaggiamento controlla raccolta, premi retroattivi, statistiche, salvataggi, anteprime e ridistribuzione dei punti. `node test/solo.mjs --armature` salva le schermate dei completi e dei primi due oggetti in una cartella temporanea. Aggiungi `--wiki` per aggiornare la foto del Bastione e riesegui `python build.py`.
 
 La prova del bestiario verifica posizioni, animazioni, attacchi e valori di vita e ceneri nella wiki. Con `node test/solo.mjs --bestiario` salva 26 ritratti e due viste della wiki in cartelle temporanee. Aggiungi `--wiki` per aggiornare i ritratti in `wiki/img` e riesegui `python build.py`.
 

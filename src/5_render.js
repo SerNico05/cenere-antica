@@ -179,7 +179,7 @@ function ambientFx(dt){
     emit(x,hAt(x,z)+rnd(3,8),z,.9,-.6,.24,5,.16,.96,.54,.11,.82,.16)
   }
   for(const l of LIGHTS){const d=hyp(l.x-CAM.x,l.z-CAM.z);if(l.sub||d>48||l.fire&&!S.fires[l.fire.id]||rnd()>dt*(d<22?22:9))continue;const c=l.c;emit(l.x+rnd(-.16,.16),l.y-.55,l.z+rnd(-.16,.16),rnd(-.15,.15),rnd(.8,1.9),rnd(-.15,.15),rnd(.4,.9),rnd(.35,.7),min(1,c[0]*.7),c[1]*.6,c[2]*.5)}
-  for(const i of ITEMS)if(!S.f[i.id]&&hyp(i.x-PL.x,i.z-PL.z)<45&&rnd()<dt*14){const g=i.k=='stone';emit(i.x+rnd(-.2,.2),hAt(i.x,i.z)+.25,i.z+rnd(-.2,.2),0,rnd(.4,1.3),0,rnd(.6,1.1),g?.28:.42,g?.7:1,g?.75:.8,g?.85:.3)}
+  for(const i of ITEMS)if(!S.f[i.id]&&hyp(i.x-PL.x,i.z-PL.z)<45&&rnd()<dt*14){const g=i.k=='stone';emit(i.x+rnd(-.2,.2),hAt(i.x,i.z)+.25,i.z+rnd(-.2,.2),0,rnd(.4,1.3),0,rnd(.6,1.1),g?.28:.42,i.gear?.5:g?.7:1,i.gear?.87:g?.75:.8,i.gear?1:g?.85:.3)}
   const s=S.drop;if(s&&hyp(s.x-PL.x,s.z-PL.z)<60&&rnd()<dt*26)emit(s.x+rnd(-.3,.3),hAt(s.x,s.z)+.2,s.z+rnd(-.3,.3),0,rnd(.5,1.8),0,rnd(.6,1.2),.45,1,.4,.08)}
 
 const VIS=[];let frameN=0;
@@ -205,6 +205,7 @@ function render(dt){frameN++;if(G.mode!='film')updCam(dt);const room=depthAt(PL.
     const v=room.veil,side=p=>(p.x-v.x)*v.dx+(p.z-v.z)*v.dz;
     if(hyp(PL.x-v.x,PL.z-v.z)>6||side(PL)*side(CAM)>.28)drawMesh(room.curtain)
   }else for(const c of VIS)drawMesh(c.m);
+  if(G.mode!='film')for(const i of gearDrops)if(!S.f[i.id]&&hyp(i.x-CAM.x,i.z-CAM.z)<60)drawMesh(i.model);
   // erba
   const gr=RS.dm<.75?0:q.gr;if(gr){gl.disable(gl.CULL_FACE);gl.uniform3f(u.uGr,gr,PL.x,PL.z);let made=0;for(const c of VIS){if(c.d>gr)break;if(!c.gr){if(made)continue;made=1;c.gr=makeGrass(c,CHK.indexOf(c))}drawMesh(c.gr)}if(frameN%120==0)for(const c of CHK)if(c.gr&&c.d>gr*2.5){gl.deleteBuffer(c.gr.b);c.gr=null}}
   // albero lontano
@@ -228,7 +229,7 @@ function render(dt){frameN++;if(G.mode!='film')updCam(dt);const room=depthAt(PL.
   const bb=G.boss&&ARENAS[BOSS[G.boss.bid].a];if(bb&&!bb.open){const c=G.boss.T.col||(G.boss.type=='king'?[.9,.42,.15]:G.boss.type=='serin'?[.5,.6,1]:[.55,.65,.35]),n=40;for(let i=0;i<n;i++){const a=i/n*TAU,b=(i+1)/n*TAU,y0=hAt(bb.x+cos(a)*bb.r,bb.z+sin(a)*bb.r),y1=hAt(bb.x+cos(b)*bb.r,bb.z+sin(b)*bb.r),f=.34+.12*sin(i*2.1+G.t*2),g=.34+.12*sin((i+1)%n*2.1+G.t*2),X=bb.x+cos(a)*bb.r,Z=bb.z+sin(a)*bb.r,U=bb.x+cos(b)*bb.r,V=bb.z+sin(b)*bb.r;for(const v of[[X,y0-.3,Z,f],[U,y1-.3,V,g],[X,y0+5,Z,0],[X,y0+5,Z,0],[U,y1-.3,V,g],[U,y1+5,V,0]])dv(v[0],v[1],v[2],c[0]*v[3],c[1]*v[3],c[2]*v[3],v[3]*.7)}}
   if(G.mode!='film'&&!WF('gate')&&hyp(PL.x,PL.z+92)<110){const s=sealCount(),c=[.95,.6,.22];for(let i=0;i<8;i++)for(let j=0;j<4;j++){const f=(a,b)=>{const k=.42+.14*sin(a*1.9+G.t*1.3+b)*cos(b*1.4-G.t)-s*.1;dv(-6.4+a*1.6,13.7+b*2.5,-92,c[0]*k,c[1]*k,c[2]*k,k*.95)};f(i,j);f(i+1,j);f(i,j+1);f(i,j+1);f(i+1,j);f(i+1,j+1)}}
   // bagliore degli oggetti: colonna di luce
-  if(G.mode!='film')for(const i of ITEMS){if(S.f[i.id])continue;const d=hyp(i.x-CAM.x,i.z-CAM.z);if(d>60)continue;const y=hAt(i.x,i.z),c=i.k=='stone'?[.5,.6,.75]:[1,.75,.25],a=.22+.06*sin(G.t*3+i.x),w=.12,rx=CAMR[0]*w,rz=CAMR[2]*w;for(const v of[[-1,0,0],[0,0,1],[0,2.6,0],[0,0,1],[1,0,0],[0,2.6,0]])dv(i.x+rx*v[0],y+v[1],i.z+rz*v[0],c[0]*a*v[2]*2,c[1]*a*v[2]*2,c[2]*a*v[2]*2,0)}
+  if(G.mode!='film')for(const i of ITEMS){if(S.f[i.id])continue;const d=hyp(i.x-CAM.x,i.z-CAM.z);if(d>60)continue;const y=hAt(i.x,i.z),c=i.gear?(ARMOR[i.gear]?[.35,1,.85]:[.85,.54,1]):i.k=='stone'?[.5,.6,.75]:[1,.75,.25],a=.22+.06*sin(G.t*3+i.x),w=.12,rx=CAMR[0]*w,rz=CAMR[2]*w;for(const v of[[-1,0,0],[0,0,1],[0,2.6,0],[0,0,1],[1,0,0],[0,2.6,0]])dv(i.x+rx*v[0],y+v[1],i.z+rz*v[0],c[0]*a*v[2]*2,c[1]*a*v[2]*2,c[2]*a*v[2]*2,0)}
   weatherDrawFx(room);
   dyFlush();
   u=useP(PP,far);gl.uniform1f(u.uPx,cv.height/(2*t));drawParticles(dt);

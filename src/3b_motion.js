@@ -34,7 +34,7 @@ function outfit(m,o,w){
     m.b=s<0?8:10;
     m.cyl(0,-.172,0,.067*w,.073*w,.043,7,strap);
     m.cyl(0,-.335,0,.057*w,.062*w,.026,7,trim);
-    if(o.plate)m.blob(0,0,.053,.071,o.metal,1.22,.06);
+    if((o.legStyle||o).plate)m.blob(0,0,.053,.071,(o.legStyle||o).metal,1.22,.06);
     m.b=2;
     if(o.helm=='hood'){
       m.limb([s*.092,.214,.093],[s*.128,.03,.096],.026,.035,5,o.hood);

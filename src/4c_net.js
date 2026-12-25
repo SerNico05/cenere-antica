@@ -1,7 +1,7 @@
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=16,MAXP=4;
+const NVER=17,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];
@@ -174,8 +174,8 @@ function parryE(e,p=PL){
 }
 
 /* ---------- posizione e posa dei compagni ---------- */
-function sendP(){const p=PL,m={t:'p',i:NET.me,q:++NET.q,a:[p.x,p.y,p.z,p.yaw,p.spd||0,p.hp/mHP(),p.rp||0,p.sp||0,p.gA||0,p.lvx||0,p.lvz||0,p.ct||0,p.as||1].map(r3),s:p.state,sw:p.swim,m:p.mount?1:0,w:S.wp,c:p.clip?p.clip.name:0,o:Array.from(p.pose,r2)};for(const L of NET.peers)put(L.st,m)}
-function gotP(m,r){if(!r||!(m.q>r.q)||!Array.isArray(m.a)||m.a.length!=13||!fin(...m.a)||!Array.isArray(m.o)||m.o.length!=NP||!fin(...m.o)||!Object.hasOwn(WPN,m.w))return 0;r.q=m.q;const a=m.a,d0=r.state;r.rx=a[0];r.rz=a[2];if(m.m&&(depthAt(r.rx)||arenaAt(r)))m.m=0;r.net={x:a[0],y:a[1],z:a[2],yaw:a[3],rp:a[6],sp:a[7],gA:a[8],vx:a[9],vz:a[10],o:m.o,t:0};r.spd=a[4];r.hp=clamp(a[5],0,1);r.lvx=a[9];r.lvz=a[10];if(r.wp!=m.w){r.wp=m.w;setT(r.T,m.w)}r.mesh=RPRE[r.pid]+(m.sw?'swimmer':WPN[m.w].mesh.slice(2));r.as=a[12];
+function sendP(){const p=PL,m={t:'p',i:NET.me,q:++NET.q,a:[p.x,p.y,p.z,p.yaw,p.spd||0,p.hp/mHP(),p.rp||0,p.sp||0,p.gA||0,p.lvx||0,p.lvz||0,p.ct||0,p.as||1].map(r3),s:p.state,sw:p.swim,m:p.mount?1:0,w:S.wp,kit:armorCode(S.gear.armor),c:p.clip?p.clip.name:0,o:Array.from(p.pose,r2)};for(const L of NET.peers)put(L.st,m)}
+function gotP(m,r){if(!r||!Number.isInteger(m.kit)||m.kit<0||m.kit>=armorIds.length**3||!(m.q>r.q)||!Array.isArray(m.a)||m.a.length!=13||!fin(...m.a)||!Array.isArray(m.o)||m.o.length!=NP||!fin(...m.o)||!Object.hasOwn(WPN,m.w))return 0;r.q=m.q;const a=m.a,d0=r.state;r.rx=a[0];r.rz=a[2];if(m.m&&(depthAt(r.rx)||arenaAt(r)))m.m=0;r.net={x:a[0],y:a[1],z:a[2],yaw:a[3],rp:a[6],sp:a[7],gA:a[8],vx:a[9],vz:a[10],o:m.o,t:0};r.spd=a[4];r.hp=clamp(a[5],0,1);r.lvx=a[9];r.lvz=a[10];if(r.wp!=m.w){r.wp=m.w;setT(r.T,m.w)}r.mesh=wornMesh(r.pid,m.w,m.kit,!!m.sw);r.kit=m.kit;r.as=a[12];
   const c=Object.hasOwn(CL,m.c)?CL[m.c]:null;if(c!==r.clip||a[11]<r.ct-.2){r.clip=c;r.ct=a[11];r.sn=0;r.tr=[]}else r.ct=lerp(r.ct,a[11],.4);
   if(m.m&&!r.mount){r.elk.pose.set(QST);burst(a[0],a[1]+1,a[2],26,3,.8,.3,FXD.moon,0)}r.mount=m.m;r.ride=m.m?.5:0;r.state=String(m.s);if(r.state=='dead'&&d0!='dead'&&r.ok)tip(r.name+' è a terra. Tornerà dall\'ultimo falò.',4);
   if(!r.ok||hyp(r.x-a[0],r.z-a[2])>6){r.x=a[0];r.y=a[1];r.z=a[2];r.yaw=a[3];r.pose.set(m.o);r.ok=1}return 1}

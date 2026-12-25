@@ -32,6 +32,17 @@ try{
  if(!await C.ev(`return isNight()&&EN.some(e=>e.T.night)&&mapPoints().some(m=>m.night)`))throw Error('Tramonto in gruppo');
  await H.ev(`changeHour(10)`);await W(350);
  log('ciclo condiviso','ok');
+ await C.ev(`restAt(FIRES[0]);
+   const b=currentBuild();b.gear.armor=['moon','iron','thorn'];b.gear.runes=['ember','well'];
+   for(const id of [...b.gear.armor,...b.gear.runes])S.f[gearFlag(id)]=1;
+   wearBuild(b);closeMenu()`);
+ await W(450);
+ if(!await H.ev(`const r=RPS[0],code=armorCode(['moon','iron','thorn']);
+   return r.kit==code&&MESH[r.mesh]?.code==code&&armorCode(S.gear.armor)==0&&!ownsGear('well')&&mFP()==60`))throw Error('Armatura remota o inventario condiviso');
+ await C.ev(`restAt(FIRES[0]);wearBuild({...currentBuild(),gear:freshGear()});closeMenu()`);
+ await W(450);
+ if(!await H.ev("return RPS[0].kit===0&&RPS[0].mesh===RPRE[RPS[0].pid]+'sword'"))throw Error('Ripristino armatura ospite');
+ log('Armatura mista remota, rune personali','ok');
  // stesso nemico visto da entrambi
  await go(H,-1.2,152,Math.PI);await go(C,1.2,152,Math.PI);await H.ev(`const e=eById(0);e.seen=1`);await W(1200);
  const en=`const e=eById(0);return e?[r2(e.x),r2(e.z),e.state,Math.round(e.hp),e.clip&&e.clip.name]:0`;log('nemico 0 host',await H.ev(en));log('nemico 0 ospite',await C.ev(en));await H.shot('coop_host');await C.shot('coop_ospite');

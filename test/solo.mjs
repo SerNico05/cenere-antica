@@ -150,6 +150,28 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  log('fortezza',await H.ev(fs.readFileSync(new URL('fortezza.js',import.meta.url),'utf8')));
  log('controller',await H.ev(fs.readFileSync(new URL('controller.js',import.meta.url),'utf8')));
  log('santuari',await H.ev(fs.readFileSync(new URL('santuari.js',import.meta.url),'utf8')));
+ if(process.argv.includes('--armature')){
+   const dir=fs.mkdtempSync(os.tmpdir()+'/cenere-armature-');log('foto armature',dir);
+   for(const id of ['reed','ember']){
+     const foto=await H.ev(`T.start(3);T.shot();S.hour=13;EN=[];WEATHER.set('clear',true);
+       const {x,z}=gearDrops.find(i=>i.gear=='${id}');
+       T.go(x-.7,z+3.1,PI-.15,.19);PL.inv=99;CAM.ty=PL.y+1.55;T.sim(.15);updEnv(.01,1);
+       CAM.l=.65;render(0);return cv.toDataURL('image/jpeg',.91).split(',')[1]`);
+     fs.writeFileSync(dir+'/item-'+id+'.jpg',Buffer.from(foto,'base64'));
+   }
+   await H.ev(`T.run();WEATHER.auto();T.start(3);for(const id in GEAR)S.f[gearFlag(id)]=1;
+     S.lv={vig:4,tem:2,frz:4,arc:5};S.gear={armor:['thorn','moon','iron'],runes:['owl','bloom']};
+     restAt(FIRES[0]);gearMenu(closeMenu)`);
+   for(const [id,cmd] of [['mix','sel(2)'],...['reed','iron','moon','thorn','coal','frost'].map((k,i)=>[k,'chooseGear(-1,closeMenu,true);sel('+(i+1)+')']),['rune','chooseGear(3,closeMenu,true);sel(1)']]){
+     await H.ev(cmd);await W(130);
+     const shot=await H.c('Page.captureScreenshot',{format:'jpeg',quality:90});
+     const bytes=Buffer.from(shot.data,'base64');
+     fs.writeFileSync(dir+'/'+id+'.jpg',bytes);
+     if(id=='iron'&&process.argv.includes('--wiki'))fs.writeFileSync(new URL('../wiki/img/armature.jpg',import.meta.url),bytes)
+   }
+   await H.ev('closeMenu();T.start(1)')
+ }
+ log('equipaggiamento',await H.ev(fs.readFileSync(new URL('equipaggiamento.js',import.meta.url),'utf8')));
  log('frontiere',await H.ev(fs.readFileSync(new URL('frontiere.js',import.meta.url),'utf8')));
  log('bestiario',await H.ev(fs.readFileSync(new URL('bestiario.js',import.meta.url),'utf8')));
  if(process.argv.includes('--bestiario')){
@@ -295,6 +317,7 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  const pins=await H.ev(`return [
    ...FIRES.filter(f=>!depthAt(f.x)&&f.id!='start').map(f=>['f',f.x,f.z]),
    ...Object.values(ARENAS).filter(a=>!depthAt(a.x)).map(a=>['b',a.x,a.z]),
+   ...gearDrops.filter(i=>!depthAt(i.x)).map(i=>['g',i.x,i.z]),
    ...ITEMS.filter(i=>i.k=='stone'&&!depthAt(i.x)).map(i=>['p',i.x,i.z])
  ].map(([kind,x,z])=>[kind,(x-WORLD_MIN)*100/WORLD_SIZE,(z-WORLD_MIN)*100/WORLD_SIZE])`);
  await H.c('Page.navigate',{url:new URL('wiki-cenere-antica.html',url).href});
@@ -309,6 +332,11 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
    for(const id of ['triad','neride','vark','pearl','vesper','glass','nivara','salmar','eidra','roots','ossuary']){
      document.querySelector('[data-go="'+id+'"]').click();
      if(!document.querySelector('.pin.on'))throw Error('Mappa '+id);
+   }
+   const gearButtons=document.querySelectorAll('#build tbody button');
+   if(gearButtons.length!==14)throw Error('Equipaggiamento wiki');
+   for(const button of gearButtons){
+     button.click();if(!document.querySelector('.pin.on:not([hidden])'))throw Error('Mappa '+button.textContent)
    }
    const rows=[...document.querySelectorAll('#tab tr')];
    for(const [name,hp,xp] of ${JSON.stringify(mobs)}){

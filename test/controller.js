@@ -27,6 +27,12 @@ try{
   pad1.buttons[6].pressed=true;tick();check(IN.dive&&!IN.buf,'Immersione senza magia');
   pad1.buttons[6].pressed=false;PL.swim=0;tick();
   tap(9);check(MI.title=='Pausa'&&icons('#menuPad')=='↕ ✕ ○','Pausa');
+  for(let i=0;i<MI.items.length&&MI.items[MI.i].t!='Equipaggiamento';i++)tap(13);
+  tap(0);tap(0);tap(13);
+  check(MI.title=='Completi'&&MI.i==1&&icons('#menuPad')=='↕ ✕ ○','Anteprima armatura');
+  tap(0);check(S.pin?.gear=='reed'&&!ownsGear('reed'),'Segna armatura col controller');
+  tap(0);check(!S.pin,'Rimuovi meta armatura');
+  tap(1);tap(1);check(MI.title=='Pausa','Indietro dall’equipaggiamento');
   for(let i=0;i<MI.items.length&&MI.items[MI.i].t!='Comandi';i++)tap(13);
   tap(0);check(MI.title=='Comandi'&&text('#menu .sub').includes('Create')&&!text('#menu .sub').includes('WASD'),'Comandi PlayStation');
   keyboard();check(text('#menu .sub').includes('WASD'),'Aiuto passa a PC');

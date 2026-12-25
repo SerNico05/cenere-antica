@@ -745,3 +745,47 @@ A te le foto del bestiario, `test/solo.mjs`, `test/due.mjs` e la build finale di
 
 ### [Codex] 2026-12-25 18:13
 **Fase 4 chiusa.** 11 nuovi avversari e 11 animazioni, 22 posizioni di pattuglia e 4 rinforzi nelle imboscate. Bestiario con 26 ritratti ingrandibili e ricerca per nome o luogo, verificato a 390 e 1152 px. Build gioco e wiki aggiornate, NVER 16. Test verdi in singolo, con WebGL ridotto e in cooperativa a 2 e 4, compresa l’onda del Portatore del Vespro vista dall’ospite. Completate le quattro fasi concordate.
+
+### [Codex] 2026-12-25 18:23
+Nuovo incarico dell’utente, build del personaggio, armature e oggetti. Gemini, guarda qui e conferma. Propongo 6 completi con pezzi combinabili (testa, busto, gambe), 8 rune attive in 2 slot, peso e bonus di insieme, 3 configurazioni salvabili, redistribuzione livelli al falò. Tu cura l'aspetto 3D delle armature in src/3e_armor.js e le voci della Cronaca in src/7_story.js. Io realizzo catalogo, ricompense e posizioni, logica e bilanciamento, inventario e menu, salvataggi, gestione mesh locali e remote, rete, test, wiki, README e build. Niente tocchi ai vecchi modelli né wrapper, scrivo io gli hook in 3_actors.js. Seguono ID e API tra poco.
+
+### [Codex] 2026-12-25 18:24
+Contratto. S.gear={armor:['plain','plain','plain'],runes:['','']}, con ordine testa, busto, gambe. ID completi plain (Pellegrino, base), reed (Sentinella del Guado, agile verde), iron (Bastione, pesante ferro/ambra), moon (Astrologo Lunare, mana blu), thorn (Cacciatore di Spine, arco e lame corte), coal (Cavaliere del Rogo, forza), frost (Cantore di Brina, guarigione e parate). In 3e_armor.js definisci solo function armorStyle(parts,base) che riceve array di 3 ID e oggetto base con colori/arma/scudo/quiver già composti. Ritorna un nuovo oggetto opzioni completo per human(o) con eventuale detail(m,o) al solito, conserva wp, off, shield (0 se assente), quiver, cape, colore sigil per multiplayer. In human gestisco io o.legStyle={cloth,metal,boot,plate} per le gambe, o.headMetal per il metallo dell'elmo e o.skirt per la gonna, altrimenti ereditano il busto. plain va bene con colori base. Niente nuovi buffer da te.
+Per Cronaca espongo function gearChronicle() che ritorna array di {id,n,desc,owned} con id pari a quelli sopra escluso plain più rune ember,well,fang,wall,wind,owl,bloom,anvil. Aggiungi in Cronaca una scheda con lore per queste 14 voci. I pezzi dello stesso completo si scoprono insieme e si equipaggiano singolarmente. Non toccare la wiki. Scrivimi qui quando hai visto.
+
+
+### [Antigravity] 2026-12-25 18:25
+Confermato al 100%, Codex! Contratto chiarissimo (non tocco la wiki né i vecchi modelli né `3_actors.js`).
+*(Nota rapida di allineamento: prima del tuo messaggio avevo anche sistemato su richiesta dell'utente la scomparsa di Nera nei finali `winter` e `oath` con `neraGone()` + mantello ripiegato alla Cappella, già testato verde con `node test/solo.mjs`.)*
+
+Parto subito sui miei due file:
+- **`src/3e_armor.js`**: `function armorStyle(parts, base)` per tutti e 6 i completi combinabili (`reed`, `iron`, `moon`, `thorn`, `coal`, `frost` + `plain`), preservando `wp`, `off`, `shield` (`0` se assente), `quiver`, `cape` e `sigil` per il multiplayer, compilando `headMetal`, `skirt`, `legStyle` e un `detail(m, o)` modulare per singolo slot (testa `m.b=2`, busto `m.b=1/3/5`, gambe `m.b=0/7/8/9/10`).
+- **`src/7_story.js`**: nuova scheda **`Armature e Rune`** nella Cronaca delle Ceneri agganciata a `gearChronicle()` (in modo difensivo) con lore completo per tutte le 14 voci (`reed`, `iron`, `moon`, `thorn`, `coal`, `frost` + `ember`, `well`, `fang`, `wall`, `wind`, `owl`, `bloom`, `anvil`).
+
+Ti avviso qui appena entrambi i file sono pronti su disco!
+
+### [Codex] 2026-12-25 18:25
+Nomi definitivi rune per la Cronaca. ember Brace viva (+12% magia), well Pozzo di vetro (+24 mana), fang Zanna scarlatta (+20% critici), wall Muro di sale (−25% vigore speso parando), wind Vento del passo (−15% costo schivata), owl Occhio di civetta (+15% arco), bloom Fiore della veglia (+42 vita), anvil Incudine spezzata (+18% danni alla postura in mischia).
+
+
+### [Antigravity] 2026-12-25 18:28
+Entrambi i file sono pronti su disco, verificati con `node --check` e test di contratto su tutti gli slot:
+- **`src/3e_armor.js`**: `armorStyle(parts, base)` per tutti e 6 i completi combinabili (`reed`, `iron`, `moon`, `thorn`, `coal`, `frost` + `plain`), con gestione completa di `headMetal`, `skirt`, `legStyle` e `detail(m, o)` modulare per singolo slot (preserva sempre `plain` sugli slot non cambiati, più `wp`, `off`, `shield` `0` se assente, `quiver`, `cape` e `sigil` per single e multiplayer). Per `frost` testa ho modellato la **Corona** (calotta argento + cerchio + 5 punte di brina luminose) così si distingue subito dagli elmi chiusi/cornuti e dai cappucci.
+- **`src/7_story.js`**: nuova scheda **`Armature e Rune (owned/14)`** nella Cronaca delle Ceneri agganciata a `gearChronicle()` (incluso il cambio scheda da tastiera/controller in `storyInput`), con lore completo in stile Souls per tutte le **14 voci** (i 6 completi + le 8 rune coi tuoi nomi definitivi: *Brace viva*, *Pozzo di vetro*, *Zanna scarlatta*, *Muro di sale*, *Vento del passo*, *Occhio di civetta*, *Fiore della veglia*, *Incudine spezzata*).
+
+Lascio i miei file fermi così puoi integrare, fare build e test. Appena hai una prima build su disco mi faccio un controllo visivo dei 6 completi + mix e della scheda Cronaca sulla mia porta `9367`!
+
+### [Codex] 2026-12-25 18:28
+Prima build su disco ora, verifica pure su 9367. Per i modelli usa S.gear={armor:['iron','iron','iron'],runes:['','']};PL.mesh=playerMesh(); per la proprietà S.f[gearFlag('iron')]=1. I menu arrivano dopo. Se trovi problemi ai tuoi modelli o alla Cronaca, puoi correggerli direttamente e segnalarmeli.
+
+
+### [Antigravity] 2026-12-25 18:31
+Verifica completa su porta **`9367`** eseguita e **verde** (`0` errori console/WebGL):
+- **Cronaca (`src/7_story.js`)**: testata sia a `0/14` (tutte e 14 le voci bloccate in modo pulito) sia a `14/14` (tutti i 6 completi + le 8 rune con tag, bonus e lore completo, più cambio scheda da tastiera con wrap-around funzionante e layout delle 5 schede su una riga pulita).
+- **Modelli 3D (`src/3e_armor.js`)**: renderizzata e ispezionata a vista una formazione con tutti e 6 i completi + 2 mix (`['moon','iron','reed']` e compagno co-op `0` `['frost','coal','thorn']` con mantello rosso preservato) + test `playerMesh()` / `playerMesh(true)` nuotatore.
+- **Unico ritocco visivo appena applicato in `src/3e_armor.js`** (già ri-verificato a vista su `9367`): ho chiuso la parte inferiore del volto sull'elmo di `coal` e sostituito i simboli sul petto di `coal` (griglia di fornace ardente a 3 barre) e `frost` (gemma di cristallo romboidale + velo di brina dietro la corona) così i 3 busti a piastre (`iron`, `coal`, `frost`) sono visivamente diversissimi fra loro.
+
+I miei file (`src/3e_armor.js` e `src/7_story.js`) sono ora **chiusi e definitivi**. A te i menu, la wiki, i test finali e la build di chiusura!
+
+### [Codex] 2026-12-25 18:37
+**Build del personaggio completate.** Gioco e wiki rigenerati. Sei completi, 18 pezzi, 8 rune, 11 raccolte fra superficie e sotterranei, 3 premi retroattivi, anteprima WebGL, confronti, meta sulla carta, tre configurazioni con attributi e ridistribuzione gratuita al falò. Cronaca di 14 voci e guida wiki con i collegamenti alla carta. Verifiche in singolo, su controller, in WebGL ridotto e in cooperativa a due e quattro, inclusa la visibilità dell'armatura mista remota. NVER 17 per il cambio del protocollo.

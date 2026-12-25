@@ -1,6 +1,6 @@
 /* ===== STATO E COMBATTIMENTO ===== */
 const SAVE='cenere-antica-v1',OPT='cenere-antica-opt';
-const newS=()=>({v:1,world:3,lv:{vig:0,tem:0,frz:0,arc:0},souls:0,fire:'start',fires:{},f:{},wp:'sword',wp2:null,wps:['sword'],up:0,stone:0,seeds:0,drop:null,ng:0,time:0,hour:10,deaths:0});
+const newS=()=>({v:1,world:3,gear:freshGear(),builds:[null,null,null],lv:{vig:0,tem:0,frz:0,arc:0},souls:0,fire:'start',fires:{},f:{},wp:'sword',wp2:null,wps:['sword'],up:0,stone:0,seeds:0,drop:null,ng:0,time:0,hour:10,deaths:0});
 let S=newS();
 const hasSave=()=>{try{return !!localStorage.getItem(SAVE)}catch(e){return false}};
 const save=()=>{try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}};
@@ -39,7 +39,7 @@ function restoreWorld(d){
     }
     d.world=3
   }
-  return {...newS(),...d}
+  return restoreGear({...newS(),...d})
 }
 const loadS=()=>{try{const d=JSON.parse(localStorage.getItem(SAVE));if(d&&d.v==1){S=restoreWorld(d);return true}}catch(e){}return false};
 const G={mode:'title',t:0,hs:0,shake:0,boss:null,lock:null,cy:PI,cp:.22,near:null,combat:0,slow:1,zone:-1};
@@ -54,15 +54,15 @@ const WPN={
  king:{n:'Spada di Cenere',dm:88,st:25,sp:1,po:36,mesh:'p_king',L:['gs1','gs2','slam'],H:'slam',two:1,rb:.35,sk:'er',d:'La lama del re. Il pesante apre una fila di fuoco (12 mana).'},
  bow:{n:'Arco del Cacciatore',dm:37,st:14,sp:1.1,po:8,mesh:'p_bow',L:['pshoot'],H:'pshoot',bow:1,d:'Frecce infinite. Tieni il pesante per caricare. Si usa anche in sella.'},
  hex:{n:'Bastone di Morwen',dm:42,st:11,sp:1.05,po:9,mesh:'p_hex',L:['zap'],H:'zap',bow:1,hex:1,d:'Sfere che crescono con Arcano, 5 mana l\'una. Il pesante ne lancia quattro.'}};
-const wDmg=k=>Math.round(k=='hex'?pSp()*.5:pDmg()/WPN[S.wp].dm*WPN[k].dm);
+const wDmg=k=>Math.round(k=='hex'?pSp()*.5:physicalPower(k,S.lv,bonuses()));
 function addWp(k){if(S.wps.includes(k))return;S.wps.push(k);if(!S.wp2)S.wp2=k}
 const setT=(T,k)=>{const w=WPN[k];T.two=w.two;T.bow=w.bow&&!w.hex;T.dual=w.dual};
 const lvl=()=>S.lv.vig+S.lv.tem+S.lv.frz+S.lv.arc+1,xpCost=()=>{const l=lvl();return Math.round(140+55*l+6.5*l*l)};
-const mHP=()=>Math.round((330+32*S.lv.vig)*(S.f.talHp?1.15:1)),mST=()=>100+6*S.lv.tem+(S.f.pearl?12:0),mFP=()=>60+9*S.lv.arc+(S.f.talTide?25:0),mFL=()=>4+S.seeds;
-const pDmg=()=>WPN[S.wp].dm*(1+.07*S.lv.frz)*(1+.13*S.up)*(S.f.talTit?1.1:1),pSp=()=>85*(1+.1*S.lv.arc)*(S.f.talTit?1.1:1)*(S.f.talEcho?1.1:1);
+const mHP=()=>healthCap(S.lv,bonuses()),mST=()=>staminaCap(S.lv,bonuses()),mFP=()=>manaCap(S.lv,bonuses()),mFL=()=>4+S.seeds;
+const pDmg=()=>physicalPower(S.wp,S.lv,bonuses()),pSp=()=>spellPower(S.lv,bonuses());
 
 const castCost=()=>S.f.talDawn?12:15;
-const flaskHeal=()=>mHP()*(S.f.talForge?.58:.48);
+const flaskHeal=()=>mHP()*((S.f.talForge?.58:.48)+bonuses().heal);
 function drinkFlask(p){
   p.fl--;p.hp=min(mHP(),p.hp+flaskHeal());
   if(S.f.talMoon&&isNight())p.fp=min(mFP(),p.fp+20);
@@ -241,7 +241,7 @@ function reward(e){if(G.lock===e)G.lock=e.bid?null:findLock(1);S.souls+=Math.rou
     if(G.boss===e)G.boss=null;
     if(!activeBoss()&&depthAt(b.x)===depthAt(PL.x)){G.slow=.25;setTimeout(()=>{G.slow=1},900)}
     clearEncounter(e.bid);PL.hp=mHP();PL.fl=mFL();S.stone+=3;snd('win');
-    if(b.wp)addWp(b.wp);if(b.tal)S.f[b.tal]=1;for(const q of EN.slice())if(e.bid=='fenra'&&q.add&&q.state!='dead'&&!NET.cl)killE(q);const got=[b.seal,b.tal&&INAME[b.tal][0],b.wp&&WPN[b.wp].n].filter(Boolean).join(' e ');
+    if(b.wp)addWp(b.wp);if(b.tal)S.f[b.tal]=1;for(const q of EN.slice())if(e.bid=='fenra'&&q.add&&q.state!='dead'&&!NET.cl)killE(q);const got=[bossGear(e.bid),b.seal,b.tal&&INAME[b.tal][0],b.wp&&WPN[b.wp].n].filter(Boolean).join(' e ');
     if(b.mini||e.T.night){
       big(INAME[b.tal][0],INAME[b.tal][1],4.5);
       if(depthAt(PL.x)?.boss==e.bid)tip('Il cerchio al centro della sala ti riporta in superficie.',6)
@@ -251,17 +251,18 @@ function reward(e){if(G.lock===e)G.lock=e.bid?null:findLock(1);S.souls+=Math.rou
 
 /* 0 mancato, 1 colpito, 2 parato */
 function hurtP(d,src,o={}){const p=PL;if(p.state=='dead'||!live()||p.inv>0||p.state=='crit'||p.state=='sit')return 0;const sx=o.x===undefined?src.x:o.x,sz=o.z===undefined?src.z:o.z,a=Math.atan2(sx-p.x,sz-p.z);
+  d*=1-bonuses().def/100;
   if(p.guard&&!o.nb&&abs(angDiff(p.yaw,a))<1.35){const fx=p.x+sin(p.yaw)*.6,fz=p.z+cos(p.yaw)*.6;
-    if(p.gT<.22){if(S.f.talBell)p.hp=min(mHP(),p.hp+.06*mHP());snd('parry');burst(fx,p.y+1.2,fz,22,6,.5,.2,[1,.9,.6]);G.hs=.12;shake(.25);p.st=min(mST(),p.st+20);
+    if(p.gT<.22){p.fp=min(mFP(),p.fp+bonuses().parry);if(S.f.talBell)p.hp=min(mHP(),p.hp+.06*mHP());snd('parry');burst(fx,p.y+1.2,fz,22,6,.5,.2,[1,.9,.6]);G.hs=.12;shake(.25);p.st=min(mST(),p.st+20);
       if(src&&!o.prj){if(NET.cl){send({t:'parry',i:src.id});toast('Parata perfetta',1)}else toast(...parryE(src)?['Parata perfetta! Premi {use} per il colpo critico',2]:['Parata perfetta',1])}return 2}
-    const sh=WPN[S.wp].sh;p.st-=d*(sh?.42:.6);d*=sh?.12:.4;snd('block');burst(fx,p.y+1.2,fz,10,4,.35,.13,FXD.spark);shake(.15);p.kx-=sin(a)*4;p.kz-=cos(a)*4;p.stD=.6;if(p.st<0){p.st=0;setSt(p,'hurt',CL.hurt);p.guard=0}p.hp-=d;if(p.hp<=0)dieP();return 2}
+    const sh=WPN[S.wp].sh;p.st-=d*(sh?.42:.6)*bonuses().guard;d*=sh?.12:.4;snd('block');burst(fx,p.y+1.2,fz,10,4,.35,.13,FXD.spark);shake(.15);p.kx-=sin(a)*4;p.kz-=cos(a)*4;p.stD=.6;if(p.st<0){p.st=0;setSt(p,'hurt',CL.hurt);p.guard=0}p.hp-=d;if(p.hp<=0)dieP();return 2}
   p.hp-=d;p.hurtT=.5;G.hs=.05;shake(o.kb?.6:.35);snd('hurt');burst(p.x,p.y+1.2,p.z,12,3.5,.5,.17,FXD.blood,9,.8);p.combo=0;p.rp=0;
   const f=o.kb?9:4;p.kx-=sin(a)*f;p.kz-=cos(a)*f;if(p.hp<=0){dieP();return 1}
   if(p.mount){if(o.kb||d>80)dismount();else return 1}
   if(o.kb){p.yaw=a;setSt(p,'down',CL.down);p.inv=1.15}else if(!(p.state=='atk'&&WPN[S.wp].two)){setSt(p,'hurt',CL.hurt);p.inv=.3}return 1}
 let LIFE=0;
 function dieP(){const p=PL;if(p.state=='dead')return;p.hp=0;dismount();p.swim=0;setSt(p,'dead',CL.die);p.guard=0;p.rp=0;S.deaths++;if(S.souls>0)S.drop={x:p.x,z:p.z,n:S.souls};S.souls=0;save();snd('death');big('SEI MORTO','Torni al falò tra 5',4.7,'#b3271d');p.deadAt=performance.now();G.lock=null;const l=++LIFE;setTimeout(()=>{if(l==LIFE)fade(1)},4300);setTimeout(()=>{if(l==LIFE){toFire(S.fire);fade(0)}},5000)}
-function toFire(id,reset=!NET.on){const f=FIRES.find(a=>a.id==id)||FIRES[0],p=PL;dismount();p.x=f.x-.3;p.z=f.z+2;p.y=hAt(p.x,p.z);p.vy=0;p.kx=p.kz=0;p.yaw=Math.atan2(f.x-p.x,f.z-p.z);p.hp=mHP();p.st=mST();p.fp=mFP();p.fl=mFL();setSt(p,'move');p.inv=1;p.rp=0;p.vel=0;G.cy=p.yaw;G.cp=.2;S.fire=f.id;p.inA=0;p.swim=0;p.mesh=WPN[S.wp].mesh;p.air=1;p.surfacing=0;G.lock=null;if(reset)respawnAll()}
+function toFire(id,reset=!NET.on){const f=FIRES.find(a=>a.id==id)||FIRES[0],p=PL;dismount();p.x=f.x-.3;p.z=f.z+2;p.y=hAt(p.x,p.z);p.vy=0;p.kx=p.kz=0;p.yaw=Math.atan2(f.x-p.x,f.z-p.z);p.hp=mHP();p.st=mST();p.fp=mFP();p.fl=mFL();setSt(p,'move');p.inv=1;p.rp=0;p.vel=0;G.cy=p.yaw;G.cp=.2;S.fire=f.id;p.inA=0;p.swim=0;p.mesh=playerMesh();p.air=1;p.surfacing=0;G.lock=null;if(reset)respawnAll()}
 
 /* ---------- proiettili e pericoli ---------- */
 function shot(k,x,y,z,yaw,pit,sp,d,own,r,o={}){if(NET.sup)return;const tg=o.tg!==undefined?o.tg:o.src&&tgOf(o.src)!==PL?tgOf(o.src).pid:NET.me;if(!NET.rx&&NET.on)send({t:'shot',a:[k,r2(x),r2(y),r2(z),r3(yaw),r3(pit),sp,Math.round(d),own?2:0,r],o:{life:o.life,hom:o.hom,g:o.g,dl:o.dl,src:o.src?o.src.id:-1},g:tg});PRJ.push({tg,arena:own==1?arenaAt(PL)||null:null,hv:o.hv,k,x,y,z,vx:sin(yaw)*cos(pit)*sp,vy:sin(pit)*sp,vz:cos(yaw)*cos(pit)*sp,d,own,r,life:o.life||3.2,hom:o.hom||0,g:o.g||0,dl:o.dl||0,src:o.src,B:new Float32Array(192)})}
