@@ -26,15 +26,17 @@ html,body{height:100%;overflow:hidden;background:#0b0908;color:#e9dfc9;font-fami
 #souls{position:absolute;right:30px;bottom:26px;font-size:23px;letter-spacing:1px;padding:4px 14px;background:linear-gradient(90deg,transparent,#000a)}
 #souls small{font-size:13px;color:#cbb88c;margin-right:10px}
 #fps{position:absolute;right:12px;top:10px;font:12px Consolas,monospace;color:#bda}
-#boss{position:absolute;left:50%;bottom:86px;width:min(680px,72vw);transform:translateX(-50%)}
+#hud-stack{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);width:min(740px,92vw);display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none;z-index:12}
+#boss{width:min(680px,72vw)}
 #boss span{font-size:18px;letter-spacing:1px}#boss em{float:right;font-style:normal;color:#e8cf8a}
 #boss .bar{position:relative;left:0;margin-top:5px;height:12px}#boss .bar i{background:linear-gradient(#b3392f,#6d1714)}
-#prompt{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);padding:7px 26px;background:linear-gradient(90deg,transparent,#000c 20%,#000c 80%,transparent);font-size:17px;white-space:nowrap}
+#prompt{padding:7px 26px;background:linear-gradient(90deg,transparent,#000c 20%,#000c 80%,transparent);font-size:17px;white-space:nowrap}
 #prompt b{color:#e8cf8a;margin-right:8px}
-#tip{position:absolute;left:50%;bottom:205px;width:max-content;transform:translateX(-50%);max-width:min(640px,92vw);text-align:center;padding:10px 40px;background:linear-gradient(90deg,transparent,#000b 20%,#000b 80%,transparent);font-size:17px;line-height:1.45;transition:opacity .4s}
-#big{position:absolute;left:0;right:0;top:40%;text-align:center;padding:20px 0;background:linear-gradient(transparent,#000c 25%,#000c 75%,transparent);font-size:clamp(34px,6vw,68px);letter-spacing:.14em;opacity:0;transition:opacity .9s}
+#tip{width:max-content;max-width:min(640px,92vw);text-align:center;padding:9px 36px;background:linear-gradient(90deg,transparent,#000b 18%,#000b 82%,transparent);font-size:17px;line-height:1.45;transition:opacity .35s}
+#tip:not(.show){display:none}
+#big{position:absolute;left:0;right:0;top:42%;text-align:center;padding:20px 0;background:linear-gradient(transparent,#000c 25%,#000c 75%,transparent);font-size:clamp(34px,6vw,68px);letter-spacing:.14em;opacity:0;transition:opacity .9s}
 #big small{display:block;font-size:17px;letter-spacing:.08em;margin-top:6px;color:#cbb88c}
-#zone{position:absolute;left:0;right:0;top:24%;text-align:center;font-size:38px;letter-spacing:.1em;opacity:0;transition:opacity 1.2s}
+#zone{position:absolute;left:0;right:0;top:max(96px,14vh);text-align:center;font-size:clamp(28px,4vw,38px);letter-spacing:.1em;opacity:0;transition:opacity 1.2s}
 #zone:after{content:"";display:block;width:260px;height:1px;margin:8px auto;background:linear-gradient(90deg,transparent,#d9b65c,transparent)}
 .eb{position:absolute;left:0;top:0;width:92px;height:6px;margin-left:-46px;background:#0d0b0acc;border:1px solid #0008;will-change:transform}
 .eb i{position:absolute;inset:0;background:#a8322a;transform-origin:0 50%}.eb s{position:absolute;right:0;bottom:8px;text-decoration:none;font-size:15px}
@@ -107,7 +109,7 @@ body:has(#map:not(.hid)) #hud{visibility:hidden}
 }
 @media(orientation:landscape) and (max-width:760px){#map{--side:min(90vh,calc(100vw - 264px))}#map aside{width:212px;gap:8px}#map header{display:none}}
 #load{position:fixed;inset:0;background:#0b0908;display:flex;align-items:center;justify-content:center;font-size:22px;letter-spacing:.1em;color:#cbb88c;text-align:center;padding:20px;line-height:1.6}
-@media(max-height:560px){#equip{font-size:13px;bottom:10px}#boss{bottom:50px}#prompt{bottom:96px}}
+@media(max-height:560px){#equip{font-size:13px;bottom:10px}#hud-stack{bottom:54px;gap:6px}#tip,#prompt{font-size:15px;padding:6px 22px}}
 /* Comandi del dispositivo in uso */
 kbd{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;min-width:26px;height:20px;padding:0 5px;border:1px solid #bfab81;border-radius:5px;color:#ffe4ad;background:linear-gradient(#322c23,#15130f);box-shadow:0 1px 2px #000a;font:600 12px/1 "Segoe UI",sans-serif;letter-spacing:0;text-shadow:0 1px #000}
 kbd.face,kbd.stick,kbd.cross{padding:0;min-width:22px;height:22px;border-radius:50%;border-color:currentColor}
@@ -150,8 +152,8 @@ kbd.face0{color:#aeeb88}kbd.face1{color:#ff9488}kbd.face2{color:#8fceff}kbd.face
 <div id="mate"></div><canvas id="comp" width="420" height="34"></canvas><div id="skyClock"></div><div id="fps"></div>
 <div id="ebs"></div><div id="lock" class="hid"></div>
 <div id="equip"></div><div id="souls"><small>CENERI</small><span></span></div>
-<div id="boss" class="hid"><span></span><em></em><div class="bar"><b></b><i></i></div></div>
-<div id="prompt" class="hid"></div><div id="tip" style="opacity:0"></div><div id="zone"></div><div id="big"></div>
+<div id="hud-stack"><div id="tip" style="opacity:0"></div><div id="prompt" class="hid"></div><div id="boss" class="hid"><span></span><em></em><div class="bar"><b></b><i></i></div></div></div>
+<div id="zone"></div><div id="big"></div>
 </div>
 <div id="chat" class="hid"><div id="clog" aria-live="polite"></div><input id="cin" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Scrivi un messaggio"><div id="chatActions"></div><div id="keys"><div id="vox"><u></u><span></span></div><div><u></u>Chat</div></div></div>
 <div id="fade"></div>
@@ -5944,10 +5946,10 @@ function snd(k,e){if(!AC||AC.state!='running')return;const t=AC.currentTime;if(S
 /* ===== HUD ===== */
 let toastQ=0,tipT=0,bigT=0,zoneTm=0;
 const tipEl=$('#tip'),bigEl=$('#big'),zoneEl=$('#zone');
-function tip(t,s=4){bindHint(tipEl,t);tipEl.style.opacity=1;tipT=s}
+function tip(t,s=4){bindHint(tipEl,t);tipEl.classList.add('show');tipEl.style.opacity=1;tipT=s}
 const toast=(t,s=2)=>tip(t,s);
-function big(t,sub='',s=3,c='#e8cf8a'){bigEl.style.color=c;bigEl.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;bigEl.append(e)}bigEl.style.opacity=1;bigT=s}
-function zoneT(t){zoneEl.textContent=t;zoneEl.style.opacity=1;zoneTm=3}
+function big(t,sub='',s=3,c='#e8cf8a'){zoneTm=0;zoneEl.style.opacity=0;bigEl.style.color=c;bigEl.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;bigEl.append(e)}bigEl.style.opacity=1;bigT=s}
+function zoneT(t){if(bigT>0)return;zoneEl.textContent=t;zoneEl.style.opacity=1;zoneTm=3}
 const fade=v=>{$('#fade').style.opacity=v};
 const bossEl=$('#boss');function showBoss(e){bossEl.classList.remove('hid');bossEl.children[0].textContent=e.T.n}
 const EBS=[];for(let i=0;i<8;i++){const d=document.createElement('div');d.className='eb hid';d.innerHTML='<i></i><s></s>';$('#ebs').append(d);EBS.push(d)}
@@ -5959,7 +5961,7 @@ function hud(dt){const p=PL;
   if(skyClock.textContent!=clock){
     skyClock.textContent=clock;skyClock.classList.toggle('moon',isNight(hNow))
   }
-  if(tipT>0&&(tipT-=dt)<=0)tipEl.style.opacity=0;if(bigT>0&&(bigT-=dt)<=0)bigEl.style.opacity=0;if(p.state=='dead'&&p.deadAt&&bigEl.lastElementChild){const n=max(1,Math.ceil((5000-performance.now()+p.deadAt)/1000)),t='Torni al falò tra '+n;if(bigEl._c!=t)bigEl.lastElementChild.textContent=bigEl._c=t}if(zoneTm>0&&(zoneTm-=dt)<=0)zoneEl.style.opacity=0;
+  if(tipT>0&&(tipT-=dt)<=0){tipEl.style.opacity=0;tipEl.classList.remove('show')}if(bigT>0&&(bigT-=dt)<=0)bigEl.style.opacity=0;if(p.state=='dead'&&p.deadAt&&bigEl.lastElementChild){const n=max(1,Math.ceil((5000-performance.now()+p.deadAt)/1000)),t='Torni al falò tra '+n;if(bigEl._c!=t)bigEl.lastElementChild.textContent=bigEl._c=t}if(zoneTm>0&&(zoneTm-=dt)<=0)zoneEl.style.opacity=0;
   const r=p.hp/mHP();HB.d=HB.d<r?r:max(r,HB.d-dt*.35);sx(HB.h,r);sx(HB.hb,HB.d);sx(HB.f,p.fp/mFP());sx(HB.s,p.st/mST());
   if(frameN%30==1||barW!=mHP()){barW=mHP();$('#bh').style.width=min(innerWidth*.42,90+mHP()*.62)+'px';$('#bf').style.width=min(innerWidth*.3,80+mFP()*1.3)+'px';$('#bs').style.width=min(innerWidth*.36,90+mST()*1.5)+'px'}
   const h=p.hurtT>0?p.hurtT*1.3:r<.25&&p.state!='dead'?.28+.12*sin(G.t*4):0;sx.h!==h&&($('#hurt').style.opacity=sx.h=h);
@@ -6264,10 +6266,12 @@ const soundscape=(()=>{
 /* ---------- stile e contenitori DOM ---------- */
 const css=document.createElement('style');
 css.textContent=`
-#st-whisp{position:fixed;left:50%;bottom:158px;transform:translateX(-50%);max-width:min(740px,90vw);text-align:center;padding:12px 34px;pointer-events:none;z-index:12;opacity:0;transition:opacity .7s ease;background:linear-gradient(90deg,transparent,#090606d4 16%,#090606d4 84%,transparent);text-shadow:0 2px 6px #000}
+#st-whisp{max-width:min(740px,90vw);text-align:center;padding:10px 32px;pointer-events:none;opacity:0;transition:opacity .55s ease;background:linear-gradient(90deg,transparent,#090606d4 16%,#090606d4 84%,transparent);text-shadow:0 2px 6px #000}
+#st-whisp:not(.on){display:none}
 #st-whisp.on{opacity:1}
-#st-whisp em{display:block;font-style:italic;font-size:clamp(16px,2.1vw,21px);line-height:1.45;color:#efe3c6;letter-spacing:.02em}
+#st-whisp em{display:block;font-style:italic;font-size:clamp(15px,2vw,20px);line-height:1.4;color:#efe3c6;letter-spacing:.02em}
 #st-whisp small{display:block;margin-top:4px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#c9a66b}
+@media(max-height:560px){#st-whisp{padding:6px 22px}#st-whisp em{font-size:14px}}
 #st-epi{display:block;font-size:15px;font-style:italic;letter-spacing:.04em;color:#cbb88c;margin-top:10px;opacity:.92;text-shadow:0 1px 4px #000}
 #st-cin{position:fixed;inset:0;z-index:40;background:#050404;color:#e9dfc9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(24px,6vw,72px);opacity:0;pointer-events:none;transition:opacity .8s ease;overflow:hidden}
 #st-cin.on{opacity:1;pointer-events:auto}
@@ -6331,7 +6335,7 @@ document.head.append(css);
 const whEl=document.createElement('div');
 whEl.id='st-whisp';
 whEl.innerHTML='<em></em><small></small>';
-$('#hud').append(whEl);
+($('#hud-stack')||$('#hud')).prepend(whEl);
 
 const cinEl=document.createElement('div');
 cinEl.id='st-cin';
@@ -7390,6 +7394,7 @@ gateFx=function(){
 
 const origZoneT=zoneT;
 zoneT=function(t){
+  if(bigT>0)return;
   origZoneT(t);
   const ep=ZONE_EPITAPHS[t];
   if(ep){

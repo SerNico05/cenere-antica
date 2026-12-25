@@ -6,10 +6,12 @@
 /* ---------- stile e contenitori DOM ---------- */
 const css=document.createElement('style');
 css.textContent=`
-#st-whisp{position:fixed;left:50%;bottom:158px;transform:translateX(-50%);max-width:min(740px,90vw);text-align:center;padding:12px 34px;pointer-events:none;z-index:12;opacity:0;transition:opacity .7s ease;background:linear-gradient(90deg,transparent,#090606d4 16%,#090606d4 84%,transparent);text-shadow:0 2px 6px #000}
+#st-whisp{max-width:min(740px,90vw);text-align:center;padding:10px 32px;pointer-events:none;opacity:0;transition:opacity .55s ease;background:linear-gradient(90deg,transparent,#090606d4 16%,#090606d4 84%,transparent);text-shadow:0 2px 6px #000}
+#st-whisp:not(.on){display:none}
 #st-whisp.on{opacity:1}
-#st-whisp em{display:block;font-style:italic;font-size:clamp(16px,2.1vw,21px);line-height:1.45;color:#efe3c6;letter-spacing:.02em}
+#st-whisp em{display:block;font-style:italic;font-size:clamp(15px,2vw,20px);line-height:1.4;color:#efe3c6;letter-spacing:.02em}
 #st-whisp small{display:block;margin-top:4px;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#c9a66b}
+@media(max-height:560px){#st-whisp{padding:6px 22px}#st-whisp em{font-size:14px}}
 #st-epi{display:block;font-size:15px;font-style:italic;letter-spacing:.04em;color:#cbb88c;margin-top:10px;opacity:.92;text-shadow:0 1px 4px #000}
 #st-cin{position:fixed;inset:0;z-index:40;background:#050404;color:#e9dfc9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(24px,6vw,72px);opacity:0;pointer-events:none;transition:opacity .8s ease;overflow:hidden}
 #st-cin.on{opacity:1;pointer-events:auto}
@@ -73,7 +75,7 @@ document.head.append(css);
 const whEl=document.createElement('div');
 whEl.id='st-whisp';
 whEl.innerHTML='<em></em><small></small>';
-$('#hud').append(whEl);
+($('#hud-stack')||$('#hud')).prepend(whEl);
 
 const cinEl=document.createElement('div');
 cinEl.id='st-cin';
@@ -1132,6 +1134,7 @@ gateFx=function(){
 
 const origZoneT=zoneT;
 zoneT=function(t){
+  if(bigT>0)return;
   origZoneT(t);
   const ep=ZONE_EPITAPHS[t];
   if(ep){

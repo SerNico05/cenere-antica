@@ -32,10 +32,10 @@ function snd(k,e){if(!AC||AC.state!='running')return;const t=AC.currentTime;if(S
 /* ===== HUD ===== */
 let toastQ=0,tipT=0,bigT=0,zoneTm=0;
 const tipEl=$('#tip'),bigEl=$('#big'),zoneEl=$('#zone');
-function tip(t,s=4){bindHint(tipEl,t);tipEl.style.opacity=1;tipT=s}
+function tip(t,s=4){bindHint(tipEl,t);tipEl.classList.add('show');tipEl.style.opacity=1;tipT=s}
 const toast=(t,s=2)=>tip(t,s);
-function big(t,sub='',s=3,c='#e8cf8a'){bigEl.style.color=c;bigEl.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;bigEl.append(e)}bigEl.style.opacity=1;bigT=s}
-function zoneT(t){zoneEl.textContent=t;zoneEl.style.opacity=1;zoneTm=3}
+function big(t,sub='',s=3,c='#e8cf8a'){zoneTm=0;zoneEl.style.opacity=0;bigEl.style.color=c;bigEl.textContent=t;if(sub){const e=document.createElement('small');e.textContent=sub;bigEl.append(e)}bigEl.style.opacity=1;bigT=s}
+function zoneT(t){if(bigT>0)return;zoneEl.textContent=t;zoneEl.style.opacity=1;zoneTm=3}
 const fade=v=>{$('#fade').style.opacity=v};
 const bossEl=$('#boss');function showBoss(e){bossEl.classList.remove('hid');bossEl.children[0].textContent=e.T.n}
 const EBS=[];for(let i=0;i<8;i++){const d=document.createElement('div');d.className='eb hid';d.innerHTML='<i></i><s></s>';$('#ebs').append(d);EBS.push(d)}
@@ -47,7 +47,7 @@ function hud(dt){const p=PL;
   if(skyClock.textContent!=clock){
     skyClock.textContent=clock;skyClock.classList.toggle('moon',isNight(hNow))
   }
-  if(tipT>0&&(tipT-=dt)<=0)tipEl.style.opacity=0;if(bigT>0&&(bigT-=dt)<=0)bigEl.style.opacity=0;if(p.state=='dead'&&p.deadAt&&bigEl.lastElementChild){const n=max(1,Math.ceil((5000-performance.now()+p.deadAt)/1000)),t='Torni al falò tra '+n;if(bigEl._c!=t)bigEl.lastElementChild.textContent=bigEl._c=t}if(zoneTm>0&&(zoneTm-=dt)<=0)zoneEl.style.opacity=0;
+  if(tipT>0&&(tipT-=dt)<=0){tipEl.style.opacity=0;tipEl.classList.remove('show')}if(bigT>0&&(bigT-=dt)<=0)bigEl.style.opacity=0;if(p.state=='dead'&&p.deadAt&&bigEl.lastElementChild){const n=max(1,Math.ceil((5000-performance.now()+p.deadAt)/1000)),t='Torni al falò tra '+n;if(bigEl._c!=t)bigEl.lastElementChild.textContent=bigEl._c=t}if(zoneTm>0&&(zoneTm-=dt)<=0)zoneEl.style.opacity=0;
   const r=p.hp/mHP();HB.d=HB.d<r?r:max(r,HB.d-dt*.35);sx(HB.h,r);sx(HB.hb,HB.d);sx(HB.f,p.fp/mFP());sx(HB.s,p.st/mST());
   if(frameN%30==1||barW!=mHP()){barW=mHP();$('#bh').style.width=min(innerWidth*.42,90+mHP()*.62)+'px';$('#bf').style.width=min(innerWidth*.3,80+mFP()*1.3)+'px';$('#bs').style.width=min(innerWidth*.36,90+mST()*1.5)+'px'}
   const h=p.hurtT>0?p.hurtT*1.3:r<.25&&p.state!='dead'?.28+.12*sin(G.t*4):0;sx.h!==h&&($('#hurt').style.opacity=sx.h=h);
