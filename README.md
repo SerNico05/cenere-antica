@@ -92,6 +92,14 @@ In acqua alta nuoti automaticamente. Tieni premuto **Shift** per scendere e **F*
 
 ![Lago delle Voci visto dalla riva](wiki/img/lago.jpg)
 
+## Combattimento
+
+Ogni colpo, anche in combo, e ogni schivata richiedono tutto il vigore previsto. La barra lampeggia in arancione se manca vigore. La schivata ti protegge per i primi 0,34 secondi. Per una parata perfetta premi la guardia negli ultimi 0,16 secondi prima dell’impatto. Rilascia il comando prima di riprovare.
+
+In gruppo i nemici da mischia provano ad aggirarti. Anche in solitaria, dopo una breve interruzione possono reagire ai colpi successivi. Spezzare la postura li stordisce e apre la strada al colpo critico.
+
+I boss passano alla seconda fase sotto il 60% della vita. I Tre Giurati conservano le due transizioni al 65% e al 30% e si alternano più rapidamente.
+
 ## Equipaggiamento e build
 
 Nella pausa apri **Equipaggiamento** per provare un completo sul modello 3D, confrontare i valori e scegliere **Segna meta** sugli oggetti che ti mancano. Al falò puoi anche indossarli. Per iniziare cerca il forziere nel cimitero a ovest della Cappella del Risveglio e la runa viola poco a nord del falò.
@@ -292,6 +300,8 @@ node test/due.mjs
 node test/quattro.mjs
 node test/voce.mjs
 ```
+
+Con `node test/solo.mjs --duelli` puoi confrontare il bilanciamento su otto combattimenti per ciascuno dei quattro boss di prova. Il bot usa armi e livelli prestabiliti, senza armatura. Il rapporto indica vittorie, colpi subiti e durata di ogni scontro.
 
 La prova in solitaria decodifica i 17 file audio nel browser, controlla il ritardo del tuono e verifica i 42 effetti delle scene, anche quando salti una sequenza.
 

@@ -5,9 +5,17 @@ const take=a=>{if(IN.buf===a){IN.buf=null;return true}return false};
 function dismount(){if(PL.mount){PL.mount=0;burst(PL.x,PL.y+1,PL.z,26,3,.8,.3,FXD.moon,0)}}
 function findLock(auto){let b=null,bs=1e9;for(const e of EN){if(!canHit(e))continue;const dx=e.x-PL.x,dz=e.z-PL.z,d=hyp(dx,dz);if(d>(auto?13:32))continue;const a=abs(angDiff(G.cy,Math.atan2(dx,dz)));if(a>1.1&&!auto)continue;if(!losClear(PL.x,PL.y+1.5,PL.z,e.x,e.y+1.2*e.T.scale,e.z))continue;const s=d*(1+a*1.7);if(s<bs){bs=s;b=e}}return b}
 function cycleLock(dir){if(!G.lock)return;const rel=e=>angDiff(G.cy,Math.atan2(e.x-PL.x,e.z-PL.z)),me=rel(G.lock);let b=null,bs=9;for(const e of EN){if(e===G.lock||!canHit(e)||hyp(e.x-PL.x,e.z-PL.z)>28)continue;const a=(rel(e)-me)*dir;if(a>0&&a<bs){bs=a;b=e}}if(b)G.lock=b}
-function pAtk(c,m,h){const p=PL;p.st-=WPN[S.wp].st*(h?1.5:1);p.stD=.75;setSt(p,'atk',CL[c]);p.hits=new Set();p.mul=m;p.heavy=h;p.ch=0;p.chF=0;p.snd=0;p.waved=0;p.as=WPN[S.wp].sp;if(WPN[S.wp].bow){if(!G.lock&&!p.mount)p.yaw=G.cy}else if(IN.ml>.1&&!G.lock)p.yaw=IN.wa}
+const attackPrice=heavy=>WPN[S.wp].st*(heavy?1.5:1);
+// Conserva il comando fino alla scadenza del buffer se manca poco vigore.
+function takeCombat(a){
+  if(IN.buf!==a)return false;
+  const cost=a=='roll'?rollPrice(bonuses()):attackPrice(a=='heavy');
+  if(PL.st<cost){PL.lowSt=.22;return false}
+  PL.lowSt=0;return take(a)
+}
+function pAtk(c,m,h){const p=PL;p.st-=attackPrice(h);p.stD=.75;setSt(p,'atk',CL[c]);p.hits=new Set();p.mul=m;p.heavy=h;p.ch=0;p.chF=0;p.snd=0;p.waved=0;p.as=WPN[S.wp].sp;if(WPN[S.wp].bow){if(!G.lock&&!p.mount)p.yaw=G.cy}else if(IN.ml>.1&&!G.lock)p.yaw=IN.wa}
 function critT(){for(const e of EN)if(e.state=='stun'&&!e.critD&&canHit(e)&&inRange(e,PL))return e;return null}
-function roll(ml,wx,wz){const p=PL;p.st-=rollPrice(bonuses());p.stD=.6;setSt(p,'roll');p.back=ml<.1;p.ra=p.back?p.yaw+PI:Math.atan2(wx,wz);if(!p.back)p.yaw=p.ra;p.inv=.44;snd('roll');p.combo=0;for(let i=0;i<6;i++)emit(p.x,p.y+.1,p.z,rnd(-1,1),rnd(.2,.9),rnd(-1,1),.6,.5,.4,.34,.26,.3,0)}
+function roll(ml,wx,wz){const p=PL;p.st-=rollPrice(bonuses());p.stD=.6;setSt(p,'roll');p.back=ml<.1;p.ra=p.back?p.yaw+PI:Math.atan2(wx,wz);if(!p.back)p.yaw=p.ra;p.inv=.34;snd('roll');p.combo=0;for(let i=0;i<6;i++)emit(p.x,p.y+.1,p.z,rnd(-1,1),rnd(.2,.9),rnd(-1,1),.6,.5,.4,.34,.26,.3,0)}
 function mountT(){const p=PL;if(p.mount)return dismount();if(!S.f.elk)return toast('Non hai ancora una cavalcatura: parla con Nera, al primo falò',2.5);if(depthAt(p.x)||arenaAt(p)||p.swim||inFight()||abs(p.x)<58&&p.z<-95&&p.z>BZ[0])return toast('Qui il Cervo Pallido non può venire',1.5);p.mount=1;p.vel=p.spd;ELK.pose.set(QST);snd('mount');burst(p.x,p.y+.8,p.z,36,3,.9,.35,FXD.moon,0)}
 // Sui bassifondi si cammina. In acqua alta la quota è controllata dalle bracciate.
 const floatY=WATER-1.18;
@@ -82,6 +90,9 @@ function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);s
   const mx=IN.mx,mz=IN.mz,ml=min(1,hyp(mx,mz)),fx=sin(G.cy),fz=cos(G.cy);let wx=fx*mz-fz*mx,wz=fz*mz+fx*mx;if(ml>.05){const l=hyp(wx,wz);wx/=l;wz/=l}IN.ml=ml;IN.wa=Math.atan2(wx,wz);
   IN.bt-=dt;if(IN.bt<=0)IN.buf=null;const lk=G.lock;let vx=0,vz=0;const gnd=p.y<=hAt(p.x,p.z)+.06,wet=p.y<WATER-.05,wm=wet?.72:1;p.guard=0;if(p.stD>0)p.stD-=dt;
   const st=p.state;let spr=0;
+  if(p.lowSt>0)p.lowSt-=dt;
+  // Tenere premuta la guardia durante un'altra azione non rinnova la parata.
+  p.gT=IN.guard?(p.gT===undefined?0:p.gT+dt):undefined;
   if(p.swim&&st=='move'){
     spr=IN.sprint&&ml>.1&&p.st>1;
     if(spr){p.st-=dt*10;p.stD=.45}
@@ -92,7 +103,7 @@ function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);s
     else if(take('mount'))mountT();
     IN.buf=null
   }else if(st=='move'){
-    const gh=IN.guard&&!p.mount&&p.st>0;if(gh){p.gT=p.gT===undefined?0:p.gT+dt;p.guard=1}else p.gT=undefined;
+    const gh=IN.guard&&!p.mount&&p.st>0;if(gh)p.guard=1;
     spr=IN.sprint&&ml>.3&&p.st>1&&!gh;const sp=p.mount?(spr?15.5:10.5):gh?2.3:spr?7.3:4.7;
     if(spr&&(p.mount?G.combat>0:1)){p.st-=dt*(p.mount?7:13)*(S.f.talBr?.7:1);p.stD=.35}
     p.vel=lerp(p.vel||0,ml>.05?sp*ml*wm:0,1-Math.exp(-(p.mount?3.5:12)*dt));
@@ -101,14 +112,14 @@ function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);s
     const r=angDiff(p.yaw,IN.wa);p.mf=ml>.05?cos(r):1;p.ms=ml>.05?-sin(r):0;if(abs(p.mf)<.35)p.mf=.35*(p.mf<0?-1:1);
     if(take('jump')&&gnd){p.vy=p.mount?9:7.2;p.y+=.08;p.st-=8;p.stD=.5;snd('roll')}
     else if(take('use')){const e=critT();if(e&&claimCrit(e,p)){setSt(p,'crit',CL.crit);p.tgt=e;if(NET.cl)send({t:'crit',i:e.id});p.yaw=Math.atan2(e.x-p.x,e.z-p.z);p.done=0}else interact()}
-    else if(IN.buf=='light'&&p.st>2&&take('light')){if(!gnd&&!p.mount&&!w.bow)pAtk(w.two?'slam':'over',1.5);else pAtk(w.L[0],1);p.combo=1}
-    else if(IN.buf=='heavy'&&p.st>2&&!p.mount&&take('heavy'))pAtk(w.H,1.55,1);
+    else if(takeCombat('light')){if(!gnd&&!p.mount&&!w.bow)pAtk(w.two?'slam':'over',1.5);else pAtk(w.L[0],1);p.combo=1}
+    else if(!p.mount&&takeCombat('heavy'))pAtk(w.H,1.55,1);
     else if(IN.buf=='roll'&&p.mount)take('roll');
-    else if(IN.buf=='roll'&&p.st>2&&gnd&&take('roll'))roll(ml,wx,wz);
+    else if(gnd&&takeCombat('roll'))roll(ml,wx,wz);
     else if(take('heal')){if(p.fl<=0)toast('Fiaschetta vuota',1.2);else if(p.mount){drinkFlask(p)}else{setSt(p,'heal',CL.drink);p.done=0}}
     else if(IN.buf=='cast'&&!p.mount&&take('cast')){if(p.fp>=castCost()){setSt(p,'cast',CL.cast);p.done=0}else toast('Mana insufficiente: colpisci i nemici per recuperarlo',1.6)}
     else if(take('mount'))mountT();else if(take('swap'))swapW()}
-  else{p.gT=undefined;p.vel=lerp(p.vel||0,0,1-Math.exp(-9*dt));
+  else{p.vel=lerp(p.vel||0,0,1-Math.exp(-9*dt));
     if(st=='atk'){const c=p.clip,h=c.hit;if(p.heavy&&p.ct<h[0]&&p.ct+dt*p.as>=h[0]-.03&&IN.heavyHeld&&p.ch<.85){p.ch+=dt;if(p.ch>=.8&&!p.chF){p.chF=1;burst(p.x,p.y+1.6,p.z,18,2.5,.5,.2,FXD.spark,0);snd('charge')}}else p.ct+=dt*p.as;
       if(w.bow&&!lk&&!p.mount&&p.ct<h[0])p.yaw=turnTo(p.yaw,G.cy,14*dt);if(p.ct<h[0]&&lk&&!(w.bow&&p.mount))p.yaw=turnTo(p.yaw,Math.atan2(lk.x-p.x,lk.z-p.z),10*dt);
       if(p.mount){const s=IN.sprint?14:10.5;if(ml>.05)p.yaw=turnTo(p.yaw,IN.wa,3*dt);p.vel=s*ml;vx=sin(p.yaw)*p.vel;vz=cos(p.yaw)*p.vel}
@@ -116,9 +127,9 @@ function updP(dt){const p=PL,w=WPN[S.wp],T=p.T;p.time+=dt;p.t+=dt;setT(T,S.wp);s
       else if(p.ct>h[0]-.14&&p.ct<h[1]-.02){let s=c.lg||5.2;if(lk&&hyp(lk.x-p.x,lk.z-p.z)<lk.T.r+.95)s=0;vx=sin(p.yaw)*s;vz=cos(p.yaw)*s}
       if(p.ct>=h[0]&&p.ct<=h[1]){if(!p.snd){p.snd=1;if(w.bow)bowShot();else snd(w.two?'swingH':'swing');if(p.heavy&&w.sk)wSpecial(w)}if(!w.bow)pSwing(h);if(S.wp=='kat'&&p.heavy&&!p.waved&&p.fp>=8){p.waved=1;p.fp-=8;shot('wave',p.x+sin(p.yaw),p.y+1,p.z+cos(p.yaw),p.yaw,0,19,pDmg()*1.1,1,1.3)}}
       const fin=p.ct>=c.dur;if(p.ct>=c.cancel||fin){
-        if(IN.buf=='roll'&&p.st>2&&gnd&&!p.mount&&take('roll'))roll(ml,wx,wz);
-        else if(IN.buf=='light'&&p.st>2&&take('light')){const n=w.L.length,i=(p.combo||0)%n;pAtk(w.L[i],n>1&&i==n-1?1.4:1+.05*i);p.combo=i+1}
-        else if(IN.buf=='heavy'&&p.st>2&&!p.mount&&take('heavy'))pAtk(w.H,1.6,1);
+        if(gnd&&!p.mount&&takeCombat('roll'))roll(ml,wx,wz);
+        else if(takeCombat('light')){const n=w.L.length,i=(p.combo||0)%n;pAtk(w.L[i],n>1&&i==n-1?1.4:1+.05*i);p.combo=i+1}
+        else if(!p.mount&&takeCombat('heavy'))pAtk(w.H,1.6,1);
         else if(fin||(ml>.3&&p.ct>c.cancel+.12))setSt(p,'move')}}
     else if(st=='roll'){const u=p.t/.62;p.rp=p.back?0:sstep(0,.82,u)*TAU;const s=(p.back?8.2:9.6)*bonuses().travel*(1-sstep(.45,1,u))*wm;vx=sin(p.ra)*s;vz=cos(p.ra)*s;if(u>=1||(u>.8&&IN.buf)){p.rp=0;setSt(p,'move');p.vel=3}}
     else if(st=='crit'){p.ct+=dt;p.inv=.2;const e=p.tgt;if(!p.done&&p.ct>.44){p.done=1;G.hs=.16;shake(.5);snd('crit');burst(e.x,e.y+1.2*e.T.scale,e.z,34,6,.8,.2,FXD.blood,8,.8);hitEnemy(e,pDmg()*3.6*bonuses().crit*(S.f.talFang?1.2:1),0,{heavy:1,crit:1})}if(p.ct>1.2){if(!RPS.length&&e.state=='stun')e.ct=max(e.ct,e.clip.dur-.6);setSt(p,'move')}}
@@ -175,7 +186,7 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
     else if((e.outT+=dt)>3)return resetBoss(e)
   }
   if(e.type=='triad'&&e.act)conductOath(e,dt);
-  if(boss&&e.bid!='triad'&&e.act&&!e.ph2&&e.hp<e.mhp*.55&&e.state!='atk'&&e.state!='stun'){e.ph2=1;snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);const c=T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss);burst(e.x,e.y+1.3*T.scale,e.z,70,9,1.1,.5,c,0);if(d<5&&p===PL){p.kx+=sin(ang)*14;p.kz+=cos(ang)*14}const u=T.A.find(a=>a.ph);if(u)startA(e,u)}
+  if(boss&&e.bid!='triad'&&e.act&&!e.ph2&&e.hp<e.mhp*.60&&e.state!='atk'&&e.state!='stun'){e.ph2=1;snd('roar',e);if(depthAt(e.x)===depthAt(PL.x))shake(.7);const c=T.col||(e.type=='king'?FXD.ash:e.type=='serin'?FXD.moon:FXD.moss);burst(e.x,e.y+1.3*T.scale,e.z,70,9,1.1,.5,c,0);if(d<5&&p===PL){p.kx+=sin(ang)*14;p.kz+=cos(ang)*14}const u=T.A.find(a=>a.ph);if(u)startA(e,u)}
   phFx(e);
   if(T.blink&&e.act&&e.state!='atk'&&e.state!='stun'){e.blT=(e.blT===undefined?6:e.blT)-dt;if(e.blH===undefined||e.blH<e.hp)e.blH=e.hp;if(e.blT<0&&d<5||e.blH-e.hp>e.mhp*.17){e.blH=e.hp;runEV('blink',e);e.blT=rnd(6.5,10)*(e.ph2?.75:1);e.cd=min(e.cd,.5);return}}
   e.ai-=dt;if(e.ai<=0){e.ai=.3;e.los=d<45&&losClear(e.x,e.y+1.4*T.scale,e.z,p.x,p.y+1.3,p.z);
@@ -201,7 +212,13 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
    case'chase':{if(!e.seen){e.state='home';break}if(p.state=='dead')break;
     if(e.via&&!e.los){const a=Math.atan2(e.via.x-e.x,e.via.z-e.z);eMove(e,a,T.run,dt,a);break}
     if(T.keep&&d<T.keep&&e.cd>0){eMove(e,ang+PI,T.run*.75,dt,ang);break}
-    if(e.cd<=0&&(atkN.n<2+RPS.length||boss)&&abs(angDiff(e.yaw,ang))<.7&&(e.los||d<4)){const a=pickA(e,d);if(a){startA(e,a);e.last=a;atkN.n++;break}}
+    // Chi aspetta un varco si sposta sul fianco, senza aumentare gli attacchi simultanei.
+    const ready=boss||atkN.n<2+RPS.length;
+    if(!ready&&!T.keep&&e.los&&d<7&&!(e.side>0)){
+      const radius=T.r+p.T.r+1.9*T.scale;
+      eMove(e,ang+e.sd*clamp(PI/2+(radius-d)*.35,.72,2.1),T.sp*1.35,dt,ang);break
+    }
+    if(e.cd<=0&&ready&&abs(angDiff(e.yaw,ang))<.7&&(e.los||d<4)){const a=pickA(e,d);if(a){startA(e,a);e.last=a;if(!boss)atkN.n++;break}}
     const near=T.r+p.T.r+(T.keep||1.2*T.scale);if(d>near)eMove(e,ang,d>near+3.5?T.run:T.sp*1.35,dt,e.side>0?ang+e.sd:ang);else{e.state='wait';e.t=0;e.wT=rnd(.4,1);e.yaw=turnTo(e.yaw,ang,T.turn*dt)}break}
    case'wait':{if(!e.seen){e.state='home';break}if(e.cd<=0||e.t>e.wT&&d>3*T.scale+1){e.state='chase';break}
     const want=(T.keep||2.1*T.scale)+T.r;eMove(e,ang+e.sd*(d<want?2.1:d>want+1.5?.6:1.5),T.sp*.85,dt,ang);if(rnd()<dt*.35)e.sd*=-1;break}
@@ -210,16 +227,21 @@ function updE(e,dt,atkN){if(e.state=='dead')return deadE(e,dt);const p=pickTg(e,
     if(c.leap&&t>=c.leap[0]&&t<=c.leap[1]){const L=c.leap,u=(t-L[0])/(L[1]-L[0]);if(!e.lp){const D=min(19,max(0,d-1.1*T.scale)),q=(L[1]-L[0])/e.as;e.lp=[dx/d*D/q+(p.lvx||0)*.3,dz/d*D/q+(p.lvz||0)*.3];snd('swingH',e)}e.mvx=e.lp[0];e.mvz=e.lp[1];e.lift=4*L[2]*u*(1-u)*Math.sqrt(T.scale)}else if(c.leap)e.lift=0;
     if(c.run&&t>c.run[0]&&t<c.run[1]){if(!c.straight)e.yaw=turnTo(e.yaw,ang,.95*dt);e.spd=T.run*1.75;e.mvx=sin(e.yaw)*e.spd;e.mvz=cos(e.yaw)*e.spd;if(rnd()<.6)emit(e.x,e.y+.2,e.z,rnd(-1,1),rnd(1,2),rnd(-1,1),.8,1,.4,.38,.28,.35,0)}
     else if(a.g&&h&&t>h[0]-.16&&t<h[1]&&d>T.r+p.T.r+.45*T.scale){const s=a.g/(h[1]-h[0]+.16)*e.as;e.mvx=sin(e.yaw)*s;e.mvz=cos(e.yaw)*s}
-    if(h&&a.d&&t>=h[0]&&t<=h[1]){if(!e.sn){e.sn=1;snd(T.scale>1.2?'swingH':'swing',e);if(e.type=='serin'&&e.ph2&&a.c!='thrust'&&!a.ev&&rnd()<.6)EV.wave(e)}
+    if(h&&a.d&&t>=h[0]&&t<=h[1]){if(!e.sn){e.sn=1;snd(T.scale>1.2?'swingH':'swing',e);if(e.type=='serin'&&e.ph2&&a.c!='thrust'&&!a.ev&&(a.c=='spin'||rnd()<.6))EV.wave(e)}
       eHit(e);if(e.state!='atk')break}
     if(a.ev)while(e.evi<a.ev.length&&t>=a.ev[e.evi][0])runEV(a.ev[e.evi++][1],e,a);
-    if(a.ch!==undefined&&t>c.cancel&&!e.chk){e.chk=1;if(d<rch+1.8&&p.state!='dead'&&rnd()<a.cp+(e.ph2?.12:0)){startA(e,T.A[a.ch]);break}}
-    if(t>=c.dur){setSt(e,rnd()<.6?'wait':'chase');e.lift=0;e.wT=rnd(.5,1.3);e.cd=rnd(...T.rest)*(e.ph2?.65:1);if(T.dodge&&d<4&&rnd()<T.dodge){e.kx-=sin(ang)*16;e.kz-=cos(ang)*16;snd('roll',e)}}break}
+    if(a.ch!==undefined&&t>c.cancel&&!e.chk){e.chk=1;if(d<rch+1.8&&p.state!='dead'&&rnd()<a.cp+(e.ph2?.18:boss?.08:0)){startA(e,T.A[a.ch]);break}}
+    if(t>=c.dur){
+      setSt(e,rnd()<.6?'wait':'chase');e.lift=0;e.wT=rnd(.5,1.3);
+      e.cd=rnd(...T.rest)*(e.ph2?.52:boss?.78:.84)+(a.recover||0);
+      const retreat=e.type=='serin'&&e.ph2&&a.c=='spin';
+      if(T.dodge&&d<4&&(retreat||rnd()<T.dodge)){e.kx-=sin(ang)*16;e.kz-=cos(ang)*16;snd('roll',e)}
+    }break}
    case'stag':e.ct+=dt;if(e.ct>=e.clip.dur){setSt(e,'chase');e.cd=min(e.cd,rnd(.2,.7))}break;
    case'stun':e.ct+=dt*(1+.14*RPS.length);
      if(e.ct>=e.clip.dur){
        setSt(e,'chase');e.critD=0;e.critBy=null;e.cd=RPS.length?.18:.5;
-       e.poLock=RPS.length?(boss?2.5+.5*RPS.length:1.2):0
+       e.poLock=RPS.length?(boss?2.5+.5*RPS.length:1.2):boss?1.5:0
      }break}
   const sx0=e.x,sz0=e.z;
   for(const q of EN){if(q===e||q.far||q.state=='dead')continue;const ax=e.x-q.x,az=e.z-q.z,m=T.r+q.T.r;if(abs(ax)>m||abs(az)>m)continue;const D=hyp(ax,az);if(D<m&&D>.01){e.x+=ax/D*(m-D)*.4;e.z+=az/D*(m-D)*.4}}
@@ -243,7 +265,7 @@ function poseG(o){const g=this.gA||0,I=HI;if(g>.02&&!this.clip){o[I.bx]=lerp(o[I
 const TIPS=[
   [0,181,'{move} per muoverti, {look} per guardarti intorno, {use} per interagire. Parla con Nera, accanto al falò.'],
   [1,168,'Tocca {roll} per schivare, tieni premuto per correre.'],
-  [4,155,'Attacca con {light}. Per un colpo pesante usa {heavy}, tieni premuto per caricarlo.'],
+  [4,155,'Attacca con {light}. Usa {heavy} per un colpo pesante, tieni premuto per caricarlo. Se la barra lampeggia in arancione, ti manca vigore.'],
   [2,141,'Premi {lock} per agganciare. Para con {guard}. Alza lo scudo all’ultimo istante per una parata perfetta.'],
   [-6,120,'{heal} Fiaschetta · {cast} Palla di brace · {map} Mappa · {mount} Cervo'],
   [0,52,'Un falò ti cura, ti fa salire di livello e viaggiare. Ma risveglia i nemici.']
@@ -279,7 +301,7 @@ function updCam(dt){const p=PL,k=G.lock;if(k&&(!canHit(k)||hyp(k.x-p.x,k.z-p.z)>
   y=max(y,hAt(x,z)+.25);if(G.shake>0){const s=G.shake*.22;x+=rnd(-s,s);y+=rnd(-s,s);z+=rnd(-s,s);G.shake=max(0,G.shake-dt*1.6)}CAM.x=x;CAM.y=y;CAM.z=z;CAM.dx=dx;CAM.dy=dy;CAM.dz=dz}
 
 function update(dt){G.t+=dt;S.time+=dt;tickClock(dt);const ox=PL.x,oz=PL.z;updP(dt);const k=min(1,dt*8);PL.lvx=lerp(PL.lvx||0,clamp((PL.x-ox)/dt,-9,9),k);PL.lvz=lerp(PL.lvz||0,clamp((PL.z-oz)/dt,-9,9),k);
-  const n={n:0};G.combat=0;for(const e of EN){if(e.state=='atk'&&!e.T.boss)n.n++;if(e.seen&&e.state!='dead'&&!e.far&&hyp(e.x-PL.x,e.z-PL.z)<30)G.combat++}
+  const n={n:0};G.combat=0;for(const e of EN){if(e.state=='atk'&&!e.T.boss&&!e.far)n.n++;if(e.seen&&e.state!='dead'&&!e.far&&hyp(e.x-PL.x,e.z-PL.z)<30)G.combat++}
   const L=EN;for(const e of L.slice()){if(NET.cl)cliE(e,dt);else updE(e,dt,n);if(L!==EN)break}for(let i=EN.length-1;i>=0;i--)if(EN[i].gone)EN.splice(i,1);
   if(!NET.cl)focusBoss();
   updPrj(dt);updHz(dt);updPfx(dt);updateDepth(dt);if(!neraGone()){NPC.time+=dt;const nd=hyp(PL.x-NPC.x,PL.z-NPC.z);if(nd<60){if(nd<7)NPC.yaw=turnTo(NPC.yaw,Math.atan2(PL.x-NPC.x,PL.z-NPC.z),2*dt);animate(NPC,dt)}}

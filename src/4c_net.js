@@ -1,7 +1,7 @@
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=17,MAXP=4;
+const NVER=18,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];

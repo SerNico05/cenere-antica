@@ -168,7 +168,7 @@ function conductOath(b,dt){
   }
   lead.yaw=Math.atan2(target.x-lead.x,target.z-lead.z);
   startA(lead,lead.T.A[i]);b.turn++;
-  b.beat=solo?1.84:duo?(blade?2.36:i===2?.86:1.07):1.81
+  b.beat=solo?1.65:duo?(blade?2.16:i===2?.8:.96):1.64
 }
 function moveOath(e,d,ang,dt){
   const staff=e.type=='triadStaff',melee=e.lit&&!staff;

@@ -113,9 +113,9 @@ const ET={
  wolf:{n:'Lupo Grigio',hp:58,sp:2,run:7.4,sight:22,poise:12,xp:34,scale:1.12,r:.42,turn:7,rest:[.8,2.2],q:1,A:[{c:'bite',s:1.05,d:38,w:3,g:2.4,r:3.6},{c:'pounce',s:1.15,d:46,m:3.5,r:7.5,w:2}]},
  veglia:{n:'Cavaliere della Veglia',hp:1150,sp:2,run:5.2,poise:130,xp:1600,scale:1.42,r:.6,w:1.08,turn:4.4,rest:[0.5,1.2],two:1,hyper:1,boss:1,drop:3,reach:1.12,A:[{c:'gs1',s:.78,d:75,w:3,g:2.2,ch:1,cp:.75},{c:'gs2',s:.8,d:72,w:2,g:1.8,ch:2,cp:.5},{c:'spin',s:.72,d:79,w:2,g:1.4},{c:'thrust',s:.62,d:90,m:4,r:9,w:4,g:6.5},{c:'slam',s:.82,d:107,w:1.5,g:1.5,kb:1,ev:[[.64,'shock']]}]},
  beast:{n:'Ulmarg, Bestia del Muschio',hp:1650,sp:2.6,run:7.5,poise:170,xp:3000,scale:3.3,r:1.5,turn:2.5,rest:[0.5,1.3],q:1,hyper:1,boss:1,A:[{c:'swipe',s:.92,d:82,w:3,g:2.6,ch:1,cp:.65},{c:'swipe2',s:.95,d:77,w:2,g:2.2},{c:'bite',s:.75,d:88,w:2.5,g:3.4,r:7},{c:'pounce',s:.95,d:109,m:7,r:17,w:4,kb:1,nb:1,ev:[[1.1,'shock']]},{c:'qrun',s:1,d:97,m:9,r:30,w:3,kb:1},{c:'roar',s:1,d:50,r:30,w:1.2,ph:1,ev:[[.8,'roar'],[.9,'pools']]}]},
- serin:{n:'Serin, Lama della Luna',hp:1500,sp:2.6,run:6.6,poise:120,xp:3400,scale:1.16,r:.42,turn:6.5,rest:[0.6,1.4],hyper:1,boss:1,dodge:.35,A:[{c:'slash1',s:0.86,d:52,w:3,g:2.2,ch:1,cp:.9},{c:'slash2',s:0.88,d:52,w:1,g:2,ch:2,cp:.7},{c:'spin',s:0.79,d:63,w:1.5,g:2.2},{c:'thrust',s:0.74,d:71,m:4,r:10,w:4,g:7},{c:'slash2',s:0.74,d:56,m:5,r:20,w:2.5,ev:[[.32,'wave']]},{c:'invoke',s:0.98,d:53,m:5,r:24,w:2,ph:1,ev:[[.6,'moons'],[.8,'moons']]}]},
+ serin:{n:'Serin, Lama della Luna',hp:1500,sp:2.6,run:6.6,poise:120,xp:3400,scale:1.16,r:.42,turn:6.5,rest:[.38,.88],hyper:1,boss:1,dodge:.35,A:[{c:'slash1',s:0.86,d:52,w:3,g:2.2,ch:1,cp:.9},{c:'slash2',s:0.88,d:52,w:1,g:2,ch:2,cp:.7},{c:'spin',s:0.79,d:63,w:1.5,g:2.2,recover:.32},{c:'thrust',s:0.74,d:71,m:4,r:10,w:4,g:7},{c:'slash2',s:0.74,d:56,m:5,r:20,w:2.5,ev:[[.32,'wave']]},{c:'invoke',s:0.98,d:53,m:5,r:24,w:2,ph:1,ev:[[.6,'moons'],[.8,'moons']]}]},
  fenra:{n:'Fenra, Lupa d\'Inverno',hp:1850,sp:3,run:9,poise:140,xp:3800,scale:2.5,r:1.05,turn:4,rest:[.45,1.2],q:1,hyper:1,boss:1,col:[.5,.85,1],A:[{c:'bite',s:.9,d:76,w:3,g:4.5,r:7.5},{c:'swipe',s:1.05,d:74,w:2.5,g:2.6,ch:2,cp:.6},{c:'swipe2',s:1.08,d:70,w:1.5,g:2.2},{c:'pounce',s:1.05,d:88,m:5,r:17,w:3.5,ch:3,cp:.45},{c:'qrun',s:1.05,d:84,m:9,r:30,w:2,kb:1},{c:'roar',s:1.15,d:62,m:4,r:20,w:2,ev:[[.8,'frost']]},{c:'roar',s:1.1,d:50,r:30,w:1.6,ph:1,ev:[[.8,'pack']]}]},
- gorm:{n:'Gorm, Titano di Pietra',hp:2500,sp:2.2,run:5,poise:240,xp:4600,scale:3.8,r:1.5,w:1.45,turn:1.9,rest:[.6,1.5],two:1,hyper:1,boss:1,reach:.64,col:[.8,.62,.4],A:[{c:'slam',s:.62,d:122,w:3,g:2.5,kb:1,nb:1,ev:[[.64,'shock']]},{c:'gs1',s:.62,d:96,w:3,g:2.4,ch:2,cp:.6,kb:1},{c:'gs2',s:.64,d:92,w:1.5,g:2.2,kb:1},{c:'stomp',s:.85,d:84,r:7,w:3,ev:[[.58,'shock']]},{c:'hurl',s:.95,d:100,m:9,r:40,w:4,ev:[[1.1,'rock']]},{c:'invoke',s:.75,d:86,r:40,w:2.2,ph:1,ev:[[.75,'rubble']]}]},
+ gorm:{n:'Gorm, Titano di Pietra',hp:2500,sp:2.2,run:5,poise:240,xp:4600,scale:3.8,r:1.5,w:1.45,turn:1.9,rest:[.8,1.95],two:1,hyper:1,boss:1,reach:.64,col:[.8,.62,.4],A:[{c:'slam',s:.62,d:122,w:3,recover:.45,g:2.5,kb:1,nb:1,ev:[[.64,'shock']]},{c:'gs1',s:.62,d:96,w:3,g:2.4,ch:2,cp:.6,kb:1},{c:'gs2',s:.64,d:92,w:1.5,g:2.2,kb:1},{c:'stomp',s:.85,d:84,r:7,w:3,recover:.35,ev:[[.58,'shock']]},{c:'hurl',s:.95,d:100,m:9,r:40,w:4,ev:[[1.1,'rock']]},{c:'invoke',s:.75,d:86,r:40,w:2.2,ph:1,ev:[[.75,'rubble']]}]},
  morwen:{n:'Morwen, Strega delle Sfere',hp:1800,sp:2.2,run:4.2,poise:120,xp:4200,scale:1.35,r:.45,turn:6,rest:[.7,1.6],hyper:1,boss:1,keep:8,hov:.35,blink:1,bk:'hex',col:[.75,.38,1],A:[{c:'invoke',s:1,d:33,m:3,r:40,w:3,ev:[[.6,'bolt'],[.68,'bolt'],[.76,'bolt'],[.84,'bolt'],[.92,'bolt']]},{c:'invoke',s:1,d:43,m:3,r:40,w:2.4,ev:[[.7,'pillar'],[1.0,'pillar']]},{c:'invoke',s:.9,d:55,r:13,w:2.4,ev:[[.72,'nova']]},{c:'slash1',s:.85,d:38,w:2,g:1.5},{c:'invoke',s:.95,d:36,r:40,w:2.6,ph:1,ev:[[.6,'comets']]}]},
  king:{n:'Aldren, Re di Cenere',hp:2700,sp:2.1,run:5.6,poise:210,xp:12000,scale:1.75,r:.75,w:1.12,turn:4,rest:[0.5,1.2],two:1,hyper:1,boss:1,A:[{c:'gs1',s:.78,d:92,w:3,g:2.8,ch:1,cp:.8},{c:'gs2',s:.8,d:89,w:1.2,g:2.4,ch:2,cp:.6},{c:'slam',s:.8,d:123,w:2,g:2.4,kb:1,ev:[[.64,'shock']]},{c:'leap',s:.85,d:127,m:6,r:18,w:4,kb:1,nb:1,ev:[[.95,'shock']]},{c:'invoke',s:.9,d:78,r:26,m:3,w:2,ev:[[.7,'pillars']]},{c:'spin',s:.62,d:97,w:1.6,g:2,kb:1},{c:'invoke',s:.8,d:66,r:30,m:4,w:2.2,ph:1,ev:[[.7,'rain']]}]}};
 const BOSS={veglia:{a:'veglia',x:62,z:60,wp:'halb'},beast:{a:'beast',x:ARENAS.beast.x-8,z:ARENAS.beast.z-3,seal:'Sigillo del Muschio'},serin:{a:'serin',x:ARENAS.serin.x+4,z:ARENAS.serin.z-4,seal:'Sigillo della Luna',wp:'kat'},king:{a:'king',x:0,z:-192,wp:'king'},fenra:{a:'fenra',x:ARENAS.fenra.x-5,z:ARENAS.fenra.z-4,tal:'talBr'},gorm:{a:'gorm',x:ARENAS.gorm.x+6,z:ARENAS.gorm.z-5,tal:'talTit'},morwen:{a:'morwen',x:ARENAS.morwen.x+5,z:ARENAS.morwen.z,wp:'hex'},
@@ -193,7 +193,7 @@ function groundRing(x,z,r,n,c,sp=3){for(let i=0;i<n;i++){const a=i/n*TAU,X=x+cos
 function setSt(e,s,c){e.state=s;e.t=0;e.clip=c||null;e.ct=0;e.atk=null;e.chk=0}
 function breakPoise(e,po){
   if(e.state=='stun'||e.poLock>0||po<=0)return false;
-  e.poT=5;e.po-=po;
+  e.poT=e.T.boss?4:5;e.po-=po;
   if(e.po>0)return false;
   stunE(e);return true
 }
@@ -221,8 +221,8 @@ function hitEnemy(e,d,po,o={}){const by=o.by||PL,d0=d,po0=po;
     e.cd=0;setSt(e,'chase');e.counterUntil=e.time+.65
   }
   else if(!e.T.hyper&&e.state!='stun'&&!(e.state=='atk'&&e.clip.hit&&e.ct>e.clip.hit[0]-.08)
-    &&(!RPS.length||e.state!='stag'&&e.poLock<=0&&!(e.stagLock>0))){
-    setSt(e,'stag',CL[e.T.q?'qhurt':'hurt']);if(RPS.length)e.stagLock=1.15
+    &&e.state!='stag'&&e.poLock<=0&&!(e.stagLock>0)){
+    setSt(e,'stag',CL[e.T.q?'qhurt':'hurt']);e.stagLock=RPS.length?1.15:1
   }}
 function killE(e){e.hp=0;setSt(e,'dead',CL[e.T.q?'qdie':'die']);e.lift=0;send({t:'kill',i:e.id});reward(e)}
 // Lo stesso gruppo può affrontare più boss in superficie o in sotterranei diversi.
@@ -253,7 +253,7 @@ function reward(e){if(G.lock===e)G.lock=e.bid?null:findLock(1);S.souls+=Math.rou
 function hurtP(d,src,o={}){const p=PL;if(p.state=='dead'||!live()||p.inv>0||p.state=='crit'||p.state=='sit')return 0;const sx=o.x===undefined?src.x:o.x,sz=o.z===undefined?src.z:o.z,a=Math.atan2(sx-p.x,sz-p.z);
   d*=1-bonuses().def/100;
   if(p.guard&&!o.nb&&abs(angDiff(p.yaw,a))<1.35){const fx=p.x+sin(p.yaw)*.6,fz=p.z+cos(p.yaw)*.6;
-    if(p.gT<.22){p.fp=min(mFP(),p.fp+bonuses().parry);if(S.f.talBell)p.hp=min(mHP(),p.hp+.06*mHP());snd('parry');burst(fx,p.y+1.2,fz,22,6,.5,.2,[1,.9,.6]);G.hs=.12;shake(.25);p.st=min(mST(),p.st+20);
+    if(p.gT<.16){p.fp=min(mFP(),p.fp+bonuses().parry);if(S.f.talBell)p.hp=min(mHP(),p.hp+.06*mHP());snd('parry');burst(fx,p.y+1.2,fz,22,6,.5,.2,[1,.9,.6]);G.hs=.12;shake(.25);p.st=min(mST(),p.st+20);
       if(src&&!o.prj){if(NET.cl){send({t:'parry',i:src.id});toast('Parata perfetta',1)}else toast(...parryE(src)?['Parata perfetta! Premi {use} per il colpo critico',2]:['Parata perfetta',1])}return 2}
     const sh=WPN[S.wp].sh;p.st-=d*(sh?.42:.6)*bonuses().guard;d*=sh?.12:.4;snd('block');burst(fx,p.y+1.2,fz,10,4,.35,.13,FXD.spark);shake(.15);p.kx-=sin(a)*4;p.kz-=cos(a)*4;p.stD=.6;if(p.st<0){p.st=0;setSt(p,'hurt',CL.hurt);p.guard=0}p.hp-=d;if(p.hp<=0)dieP();return 2}
   p.hp-=d;p.hurtT=.5;G.hs=.05;shake(o.kb?.6:.35);snd('hurt');burst(p.x,p.y+1.2,p.z,12,3.5,.5,.17,FXD.blood,9,.8);p.combo=0;p.rp=0;

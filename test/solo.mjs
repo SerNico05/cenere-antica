@@ -172,6 +172,7 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
    await H.ev('closeMenu();T.start(1)')
  }
  log('equipaggiamento',await H.ev(fs.readFileSync(new URL('equipaggiamento.js',import.meta.url),'utf8')));
+ log('difficoltà',await H.ev(fs.readFileSync(new URL('difficolta.js',import.meta.url),'utf8')));
  log('frontiere',await H.ev(fs.readFileSync(new URL('frontiere.js',import.meta.url),'utf8')));
  log('bestiario',await H.ev(fs.readFileSync(new URL('bestiario.js',import.meta.url),'utf8')));
  if(process.argv.includes('--bestiario')){
@@ -290,6 +291,26 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
      if(dist==7&&process.argv.includes('--wiki'))fs.writeFileSync(new URL('../wiki/img/'+id+'.jpg',import.meta.url),bytes);
      await H.ev('WEATHER.auto();T.run();T.start(1)')
    }
+ }
+ if(process.argv.includes('--duelli')){
+   for(const [id,lv,up,weapon] of [
+     ['veglia',[2,1,1,0],1,'sword'],['beast',[3,1,3,0],2,'sword'],
+     ['serin',[4,2,5,0],3,'gs'],['gorm',[6,3,6,0],4,'kat']
+   ])log('duelli '+id,await H.ev(`
+     const random=Math.random,sound=snd,results=[];
+     try{
+       // Gli effetti sonori consumano numeri casuali in base al tempo reale.
+       snd=()=>{};
+       for(let i=0;i<8;i++){
+         Math.random=RNG(101+i);IN.buf=null;
+         IN.mx=IN.mz=G.hs=G.t=PL.stD=PL.time=PL.spd=PL.lvx=PL.lvz=0;
+         const r=T.fight('${id}',T.L(${lv}),${up},'${weapon}',.65);
+         if(!Number.isFinite(r.hits))throw Error('Duello non valido');
+         results.push(r);LIFE++
+       }
+     }finally{Math.random=random;snd=sound}
+     T.start(1);
+     return {vittorie:results.filter(r=>r.w).length,colpi:results.map(r=>r.hits),secondi:results.map(r=>r.t)}`))
  }
  if(process.argv.includes('--luci')){
    // Riparti in contesti WebGL privi di texture di profondità o di alta precisione.
