@@ -12,23 +12,23 @@ ET.seer={
      {c:'invoke',s:.92,d:46,m:4,r:21,w:2,ev:[[.58,'bolt']]},{c:'spin',s:.88,d:50,r:5,g:1.2,w:2}]
 };
 ET.salmar={
-  n:'Sàlmar, Ammiraglio dei Relitti',hp:2180,xp:4800,sp:2.5,run:5.7,poise:195,
-  scale:1.91,r:.83,w:1.27,turn:3.64,rest:[.65,1.44],two:1,hyper:1,boss:1,col:[1,.43,.28],
-  A:[{c:'gs1',s:.78,d:80,g:2.5,w:3,ch:1,cp:.71},
-     {c:'gs2',s:.77,d:86,g:2.1,w:1.5,kb:1},
-     {c:'slam',s:.77,d:105,g:2.6,kb:1,w:3,ev:[[.64,'shock']]},
-     {c:'leap',s:.83,d:93,m:6,r:17,kb:1,w:2.2},
-     {c:'invoke',s:.94,d:66,m:4,r:36,w:3,ev:[[.66,'broadside']]},
-     {c:'invoke',s:.91,d:68,r:44,w:2.5,ph:1,ev:[[.6,'broadside']]}]
+  n:'Sàlmar, Ammiraglio dei Relitti',hp:3050,xp:4800,sp:2.55,run:5.9,poise:230,
+  scale:1.91,r:.83,w:1.27,turn:3.8,rest:[.52,1.12],two:1,hyper:1,boss:1,col:[1,.43,.28],
+  A:[{c:'gs1',s:.81,d:92,g:2.5,w:3,ch:1,cp:.75},
+     {c:'gs2',s:.8,d:98,g:2.1,w:1.5,kb:1},
+     {c:'slam',s:.8,d:120,g:2.6,kb:1,w:3,ev:[[.64,'shock']]},
+     {c:'leap',s:.85,d:106,m:6,r:17,kb:1,w:2.2},
+     {c:'invoke',s:.96,d:76,m:4,r:36,w:3,ev:[[.66,'broadside']]},
+     {c:'invoke',s:.93,d:78,r:44,w:2.5,ph:1,ev:[[.6,'broadside']]}]
 };
 ET.eidra={
-  n:'Eidra, Tessitrice del Gelo',hp:2420,xp:5400,sp:2.35,run:5.3,poise:148,scale:1.57,
-  r:.58,turn:5.3,rest:[.67,1.48],hyper:1,boss:1,hov:.29,keep:8,blink:1,col:[.24,1,.92],
-  A:[{c:'invoke',s:.99,d:49,m:5,r:29,w:2.3,ev:[[.58,'bolt'],[.93,'bolt']]},
-     {c:'spin',s:.89,d:68,r:6,w:3,g:2.4},
-     {c:'invoke',s:.9,d:74,r:44,w:3.1,ev:[[.73,'weave']]},
-     {c:'invoke',s:.96,d:78,r:48,w:2.4,ph:1,ev:[[.66,'weave']]},
-     {c:'stomp',s:1.1,d:67,r:8,w:1.8,ev:[[.58,'crescent']]}]
+  n:'Eidra, Tessitrice del Gelo',hp:3150,xp:5400,sp:2.45,run:5.6,poise:190,scale:1.57,
+  r:.58,turn:5.6,rest:[.48,1.02],hyper:1,boss:1,hov:.29,keep:8,blink:1,col:[.24,1,.92],
+  A:[{c:'invoke',s:1.02,d:56,m:5,r:29,w:2.3,ev:[[.58,'bolt'],[.93,'bolt']]},
+     {c:'spin',s:.92,d:78,r:6,w:3,g:2.4},
+     {c:'invoke',s:.94,d:86,r:44,w:3.1,ev:[[.73,'weave']]},
+     {c:'invoke',s:1,d:90,r:48,w:2.4,ph:1,ev:[[.66,'weave']]},
+     {c:'stomp',s:1.12,d:78,r:8,w:1.8,ev:[[.58,'crescent']]}]
 };
 BOSS.salmar={a:'salmar',x:-288,z:6,tal:'talSalt'};
 BOSS.eidra={a:'eidra',x:0,z:-289,tal:'talDawn'};
@@ -83,7 +83,7 @@ EV.weave=function(e,a){
       if(!R)continue;
       x=arena.x+off*dz;z=arena.z-off*dx
     }
-    haz({aff:enemyAffinity[e.type],k:'thread',x,z,R,angle,width:e.bid?.94:.64,dl:1.26+(e.ph2?i%2*.6:0),d:e.dm*a.d,c:e.T.col})
+    haz({aff:enemyAffinity[e.type],k:'thread',x,z,R,angle,width:e.bid?.94:.64,dl:1.02+(e.ph2?i%2*.52:0),d:e.dm*a.d,c:e.T.col})
   }
 };
 function updateFrostThread(h,p,air){

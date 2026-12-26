@@ -4,11 +4,34 @@ const soundscape=(()=>{
   const buffers=new Map(),layers={},cues=new Set();
   const themes={wake:'fields',gate:'omen',serin:'moon',beast:'omen',triad:'battle',
     king:'omen',usurp:'crownTheme',winter:'winterTheme',oath:'oathTheme'};
+  const duels={beast:'ulmarg',serin:'serin',triad:'giurati',king:'aldren'};
+  const duelNames=new Set(Object.values(duels));
+  // Stesso ordine di ZN. I quattro sotterranei condividono un solo brano.
+  const regions=['fields','morgh','vael','rocca','bosco','moon','scoria','mirra','aurora'];
+  const exploration=new Set([...regions,'abissi']),recent=new Set(),ready=new WeakSet();
+  let lastDuel;
   function buffer(name){
+    // Tieni in memoria due regioni vicine per chi ripassa sul confine.
+    // Fields e moon servono anche alla regia delle scene.
+    if(exploration.has(name)&&name!='fields'&&name!='moon'){
+      recent.delete(name);recent.add(name);
+      if(recent.size>2){
+        const oldest=recent.values().next().value;
+        recent.delete(oldest);buffers.delete(oldest)
+      }
+    }
     if(!buffers.has(name)){
+      // Le tracce lunghe occupano decine di MB una volta decodificate.
+      // Conserva l'ultimo duello per i tentativi successivi.
+      if(duelNames.has(name)){
+        if(lastDuel)buffers.delete(lastDuel);
+        lastDuel=name
+      }
       const data=Uint8Array.fromBase64 ? Uint8Array.fromBase64(AUDIO_DATA[name])
         : Uint8Array.from(atob(AUDIO_DATA[name]),c=>c.charCodeAt(0));
-      buffers.set(name,AC.decodeAudioData(data.buffer).catch(()=>null))
+      const task=AC.decodeAudioData(data.buffer).catch(()=>null);
+      buffers.set(name,task);
+      task.then(()=>ready.add(task))
     }
     return buffers.get(name)
   }
@@ -37,14 +60,15 @@ const soundscape=(()=>{
     });
     return voice
   }
-  function stop(v,fade=.14){
+  function stop(v,fade=.14,cross=false){
     if(!v||v.stopped)return;
     v.stopped=true;
     if(!v.source){v.gain.disconnect();return}
     const t=AC.currentTime,p=v.gain.gain;
     if(p.cancelAndHoldAtTime)p.cancelAndHoldAtTime(t);
     else{const current=p.value;p.cancelScheduledValues(t);p.setValueAtTime(current,t)}
-    p.setTargetAtTime(0,t,fade/5);
+    if(cross)p.linearRampToValueAtTime(0,t+fade);
+    else p.setTargetAtTime(0,t,fade/5);
     v.source.stop(t+fade)
   }
   function adjust(v,level,tau=.24){
@@ -85,6 +109,7 @@ const soundscape=(()=>{
     stop(thunderVoice);stop(score,.32);score=null;
     SG.gain.setTargetAtTime(0,AC.currentTime,.035);
     for(const [,,name] of f.cues)buffer(name);
+    if(!f.back&&duels[f.id])buffer(duels[f.id]);
     tick()
   }
   function endFilm(){
@@ -94,16 +119,31 @@ const soundscape=(()=>{
     cues.clear();
     SG.gain.setTargetAtTime(O.effects,AC.currentTime,.025)
   }
+  function regionTheme(room){
+    if(G.mode=='title')return 'fields';
+    if(room)return 'abissi';
+    // La zona mostrata a schermo cambia solo oltre la fascia di confine.
+    if(regions[G.zone])return regions[G.zone];
+    // Dopo il viaggio rapido la zona può non avere ancora un nome.
+    const w=zoneW(PL.x,PL.z);
+    return regions[w.indexOf(max(...w))]
+  }
   function tick(){
     if(!ambience||AC.state!='running'||document.hidden)return;
     const room=depthAt(film?film.stage.x:PL.x),under=CAM.y<WATER;
-    const fight=!film&&G.mode!='title'&&G.boss;
-    const name=film?themes[film.id]:fight?'battle':room||isNight()?'moon':'fields';
+    const fight=!film&&G.mode!='title'&&inFight()&&G.boss;
+    const name=film ? themes[film.id] : fight ? duels[fight.bid]||'battle' : regionTheme(room);
     const level=film ? (film.ending ? .97 : .76)
-      : fight ? (fight.ph2 ? 1 : .86) : G.mode=='story' ? .24 : .57;
+      : fight ? (fight.ph2 ? (fight.bid=='triad'&&!fight.ph3 ? .94 : 1) : .86)
+      : (G.mode=='story' ? .24 : .57)*(name=='moon' ? .64 : 1);
     if(!score||score.name!==name){
-      stop(score,.86);
-      score=play(name,MU,level,{loop:!film,fade:film ? .19 : .87,scene:film})
+      // Lascia suonare la zona di partenza finché la destinazione è pronta.
+      const cross=!film&&!fight&&score?.source&&exploration.has(score.name);
+      if(!cross||ready.has(buffer(name))){
+        const fade=cross ? 1.8 : film ? .19 : fight ? .10 : .87;
+        stop(score,cross ? fade : fight ? .48 : .86,cross);
+        score=play(name,MU,level,{loop:!film,fade,scene:film})
+      }
     }else adjust(score,level);
     if(film){
       // La regia segue il tempo della ripresa, anche se il browser perde fotogrammi.

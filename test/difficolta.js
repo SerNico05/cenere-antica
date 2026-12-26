@@ -12,7 +12,7 @@ for(const chain of [false,true]){
     check(IN.buf===a&&PL.st===cost-1&&$('#bs').classList.contains('low'),'Vigore insufficiente '+a);
     PL.st=cost;updP(.025);hud(.025);
     check(!IN.buf&&PL.st===0&&!$('#bs').classList.contains('low'),'Vigore esatto '+a);
-    if(a==='roll')check(PL.state==='roll'&&PL.inv===.34,'Schivata');
+    if(a==='roll')check(PL.state==='roll'&&PL.inv===bonuses().inv,'Schivata');
     else check(PL.state==='atk'&&PL.clip===CL[a==='heavy'?w.H:w.L[+chain]],'Attacco '+a)
   }
 }

@@ -48,13 +48,13 @@ const WPN={
  gs:{n:'Spadone di Vael',dm:80,st:25,sp:.98,po:36,mesh:'p_gs',L:['gs1','gs2','slam'],H:'slam',two:1,d:'Lento e devastante, difficile da interrompere.'},
  kat:{n:'Lama Lunare',dm:45,st:13,sp:1.28,po:13,mesh:'p_kat',L:['slash2','slash1','spin'],H:'thrust',sh:1,rb:.15,d:'Rapidissima. Il colpo pesante scaglia un arco di luna.'},
  spear:{n:'Lancia del Guado',dm:44,st:15,sp:1.1,po:14,mesh:'p_spear',L:['poke','poke2','thrust'],H:'lunge',sh:1,rb:.75,d:'Colpisce da lontano e tiene lo scudo. Il pesante è uno scatto in avanti.'},
- dual:{n:'Zanne Gemelle',dm:27,st:9,sp:1.35,po:8,mesh:'p_dual',L:['dagA','dagB','dagA','dagX'],H:'spin',dual:1,rb:-.3,d:'Due pugnali velocissimi. A forza di colpi causano un\'emorragia.'},
- maul:{n:'Maglio del Gigante',dm:112,st:31,sp:.86,po:60,mesh:'p_maul',L:['slam','gs1','slam'],H:'slam',two:1,rb:.1,sk:'quake',d:'Il più lento e il più forte. Il pesante fa tremare la terra intorno.'},
+ dual:{n:'Zanne Gemelle',dm:32,st:9,sp:1.35,po:10,mesh:'p_dual',L:['dagA','dagB','dagA','dagX'],H:'spin',dual:1,rb:-.12,d:'Due pugnali velocissimi. A forza di colpi causano un\'emorragia.'},
+ maul:{n:'Maglio del Gigante',dm:102,st:31,sp:.86,po:44,mesh:'p_maul',L:['slam','gs1','slam'],H:'slam',two:1,rb:.1,sk:'quake',d:'Il più lento e il più forte. Il pesante fa tremare la terra intorno.'},
  halb:{n:'Alabarda della Veglia',dm:66,st:21,sp:1.04,po:27,mesh:'p_halb',L:['gs1','gs2','thrust'],H:'spin',two:1,rb:.6,d:'Spazzate larghissime, ottima contro i gruppi.'},
  king:{n:'Spada di Cenere',dm:88,st:25,sp:1,po:36,mesh:'p_king',L:['gs1','gs2','slam'],H:'slam',two:1,rb:.35,sk:'er',d:'La lama del re. Il pesante apre una fila di fuoco (12 mana).'},
- bow:{n:'Arco del Cacciatore',dm:37,st:14,sp:1.1,po:8,mesh:'p_bow',L:['pshoot'],H:'pshoot',bow:1,d:'Frecce infinite. Tieni il pesante per caricare. Si usa anche in sella.'},
- hex:{n:'Bastone di Morwen',dm:42,st:11,sp:1.05,po:9,mesh:'p_hex',L:['zap'],H:'zap',bow:1,hex:1,d:'Sfere che crescono con Arcano, 5 mana l\'una. Il pesante ne lancia quattro.'}};
-const wDmg=k=>Math.round(k=='hex'?pSp()*.5:physicalPower(k,S.lv,bonuses()));
+ bow:{n:'Arco del Cacciatore',dm:60,st:11,sp:1.26,po:13,mesh:'p_bow',L:['pshoot'],H:'pshoot',bow:1,d:'Frecce infinite. Tieni il pesante per caricare. Si usa anche in sella.'},
+ hex:{n:'Bastone di Morwen',dm:42,st:11,sp:1.12,po:13,mesh:'p_hex',L:['zap'],H:'zap',bow:1,hex:1,d:'Sfere che crescono con Arcano, 4 mana l\'una. Il pesante ne lancia quattro.'}};
+const wDmg=k=>Math.round(k=='hex'?pSp()*.74:physicalPower(k,S.lv,bonuses()));
 function addWp(k){if(S.wps.includes(k))return;S.wps.push(k);if(!S.wp2)S.wp2=k}
 const setT=(T,k)=>{const w=WPN[k];T.two=w.two;T.bow=w.bow&&!w.hex;T.dual=w.dual};
 const lvl=()=>S.lv.vig+S.lv.tem+S.lv.frz+S.lv.arc+1,xpCost=()=>{const l=lvl();return Math.round(140+55*l+6.5*l*l)};
@@ -81,30 +81,30 @@ const ET={
    A:[{c:'bite',s:1.08,d:44,w:3,g:2.3,r:3.7},{c:'pounce',s:1.1,d:58,m:3,r:8,w:3},{c:'swipe',s:.96,d:47,w:1,g:1.3}]},
  shade:{n:'Araldo della Notte',night:1,hp:155,sp:1.8,run:3.9,sight:24,poise:34,xp:185,scale:1.13,r:.4,turn:4.7,rest:[1.2,2.1],keep:8,hov:.25,bk:'hex',col:[.65,.43,1],
    A:[{c:'invoke',s:.88,d:41,m:4,r:24,w:3,ev:[[.58,'bolt'],[.93,'bolt']]},{c:'spin',s:.83,d:57,r:5,w:2,g:1.3}]},
- nivara:{n:'Nivara, Custode dell’Eclissi',night:1,boss:1,hyper:1,hp:1980,sp:2.4,run:5.7,poise:165,xp:4100,scale:1.55,r:.64,turn:4.6,rest:[.68,1.38],col:[.64,.52,1],
-   A:[{c:'poke',s:.83,d:64,w:3,g:1.6,ch:1,cp:.67},{c:'spin',s:.77,d:72,w:2,g:1.5},
-      {c:'lunge',s:.84,d:86,w:3,g:6,m:3.5,r:10},{c:'invoke',s:.93,d:72,w:3,m:4,r:32,ev:[[.61,'eclipse']]},
-      {c:'stomp',s:.82,d:65,w:3,r:28,ph:1,ev:[[.56,'eclipse'],[.85,'crescent']]}]},
- oswin:{n:'Oswin, Campanaro del Vespro',hp:820,sp:1.9,run:4.7,poise:91,xp:1250,scale:1.36,r:.56,turn:3.7,rest:[.75,1.48],two:1,hyper:1,boss:1,col:[1,.62,.18],
-   A:[{c:'gs1',s:.7,d:55,w:3,g:1.8,ch:1,cp:.5},{c:'gs2',s:.72,d:50,w:1,g:1.6},
-      {c:'thrust',s:.68,d:64,w:3,g:4.4,m:3,r:7},{c:'stomp',s:.79,d:54,w:2,r:22,ev:[[.58,'knell']]},
-      {c:'slam',s:.8,d:69,w:2,r:14,kb:1,ph:1,ev:[[.65,'knell']]}]},
- iriel:{n:'Iriel, Scheggia Vivente',hp:1380,sp:2.6,run:6.1,poise:112,xp:2450,scale:1.28,r:.49,turn:5.7,rest:[.57,1.26],hyper:1,boss:1,dodge:.32,col:[.24,.92,1],
-   A:[{c:'slash1',s:.82,d:50,w:3,g:2,ch:1,cp:.72},{c:'spin',s:.78,d:59,w:2,g:1.85},
-      {c:'lunge',s:.82,d:72,w:3,g:6,m:3,r:10},{c:'invoke',s:.94,d:58,w:3,r:24,ev:[[.61,'prisms']]},
-      {c:'spin',s:.82,d:64,w:2,r:17,ph:1,ev:[[.55,'prisms']]}]},
+ nivara:{n:'Nivara, Custode dell’Eclissi',night:1,boss:1,hyper:1,hp:3100,sp:2.45,run:5.9,poise:215,xp:4100,scale:1.55,r:.64,turn:4.8,rest:[.48,1.05],col:[.64,.52,1],
+   A:[{c:'poke',s:.85,d:74,w:3,g:1.6,ch:1,cp:.72},{c:'spin',s:.8,d:84,w:2,g:1.5},
+      {c:'lunge',s:.86,d:100,w:3,g:6,m:3.5,r:10},{c:'invoke',s:.94,d:84,w:3,m:4,r:32,ev:[[.61,'eclipse']]},
+      {c:'stomp',s:.84,d:76,w:3,r:28,ph:1,ev:[[.56,'eclipse'],[.85,'crescent']]}]},
+ oswin:{n:'Oswin, Campanaro del Vespro',hp:1180,sp:1.95,run:4.8,poise:115,xp:1250,scale:1.36,r:.56,turn:3.9,rest:[.58,1.18],two:1,hyper:1,boss:1,col:[1,.62,.18],
+   A:[{c:'gs1',s:.72,d:62,w:3,g:1.8,ch:1,cp:.56},{c:'gs2',s:.74,d:56,w:1,g:1.6},
+      {c:'thrust',s:.7,d:72,w:3,g:4.4,m:3,r:7},{c:'stomp',s:.8,d:60,w:2,r:22,ev:[[.58,'knell']]},
+      {c:'slam',s:.82,d:78,w:2,r:14,kb:1,ph:1,ev:[[.65,'knell']]}]},
+ iriel:{n:'Iriel, Scheggia Vivente',hp:1880,sp:2.65,run:6.2,poise:145,xp:2450,scale:1.28,r:.49,turn:5.8,rest:[.48,1.05],hyper:1,boss:1,dodge:.34,col:[.24,.92,1],
+   A:[{c:'slash1',s:.84,d:56,w:3,g:2,ch:1,cp:.76},{c:'spin',s:.8,d:66,w:2,g:1.85},
+      {c:'lunge',s:.84,d:80,w:3,g:6,m:3,r:10},{c:'invoke',s:.94,d:65,w:3,r:24,ev:[[.61,'prisms']]},
+      {c:'spin',s:.84,d:72,w:2,r:17,ph:1,ev:[[.55,'prisms']]}]},
  drowned:{n:'Lanciere Annegato',hp:165,sp:1.55,run:4.7,sight:18,poise:36,xp:125,scale:1.04,r:.4,turn:4.8,rest:[.75,1.55],
    A:[{c:'poke',s:.75,d:49,w:3,g:1.6,ch:1,cp:.6},{c:'lunge',s:.72,d:67,w:2,g:4,r:6.5}]},
  cinder:{n:'Accolito della Fornace',hp:155,sp:1.8,run:4,sight:24,poise:32,xp:185,scale:1.13,r:.42,turn:5,rest:[.9,1.8],keep:7,col:[1,.34,.12],
    A:[{c:'invoke',s:.94,d:52,w:3,m:4,r:23,ev:[[.72,'fissure']]},{c:'spin',s:.84,d:62,w:1,g:1.6}]},
- neride:{n:'Neride, Voce del Lago',hp:1720,sp:2.5,run:6.2,poise:145,xp:3600,scale:1.44,r:.6,turn:5.2,rest:[.6,1.35],boss:1,hyper:1,col:[.23,1,.92],
-   A:[{c:'poke',s:.8,d:64,w:3,g:2.1,ch:1,cp:.65},{c:'spin',s:.8,d:68,w:2,g:1.6},
-      {c:'lunge',s:.85,d:84,w:4,g:7,r:11,m:4},{c:'invoke',s:.9,d:64,w:2,r:32,ev:[[.7,'tide']]},
+ neride:{n:'Neride, Voce del Lago',hp:2150,sp:2.5,run:6.2,poise:165,xp:3600,scale:1.44,r:.6,turn:5.2,rest:[.55,1.15],boss:1,hyper:1,col:[.23,1,.92],
+   A:[{c:'poke',s:.8,d:68,w:3,g:2.1,ch:1,cp:.68},{c:'spin',s:.8,d:72,w:2,g:1.6},
+      {c:'lunge',s:.85,d:88,w:4,g:7,r:11,m:4},{c:'invoke',s:.9,d:62,w:2,r:32,ev:[[.7,'tide']]},
       {c:'invoke',s:.9,d:58,w:2,r:32,ph:1,ev:[[.5,'tide'],[1,'pillar']]}]},
- vark:{n:'Vark, Fabbro di Scoria',hp:2250,sp:2.1,run:5.4,poise:190,xp:4400,scale:1.95,r:.82,w:1.3,turn:3.3,rest:[.65,1.35],two:1,hyper:1,boss:1,col:[1,.36,.1],
-   A:[{c:'gs1',s:.78,d:86,w:3,g:2,ch:1,cp:.65},{c:'slam',s:.8,d:113,w:2,g:2,kb:1,nb:1,ev:[[.58,'fissure']]},
-      {c:'leap',s:.95,d:98,m:6,r:16,w:3,kb:1,ev:[[.95,'shock']]},{c:'slam',s:.7,d:88,r:30,m:6,w:3,ev:[[.58,'fissure']]},
-      {c:'stomp',s:.87,d:80,r:28,w:2,ph:1,ev:[[.58,'fissure'],[.7,'shock']]}]},
+ vark:{n:'Vark, Fabbro di Scoria',hp:2850,sp:2.15,run:5.5,poise:220,xp:4400,scale:1.95,r:.82,w:1.3,turn:3.5,rest:[.52,1.1],two:1,hyper:1,boss:1,col:[1,.36,.1],
+   A:[{c:'gs1',s:.8,d:96,w:3,g:2,ch:1,cp:.7},{c:'slam',s:.82,d:126,w:2,g:2,kb:1,nb:1,ev:[[.58,'fissure']]},
+      {c:'leap',s:.95,d:110,m:6,r:16,w:3,kb:1,ev:[[.95,'shock']]},{c:'slam',s:.72,d:98,r:30,m:6,w:3,ev:[[.58,'fissure']]},
+      {c:'stomp',s:.88,d:90,r:28,w:2,ph:1,ev:[[.58,'fissure'],[.7,'shock']]}]},
  hollow:{n:'Soldato Vuoto',hp:95,sp:1.5,run:4.1,sight:17,poise:26,xp:48,scale:1,r:.38,turn:4.5,rest:[.7,1.8],A:[{c:'slash1',s:.62,d:44,w:3,g:1.1,ch:1,cp:.45},{c:'slash2',s:.66,d:40,w:1,g:.8},{c:'over',s:.6,d:62,w:2,g:1.3}]},
  archer:{n:'Arciere Vuoto',hp:72,sp:1.5,run:3.6,sight:30,poise:18,xp:55,scale:1,r:.38,turn:5,rest:[.9,2],bow:1,keep:9,A:[{c:'shoot',s:.85,d:46,r:27,w:1,ev:[[1.0,'arrow']]}]},
  guard:{n:'Guardia Cinerea',hp:170,sp:1.6,run:3.9,sight:18,poise:48,xp:130,scale:1.08,r:.42,turn:4.2,rest:[.6,1.6],shield:1,A:[{c:'slash1',s:.68,d:60,w:3,g:1.2,ch:1,cp:.6},{c:'slash2',s:.7,d:56,w:1,g:1,ch:2,cp:.4},{c:'thrust',s:.7,d:74,w:2,g:2,r:4.4}]},
@@ -112,13 +112,13 @@ const ET={
  mage:{n:'Veggente di Vael',hp:92,sp:1.3,run:2.8,sight:27,poise:20,xp:115,scale:1.02,r:.38,turn:5,rest:[1.1,2.2],keep:8,A:[{c:'invoke',s:.95,d:56,r:25,w:3,ev:[[.7,'bolt'],[.8,'bolt'],[.9,'bolt']]},{c:'invoke',s:1,d:64,r:22,w:1,ev:[[.72,'pillar']]}]},
  giant:{n:'Gigante Ramingo',hp:820,sp:1.7,run:4.3,sight:24,poise:150,xp:620,scale:2.9,r:1.15,w:1.35,turn:1.9,rest:[.5,1.4],two:1,hyper:1,drop:2,A:[{c:'slam',s:.62,d:150,w:3,g:2,kb:1,nb:1,ev:[[.64,'shock']]},{c:'gs1',s:.6,d:115,w:3,g:2,kb:1},{c:'gs2',s:.6,d:115,w:1,g:2,kb:1}]},
  wolf:{n:'Lupo Grigio',hp:58,sp:2,run:7.4,sight:22,poise:12,xp:34,scale:1.12,r:.42,turn:7,rest:[.8,2.2],q:1,A:[{c:'bite',s:1.05,d:38,w:3,g:2.4,r:3.6},{c:'pounce',s:1.15,d:46,m:3.5,r:7.5,w:2}]},
- veglia:{n:'Cavaliere della Veglia',hp:1150,sp:2,run:5.2,poise:130,xp:1600,scale:1.42,r:.6,w:1.08,turn:4.4,rest:[0.5,1.2],two:1,hyper:1,boss:1,drop:3,reach:1.12,A:[{c:'gs1',s:.78,d:75,w:3,g:2.2,ch:1,cp:.75},{c:'gs2',s:.8,d:72,w:2,g:1.8,ch:2,cp:.5},{c:'spin',s:.72,d:79,w:2,g:1.4},{c:'thrust',s:.62,d:90,m:4,r:9,w:4,g:6.5},{c:'slam',s:.82,d:107,w:1.5,g:1.5,kb:1,ev:[[.64,'shock']]}]},
- beast:{n:'Ulmarg, Bestia del Muschio',hp:1650,sp:2.6,run:7.5,poise:170,xp:3000,scale:3.3,r:1.5,turn:2.5,rest:[0.5,1.3],q:1,hyper:1,boss:1,A:[{c:'swipe',s:.92,d:82,w:3,g:2.6,ch:1,cp:.65},{c:'swipe2',s:.95,d:77,w:2,g:2.2},{c:'bite',s:.75,d:88,w:2.5,g:3.4,r:7},{c:'pounce',s:.95,d:109,m:7,r:17,w:4,kb:1,nb:1,ev:[[1.1,'shock']]},{c:'qrun',s:1,d:97,m:9,r:30,w:3,kb:1},{c:'roar',s:1,d:50,r:30,w:1.2,ph:1,ev:[[.8,'roar'],[.9,'pools']]}]},
- serin:{n:'Serin, Lama della Luna',hp:1500,sp:2.6,run:6.6,poise:120,xp:3400,scale:1.16,r:.42,turn:6.5,rest:[.38,.88],hyper:1,boss:1,dodge:.35,A:[{c:'slash1',s:0.86,d:52,w:3,g:2.2,ch:1,cp:.9},{c:'slash2',s:0.88,d:52,w:1,g:2,ch:2,cp:.7},{c:'spin',s:0.79,d:63,w:1.5,g:2.2,recover:.32},{c:'thrust',s:0.74,d:71,m:4,r:10,w:4,g:7},{c:'slash2',s:0.74,d:56,m:5,r:20,w:2.5,ev:[[.32,'wave']]},{c:'invoke',s:0.98,d:53,m:5,r:24,w:2,ph:1,ev:[[.6,'moons'],[.8,'moons']]}]},
- fenra:{n:'Fenra, Lupa d\'Inverno',hp:1850,sp:3,run:9,poise:140,xp:3800,scale:2.5,r:1.05,turn:4,rest:[.45,1.2],q:1,hyper:1,boss:1,col:[.5,.85,1],A:[{c:'bite',s:.9,d:76,w:3,g:4.5,r:7.5},{c:'swipe',s:1.05,d:74,w:2.5,g:2.6,ch:2,cp:.6},{c:'swipe2',s:1.08,d:70,w:1.5,g:2.2},{c:'pounce',s:1.05,d:88,m:5,r:17,w:3.5,ch:3,cp:.45},{c:'qrun',s:1.05,d:84,m:9,r:30,w:2,kb:1},{c:'roar',s:1.15,d:62,m:4,r:20,w:2,ev:[[.8,'frost']]},{c:'roar',s:1.1,d:50,r:30,w:1.6,ph:1,ev:[[.8,'pack']]}]},
- gorm:{n:'Gorm, Titano di Pietra',hp:2500,sp:2.2,run:5,poise:240,xp:4600,scale:3.8,r:1.5,w:1.45,turn:1.9,rest:[.8,1.95],two:1,hyper:1,boss:1,reach:.64,col:[.8,.62,.4],A:[{c:'slam',s:.62,d:122,w:3,recover:.45,g:2.5,kb:1,nb:1,ev:[[.64,'shock']]},{c:'gs1',s:.62,d:96,w:3,g:2.4,ch:2,cp:.6,kb:1},{c:'gs2',s:.64,d:92,w:1.5,g:2.2,kb:1},{c:'stomp',s:.85,d:84,r:7,w:3,recover:.35,ev:[[.58,'shock']]},{c:'hurl',s:.95,d:100,m:9,r:40,w:4,ev:[[1.1,'rock']]},{c:'invoke',s:.75,d:86,r:40,w:2.2,ph:1,ev:[[.75,'rubble']]}]},
- morwen:{n:'Morwen, Strega delle Sfere',hp:1800,sp:2.2,run:4.2,poise:120,xp:4200,scale:1.35,r:.45,turn:6,rest:[.7,1.6],hyper:1,boss:1,keep:8,hov:.35,blink:1,bk:'hex',col:[.75,.38,1],A:[{c:'invoke',s:1,d:33,m:3,r:40,w:3,ev:[[.6,'bolt'],[.68,'bolt'],[.76,'bolt'],[.84,'bolt'],[.92,'bolt']]},{c:'invoke',s:1,d:43,m:3,r:40,w:2.4,ev:[[.7,'pillar'],[1.0,'pillar']]},{c:'invoke',s:.9,d:55,r:13,w:2.4,ev:[[.72,'nova']]},{c:'slash1',s:.85,d:38,w:2,g:1.5},{c:'invoke',s:.95,d:36,r:40,w:2.6,ph:1,ev:[[.6,'comets']]}]},
- king:{n:'Aldren, Re di Cenere',hp:2700,sp:2.1,run:5.6,poise:210,xp:12000,scale:1.75,r:.75,w:1.12,turn:4,rest:[0.5,1.2],two:1,hyper:1,boss:1,A:[{c:'gs1',s:.78,d:92,w:3,g:2.8,ch:1,cp:.8},{c:'gs2',s:.8,d:89,w:1.2,g:2.4,ch:2,cp:.6},{c:'slam',s:.8,d:123,w:2,g:2.4,kb:1,ev:[[.64,'shock']]},{c:'leap',s:.85,d:127,m:6,r:18,w:4,kb:1,nb:1,ev:[[.95,'shock']]},{c:'invoke',s:.9,d:78,r:26,m:3,w:2,ev:[[.7,'pillars']]},{c:'spin',s:.62,d:97,w:1.6,g:2,kb:1},{c:'invoke',s:.8,d:66,r:30,m:4,w:2.2,ph:1,ev:[[.7,'rain']]}]}};
+ veglia:{n:'Cavaliere della Veglia',hp:1450,sp:2.1,run:5.3,poise:150,xp:1600,scale:1.42,r:.6,w:1.08,turn:4.5,rest:[.42,1],two:1,hyper:1,boss:1,drop:3,reach:1.12,A:[{c:'gs1',s:.8,d:82,w:3,g:2.2,ch:1,cp:.78},{c:'gs2',s:.82,d:80,w:2,g:1.8,ch:2,cp:.55},{c:'spin',s:.74,d:88,w:2,g:1.4},{c:'thrust',s:.64,d:99,m:4,r:9,w:4,g:6.5},{c:'slam',s:.84,d:118,w:1.5,g:1.5,kb:1,ev:[[.64,'shock']]}]},
+ beast:{n:'Ulmarg, Bestia del Muschio',hp:2250,sp:2.7,run:7.6,poise:205,xp:3000,scale:3.3,r:1.5,turn:2.7,rest:[.42,1.05],q:1,hyper:1,boss:1,A:[{c:'swipe',s:.94,d:92,w:3,g:2.6,ch:1,cp:.7},{c:'swipe2',s:.97,d:86,w:2,g:2.2},{c:'bite',s:.78,d:98,w:2.5,g:3.4,r:7},{c:'pounce',s:.97,d:122,m:7,r:17,w:4,kb:1,nb:1,ev:[[1.1,'shock']]},{c:'qrun',s:1.02,d:108,m:9,r:30,w:3,kb:1},{c:'roar',s:1,d:58,r:30,w:1.2,ph:1,ev:[[.8,'roar'],[.9,'pools']]}]},
+ serin:{n:'Serin, Lama della Luna',hp:2350,sp:2.7,run:6.8,poise:165,xp:3400,scale:1.16,r:.42,turn:6.8,rest:[.34,.78],hyper:1,boss:1,dodge:.38,A:[{c:'slash1',s:0.89,d:60,w:3,g:2.2,ch:1,cp:.92},{c:'slash2',s:0.9,d:60,w:1,g:2,ch:2,cp:.74},{c:'spin',s:0.82,d:72,w:1.5,g:2.2,recover:.28},{c:'thrust',s:0.78,d:82,m:4,r:10,w:4,g:7},{c:'slash2',s:0.78,d:64,m:5,r:20,w:2.5,ev:[[.32,'wave']]},{c:'invoke',s:0.98,d:61,m:5,r:24,w:2,ph:1,ev:[[.6,'moons'],[.8,'moons']]}]},
+ fenra:{n:'Fenra, Lupa d\'Inverno',hp:2450,sp:3.1,run:9.2,poise:175,xp:3800,scale:2.5,r:1.05,turn:4.3,rest:[.38,.98],q:1,hyper:1,boss:1,col:[.5,.85,1],A:[{c:'bite',s:.93,d:86,w:3,g:4.5,r:7.5},{c:'swipe',s:1.08,d:84,w:2.5,g:2.6,ch:2,cp:.66},{c:'swipe2',s:1.1,d:80,w:1.5,g:2.2},{c:'pounce',s:1.08,d:100,m:5,r:17,w:3.5,ch:3,cp:.52},{c:'qrun',s:1.08,d:96,m:9,r:30,w:2,kb:1},{c:'roar',s:1.15,d:70,m:4,r:20,w:2,ev:[[.8,'frost']]},{c:'roar',s:1.1,d:56,r:30,w:1.6,ph:1,ev:[[.8,'pack']]}]},
+ gorm:{n:'Gorm, Titano di Pietra',hp:3200,sp:2.3,run:5.2,poise:275,xp:4600,scale:3.8,r:1.5,w:1.45,turn:2.1,rest:[.62,1.45],two:1,hyper:1,boss:1,reach:.64,col:[.8,.62,.4],A:[{c:'slam',s:.65,d:136,w:3,recover:.38,g:2.5,kb:1,nb:1,ev:[[.64,'shock']]},{c:'gs1',s:.65,d:108,w:3,g:2.4,ch:2,cp:.66,kb:1},{c:'gs2',s:.67,d:104,w:1.5,g:2.2,kb:1},{c:'stomp',s:.88,d:94,r:7,w:3,recover:.3,ev:[[.58,'shock']]},{c:'hurl',s:.97,d:112,m:9,r:40,w:4,ev:[[1.1,'rock']]},{c:'invoke',s:.78,d:96,r:40,w:2.2,ph:1,ev:[[.75,'rubble']]}]},
+ morwen:{n:'Morwen, Strega delle Sfere',hp:2150,sp:2.3,run:4.4,poise:145,xp:4200,scale:1.35,r:.45,turn:6,rest:[.62,1.4],hyper:1,boss:1,keep:8,hov:.35,blink:1,bk:'hex',col:[.75,.38,1],A:[{c:'invoke',s:1,d:36,m:3,r:40,w:3,ev:[[.6,'bolt'],[.68,'bolt'],[.76,'bolt'],[.84,'bolt'],[.92,'bolt']]},{c:'invoke',s:1,d:48,m:3,r:40,w:2.4,ev:[[.7,'pillar'],[1.0,'pillar']]},{c:'invoke',s:.9,d:58,r:13,w:2.4,ev:[[.72,'nova']]},{c:'slash1',s:.88,d:46,w:2,g:1.5},{c:'invoke',s:.95,d:39,r:40,w:2.6,ph:1,ev:[[.6,'comets']]}]},
+ king:{n:'Aldren, Re di Cenere',hp:4000,sp:2.2,run:5.9,poise:265,xp:12000,scale:1.75,r:.75,w:1.12,turn:4.3,rest:[.42,.98],two:1,hyper:1,boss:1,A:[{c:'gs1',s:.81,d:106,w:3,g:2.8,ch:1,cp:.84},{c:'gs2',s:.83,d:102,w:1.2,g:2.4,ch:2,cp:.68},{c:'slam',s:.83,d:140,w:2,g:2.4,kb:1,ev:[[.64,'shock']]},{c:'leap',s:.87,d:144,m:6,r:18,w:4,kb:1,nb:1,ev:[[.95,'shock']]},{c:'invoke',s:.92,d:88,r:26,m:3,w:2,ev:[[.7,'pillars']]},{c:'spin',s:.66,d:112,w:1.6,g:2,kb:1},{c:'invoke',s:.82,d:76,r:30,m:4,w:2.2,ph:1,ev:[[.7,'rain']]}]}};
 const BOSS={veglia:{a:'veglia',x:62,z:60,wp:'halb'},beast:{a:'beast',x:ARENAS.beast.x-8,z:ARENAS.beast.z-3,seal:'Sigillo del Muschio'},serin:{a:'serin',x:ARENAS.serin.x+4,z:ARENAS.serin.z-4,seal:'Sigillo della Luna',wp:'kat'},king:{a:'king',x:0,z:-192,wp:'king'},fenra:{a:'fenra',x:ARENAS.fenra.x-5,z:ARENAS.fenra.z-4,tal:'talBr'},gorm:{a:'gorm',x:ARENAS.gorm.x+6,z:ARENAS.gorm.z-5,tal:'talTit'},morwen:{a:'morwen',x:ARENAS.morwen.x+5,z:ARENAS.morwen.z,wp:'hex'},
  neride:{a:'neride',x:-190,z:155,tal:'talTide'},vark:{a:'vark',x:ARENAS.vark.x+5,z:ARENAS.vark.z-2,tal:'talForge'}};
 const SP=[
@@ -279,7 +279,7 @@ function updPrj(dt){for(let i=PRJ.length-1;i>=0;i--){const b=PRJ[i],me=PL,p=b?by
   if(b.k=='wave')b.y=hAt(b.x,b.z)+.75;
   const c=PCL[b.k];if(b.k=='rock'){if(rnd()<.5)emit(b.x,b.y,b.z,0,.3,0,.7,.9,.45,.4,.34,.35,0)}else if(b.k!='arrow'){const n=b.k=='wave'?1:2;for(let j=0;j<n;j++)emit(b.x+rnd(-.12,.12),b.y+rnd(-.12,.12),b.z+rnd(-.12,.12),rnd(-.5,.5),rnd(-.2,.9),rnd(-.5,.5),rnd(.2,.5),b.k=='fire'||b.k=='ember'?.55:.4,c[0],c[1],c[2])}
   if(!(b.dl>0)){if(b.y<hAt(b.x,b.z)||solidAt(b.x,b.y,b.z,0))dead=true;
-    if(b.own){for(const e of EN){if(e.state=='dead'||b.hs&&b.hs.has(e))continue;const s=e.T.scale;if(hyp(e.x-b.x,e.z-b.z)<b.r+e.T.r&&b.y>e.y-.4&&b.y<e.y+(e.lift||0)+2*s){if(b.own==1&&canHit(e,PL,b.arena)){hitEnemy(e,b.d*rnd(.95,1.05),b.k=='fire'?20:b.k=='arrow'?8:16,{mag:b.k!='arrow',heavy:b.hv,charged:b.hv,source:b.k=='arrow'?'bow':b.k});G.hs=.04}if(b.k=='wave')(b.hs=b.hs||new Set()).add(e);else{dead=true;break}}}}
+    if(b.own){for(const e of EN){if(e.state=='dead'||b.hs&&b.hs.has(e))continue;const s=e.T.scale;if(hyp(e.x-b.x,e.z-b.z)<b.r+e.T.r&&b.y>e.y-.4&&b.y<e.y+(e.lift||0)+2*s){if(b.own==1&&canHit(e,PL,b.arena)){hitEnemy(e,b.d*rnd(.95,1.05),b.k=='fire'?20:b.k=='arrow'?(b.hv?22:13):16,{mag:b.k!='arrow',heavy:b.hv,charged:b.hv,source:b.k=='arrow'?'bow':b.k});G.hs=.04}if(b.k=='wave')(b.hs=b.hs||new Set()).add(e);else{dead=true;break}}}}
     else if(hyp(me.x-b.x,me.z-b.z)<b.r+.36&&b.y>me.y-.2&&b.y<me.y+(me.mount?2.8:1.9)){if(hurtP(b.d,b.src||b,{prj:1,x:b.x-b.vx,z:b.z-b.vz}))dead=true}}
   if(dead){const k=PRJ.indexOf(b);if(k>=0)PRJ.splice(k,1);if(b.k!='arrow'){burst(b.x,b.y,b.z,14,4,.5,.3,c,2);if(b.k=='fire'||b.k=='ember')snd('boom',b);if(b.k=='rock'){snd('slam',b);groundRing(b.x,b.z,.6,22,[.5,.42,.32,.5],5);const q=hyp(me.x-b.x,me.z-b.z);shake(clamp(.5-q*.025,0,.45));if(!b.own&&q<2.8&&me.y<b.y+2)hurtP(b.d*.6,null,{x:b.x,z:b.z,nb:1})}}}}}
 const haz=o=>{if(NET.sup)return;if(!NET.rx)send({t:'haz',h:{...o,x:r2(o.x),z:r2(o.z),y:r2(o.y||0)}});o.t=0;HZ.push(o)};
@@ -320,7 +320,7 @@ const EV={
  // Una coppia di onde che si espandono dal punto segnato ai piedi del bersaglio.
  tide(e,a){
    const p=tgOf(e);snd('splash',e);
-   for(const dl of[.6,1.65])haz({aff:enemyAffinity[e.type],k:'ring',x:p.x,z:p.z,sp:7.5,R:16,r:0,dl,d:e.dm*a.d,c:e.T.col})
+   for(const dl of[.85,1.9])haz({aff:enemyAffinity[e.type],k:'ring',x:p.x,z:p.z,sp:7.5,R:16,r:0,dl,d:e.dm*a.d,c:e.T.col})
  },
  // Frattura in avanti. In seconda fase si aprono anche due rami laterali.
  fissure(e,a){

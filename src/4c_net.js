@@ -170,7 +170,7 @@ function parryE(e,p=PL){
   if(!canHit(e,p)||e.state!='atk'||!e.clip?.hit||e.atk?.nb||e.parried===e.an)return 0;
   if(hyp(e.x-p.x,e.z-p.z)>e.clip.hit[2]*e.T.scale*(e.T.reach||1)+1.5)return 0;
   e.parried=e.an;
-  return breakPoise(e,e.T.boss?55:999)
+  return breakPoise(e,e.T.boss?42:999)
 }
 
 /* ---------- posizione e posa dei compagni ---------- */

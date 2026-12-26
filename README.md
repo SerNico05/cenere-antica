@@ -21,14 +21,36 @@ Per posizioni di armi, boss e oggetti c'è la wiki: scarica [`wiki-cenere-antica
 - Combo, colpi caricati, schivata, parata perfetta, colpo critico, magia
 - Livelli, forgia, talismani, cavalcatura, nuovo ciclo più difficile
 - Gioco in gruppo da 2 a 4 persone, con chat scritta e vocale
-- Sette brani strumentali originali, suoni del meteo ed effetti sincronizzati con le scene
+- Diciannove brani strumentali originali, suoni del meteo ed effetti sincronizzati con le scene
 - Ombre che seguono il sole e la luna, foschia nelle valli e luci che reagiscono agli attacchi
 
 ## Audio
 
 In **Opzioni** puoi regolare separatamente il volume generale, gli effetti, l’ambiente e la musica. Il volume generale conserva il valore salvato nelle versioni precedenti.
 
-Di notte e nei sotterranei cambia il tema di esplorazione. Negli scontri con i boss entrano le percussioni. Ognuno dei tre finali ha un brano dedicato.
+Ogni regione ha il suo tema di esplorazione. Quando attraversi il confine i brani si sovrappongono per 1,8 secondi. Il passaggio dal giorno alla notte lascia proseguire il brano. Il vecchio tema diurno accompagna la Piana dei Caduti e quello notturno il Lago delle Voci. Le Catacombe del Vespro, le Grotte di Vetro, le Radici del Rogo e l’Ossario del Gelo condividono un unico tema.
+
+| Esplorazione | Tema | Durata |
+| --- | --- | --- |
+| Piana dei Caduti | [Il risveglio](src/audio/fields.mp3) | 43 s |
+| Palude di Morgh | [Il respiro del fango](src/audio/morgh.mp3) | 56 s |
+| Rovine di Vael | [Le case vuote](src/audio/vael.mp3) | 1 min 20 s |
+| Rocca Cinerea | [La guardia del trono](src/audio/rocca.mp3) | 1 min |
+| Bosco Muto | [Fra i rami](src/audio/bosco.mp3) | 1 min |
+| Lago delle Voci | [Riflessi di luna](src/audio/moon.mp3) | 35 s |
+| Falesie di Scoria | [Ferro e brace](src/audio/scoria.mp3) | 1 min |
+| Saline di Mirra | [Dov’era il mare](src/audio/mirra.mp3) | 1 min |
+| Alture dell’Aurora | [Il crinale di vetro](src/audio/aurora.mp3) | 48 s |
+| Sotterranei | [Sotto la pietra](src/audio/abissi.mp3) | 1 min |
+
+| Boss | Tema | Durata |
+| --- | --- | --- |
+| Ulmarg, Bestia del Muschio | [Il battito delle radici](src/audio/ulmarg.mp3) | 1 min |
+| Serin, Lama della Luna | [Valzer della luna spezzata](src/audio/serin.mp3) | 1 min 12 s |
+| Tre Giurati | [Tre lame, un giuramento](src/audio/giurati.mp3) | 1 min 12 s |
+| Aldren, Re di Cenere | [L’ultima corona](src/audio/aldren.mp3) | 1 min 15 s |
+
+Quando finisce la scena introduttiva, parte il tema del boss. Il volume cresce a ogni cambio di fase e il brano continua senza ripartire. In cooperativa ascolti la battaglia solo se partecipi allo scontro nell’arena. Gli altri boss mantengono il tema di battaglia comune. Ognuno dei tre finali ha un brano dedicato.
 
 La pioggia segue l’intensità del temporale. Il tuono arriva dopo il lampo, dalla direzione del fulmine. Nella neve si alza il vento, sott’acqua i suoni esterni si attutiscono e vicino ai falò accesi si sente la legna crepitare.
 
@@ -94,7 +116,7 @@ In acqua alta nuoti automaticamente. Tieni premuto **Shift** per scendere e **F*
 
 ## Combattimento
 
-Ogni colpo, anche in combo, e ogni schivata richiedono tutto il vigore previsto. La barra lampeggia in arancione se manca vigore. La schivata ti protegge per i primi 0,34 secondi. Per una parata perfetta premi la guardia negli ultimi 0,16 secondi prima dell’impatto. Rilascia il comando prima di riprovare.
+Ogni colpo, anche in combo, e ogni schivata richiedono tutto il vigore previsto. La barra lampeggia in arancione se manca vigore. La schivata ti protegge per i primi 0,33 secondi in peso leggero, 0,28 in medio e 0,24 in pesante. Per una parata perfetta premi la guardia negli ultimi 0,16 secondi prima dell’impatto. Rilascia il comando prima di riprovare.
 
 In gruppo i nemici da mischia provano ad aggirarti. Anche in solitaria, dopo una breve interruzione possono reagire ai colpi successivi. Spezzare la postura li stordisce e apre la strada al colpo critico.
 
@@ -318,7 +340,7 @@ node test/voce.mjs
 
 Con `node test/solo.mjs --duelli` puoi confrontare il bilanciamento su otto combattimenti per ciascuno dei quattro boss di prova. Il bot usa armi e livelli prestabiliti, senza armatura. Il rapporto indica vittorie, colpi subiti e durata di ogni scontro.
 
-La prova in solitaria decodifica i 17 file audio nel browser, controlla il ritardo del tuono e verifica i 42 effetti delle scene, anche quando salti una sequenza.
+La prova in solitaria decodifica i 29 file audio nel browser e verifica le nove zone, i quattro sotterranei e i cambi di tema ai confini. Controlla i quattro temi dei boss, la continuità fra le fasi e il ritorno a Vael dopo Serin. Verifica il ritardo del tuono e i 42 effetti delle scene anche quando salti una sequenza.
 
 La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 36 inquadrature su due profili grafici, le scelte al trono e la galleria dei finali. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
 

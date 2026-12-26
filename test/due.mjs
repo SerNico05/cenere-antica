@@ -132,7 +132,9 @@ try{
  await go(C,vesper.x,vesper.z+5,Math.PI);await W(850);
  if(!await C.ev(`return G.boss?.bid=='oswin'&&PL.inA`))throw Error('Oswin assente');
  if(!await H.ev(`return !G.boss&&activeBoss()`))throw Error('Arena di un altro piano');
- await C.ev(`hitEnemy(G.boss,5000,0)`);await W(650);
+ // Calcola il numero di colpi sulla vita in cooperativa, rispettando il limite per colpo dell'ospite.
+ const defeatBoss=`const e=G.boss;for(let hp=e.mhp;hp>0;hp-=5000)hitEnemy(e,5000,0)`;
+ await C.ev(defeatBoss);await W(650);
  for(const p of [H,C])if(!await p.ev(`return S.f.talBell&&WF('oswin')`))throw Error('Premio di Oswin');
  await go(C,vesper.x,vesper.z,0);
  if(!await C.ev(`G.near=findNear();interact();return !depthAt(PL.x)`))throw Error('Ritorno in superficie');
@@ -143,7 +145,7 @@ try{
  for(const p of [H,C])await p.ev('PL.inv=10');
  await W(900);await H.ev('changeHour(5.996)');await W(850);
  for(const p of [H,C])if(!await p.ev(`return !isNight()&&G.boss?.bid=='nivara'&&PL.inA&&arenaAt(PL)===ARENAS.nivara`))throw Error('Eclissi interrotta all’alba');
- await C.ev('hitEnemy(G.boss,5000,0)');await W(700);
+ await C.ev(defeatBoss);await W(700);
  for(const p of [H,C])if(!await p.ev(`return !G.boss&&S.f.talMoon&&WF('nivara')&&!arenaAt(PL)`))throw Error('Vittoria su Nivara');
  log('alba in arena','ok');
  // Il bersaglio, le zone pericolose e il bottino devono coincidere anche ai nuovi confini.
@@ -155,7 +157,7 @@ try{
    await H.ev(`G.boss.hp=G.boss.mhp*.5;G.boss.cd=3;G.boss.state='chase'`);
    await W(980);
    for(const p of [H,C])if(!await p.ev(`return G.boss?.ph2&&HZ.some(h=>h.k=='${kind}')`))throw Error('Attacco di '+id);
-   await C.ev('hitEnemy(G.boss,5500,0)');await W(750);
+   await C.ev(defeatBoss);await W(750);
    for(const p of [H,C])if(!await p.ev(`return !G.boss&&S.f.${reward}&&WF('${id}')`))throw Error('Ricompensa di '+id)
  }
  log('Saline e Alture in gruppo','ok');
@@ -164,9 +166,9 @@ try{
  for(const p of [H,C])await p.ev('PL.inv=12');
  await W(1200);
  if(!await H.ev("return PL.inA&&G.boss?.bid=='malcor'")||!await C.ev("return PL.inA&&G.boss?.bid=='soren'"))throw Error('Arene separate');
- await C.ev("hitEnemy(G.boss,5000,0)");await W(700);
+ await C.ev(defeatBoss);await W(700);
  if(!await H.ev("return G.boss?.bid=='malcor'&&PL.inA&&S.f.talRime"))throw Error('Combattimento di Malcor interrotto');
- await H.ev('hitEnemy(G.boss,5000,0)');await W(750);
+ await H.ev(defeatBoss);await W(750);
  for(const p of [H,C])if(!await p.ev("return !G.boss&&S.f.talRoot&&S.f.talRime&&WF('malcor')&&WF('soren')"))throw Error('Bottino dei due regni');
  log('Radici e Ossario in parallelo','ok');
  // La scelta del singolo giocatore non deve fermare il compagno.

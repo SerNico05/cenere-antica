@@ -17,7 +17,7 @@ try{
  const X=await open('quinto',9367);log('posti',await H.ev(`pause();const r=MI.items.map(i=>i.t+(i.r?' ('+i.r+')':'')+(i.off?' [no]':''));return r`));await unisci(H,X,'Quinto');log('quinto rifiutato',[await X.ev(say),await H.ev('return RPS.length')]);X.c('Browser.close');await H.ev('if(MI)closeMenu()');
  const A=[H,...C],all=async q=>{const r=[];for(const p of A)r.push(await p.ev(q));return r};await W(1500);
  log('chi vede chi',await all(`return RPS.map(r=>r.pid+r.name+(r.ok?'':'!')).join(' ')+' | io '+NET.me`));log('cervo condiviso',await all('return S.f.elk'));
- log('boss vita x4',await H.ev(`return [eById(203).mhp/2700,eById(0).mhp/95]`));
+ log('boss vita x4',await H.ev(`return [eById(203).mhp/ET.king.hp,eById(0).mhp/95]`));
  await H.ev('mapT()');
  const pos=[[0,160],[2,158],[-2,158],[1,155]];for(let i=0;i<4;i++)await A[i].ev(`PL.x=${pos[i][0]};PL.z=${pos[i][1]};PL.y=hAt(PL.x,PL.z);G.cy=PL.yaw=Math.PI;G.cp=.22;updEnv(0,1)`);await C[0].ev(`S.wps.push('gs');S.wp='gs'`);await C[2].ev(`mountT()`);await W(1500);
  const mapOk=await H.ev(`

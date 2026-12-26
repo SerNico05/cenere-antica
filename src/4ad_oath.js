@@ -6,23 +6,23 @@ const oathRoles=[
   {type:'triadBlade',dx:1,dz:5,id:290},
   {type:'triadStaff',dx:1,dz:-7,id:291}
 ];
-const oathBase={hp:2280,sp:2.9,run:6.3,turn:5.2,poise:105,rest:[.65,1.12],boss:1,hyper:1,xp:0};
-ET.triad={...oathBase,n:'I Tre Giurati',xp:4800,scale:1.43,r:.61,poise:152,col:oathGold,two:1,
+const oathBase={hp:3450,sp:3,run:6.5,turn:5.4,poise:145,rest:[.52,.95],boss:1,hyper:1,xp:0};
+ET.triad={...oathBase,n:'I Tre Giurati',xp:4800,scale:1.43,r:.61,poise:205,col:oathGold,two:1,
   A:[
-    {c:'gs1',s:.85,d:68,g:2.6},
-    {c:'thrust',s:.78,d:63,g:6.1},
-    {c:'invoke',s:.97,d:47,ev:[[.74,'oathBells']]},
-    {c:'spin',s:.77,d:69,g:1.6},
-    {c:'leap',s:.87,d:80,kb:1,ev:[[.96,'oathPulse']]},
-    {c:'thrust',s:1.04,d:58,g:7,ch:3,cp:.88},
-    {c:'invoke',s:.93,d:46,ev:[[.68,'oathPulse'],[.93,'oathBells']]},
+    {c:'gs1',s:.88,d:78,g:2.6},
+    {c:'thrust',s:.81,d:73,g:6.1},
+    {c:'invoke',s:.98,d:54,ev:[[.74,'oathBells']]},
+    {c:'spin',s:.8,d:80,g:1.6},
+    {c:'leap',s:.9,d:92,kb:1,ev:[[.96,'oathPulse']]},
+    {c:'thrust',s:1.06,d:68,g:7,ch:3,cp:.9},
+    {c:'invoke',s:.95,d:54,ev:[[.68,'oathPulse'],[.93,'oathBells']]},
     {c:'invoke',s:.91,d:0}
   ]};
-ET.triadBlade={...oathBase,oathGuard:1,n:'Kael, Ombra della Corona',scale:1.19,r:.44,run:7.6,turn:6.4,col:oathRed,
-  A:[{c:'slash1',s:.87,d:43,g:2.3,ch:1,cp:.8},{c:'slash2',s:.84,d:45,g:1.9},
-    {c:'thrust',s:.82,d:56,g:6.4},{c:'spin',s:.79,d:54,g:1.8}]};
+ET.triadBlade={...oathBase,oathGuard:1,n:'Kael, Ombra della Corona',scale:1.19,r:.44,run:7.8,turn:6.6,col:oathRed,
+  A:[{c:'slash1',s:.9,d:50,g:2.3,ch:1,cp:.84},{c:'slash2',s:.87,d:52,g:1.9},
+    {c:'thrust',s:.85,d:65,g:6.4},{c:'spin',s:.82,d:62,g:1.8}]};
 ET.triadStaff={...oathBase,oathGuard:1,n:'Liora, Voce del Rintocco',scale:1.29,r:.45,col:[1,.92,.6],hov:.18,
-  A:[{c:'invoke',s:.89,d:44,ev:[[.7,'oathBells']]},{c:'invoke',s:.91,d:39,ev:[[.77,'oathPulse']]}]};
+  A:[{c:'invoke',s:.91,d:52,ev:[[.7,'oathBells']]},{c:'invoke',s:.93,d:46,ev:[[.77,'oathPulse']]}]};
 const cloister=ARENAS.triad;
 BOSS.triad={a:'triad',x:cloister.x+oathRoles[0].dx,z:cloister.z+oathRoles[0].dz,seal:'Sigillo del Giuramento'};
 const sealIds=Object.keys(BOSS).filter(id=>BOSS[id].seal);

@@ -15,16 +15,16 @@ Object.assign(ET,{
   frostkin:{n:'Spettro di Brina',hp:185,sp:1.95,run:5.1,sight:20,poise:38,xp:220,scale:1.08,r:.41,turn:5.4,rest:[.68,1.45],col:[.6,.94,1],
     A:[{c:'poke',s:.82,d:52,w:3,g:1.8,ch:1,cp:.65},{c:'lunge',s:.78,d:68,w:2,g:4.6,r:7.5},
        {c:'invoke',s:.92,d:48,w:2,m:4,r:18,ev:[[.65,'iceLance']]}]},
-  malcor:{n:'Malcor, Cuore delle Radici',hp:1680,sp:2.1,run:5.2,poise:145,xp:3200,scale:1.52,r:.64,w:1.22,turn:3.9,rest:[.64,1.34],two:1,hyper:1,boss:1,col:[1,.42,.12],
-    A:[{c:'gs1',s:.76,d:74,w:3,g:2.1,ch:1,cp:.68},{c:'gs2',s:.78,d:70,w:2,g:1.8},
-       {c:'slam',s:.78,d:92,w:2.5,g:1.8,kb:1,nb:1,ev:[[.62,'rootBurst']]},
-       {c:'invoke',s:.9,d:66,w:2.6,r:24,ev:[[.65,'emberCross']]},
-       {c:'stomp',s:.82,d:76,w:2.4,r:22,ph:1,ev:[[.58,'rootBurst'],[.72,'emberCross']]}]},
-  soren:{n:'Soren, Principe del Gelo',hp:1820,sp:2.55,run:6.3,poise:138,xp:3500,scale:1.46,r:.58,w:1.1,turn:5.3,rest:[.58,1.26],hyper:1,boss:1,dodge:.24,col:[.62,.94,1],
-    A:[{c:'poke',s:.84,d:60,w:3,g:2.2,ch:1,cp:.7},{c:'spin',s:.8,d:68,w:2,g:1.7},
-       {c:'lunge',s:.85,d:82,w:3.2,g:6.4,m:3.2,r:11},
-       {c:'invoke',s:.92,d:58,w:2.8,r:25,ev:[[.6,'iceLance']]},
-       {c:'stomp',s:.84,d:68,w:2.5,r:22,ph:1,ev:[[.56,'frostRing'],[.8,'iceLance']]}]}
+  malcor:{n:'Malcor, Cuore delle Radici',hp:2650,sp:2.2,run:5.4,poise:195,xp:3200,scale:1.52,r:.64,w:1.22,turn:4.1,rest:[.5,1.08],two:1,hyper:1,boss:1,col:[1,.42,.12],
+    A:[{c:'gs1',s:.79,d:86,w:3,g:2.1,ch:1,cp:.72},{c:'gs2',s:.81,d:82,w:2,g:1.8},
+       {c:'slam',s:.81,d:106,w:2.5,g:1.8,kb:1,nb:1,ev:[[.62,'rootBurst']]},
+       {c:'invoke',s:.92,d:76,w:2.6,r:24,ev:[[.65,'emberCross']]},
+       {c:'stomp',s:.85,d:88,w:2.4,r:22,ph:1,ev:[[.58,'rootBurst'],[.72,'emberCross']]}]},
+  soren:{n:'Soren, Principe del Gelo',hp:2850,sp:2.65,run:6.5,poise:195,xp:3500,scale:1.46,r:.58,w:1.1,turn:5.5,rest:[.46,1.02],hyper:1,boss:1,dodge:.28,col:[.62,.94,1],
+    A:[{c:'poke',s:.86,d:70,w:3,g:2.2,ch:1,cp:.74},{c:'spin',s:.83,d:80,w:2,g:1.7},
+       {c:'lunge',s:.88,d:95,w:3.2,g:6.4,m:3.2,r:11},
+       {c:'invoke',s:.94,d:68,w:2.8,r:25,ev:[[.6,'iceLance']]},
+       {c:'stomp',s:.86,d:78,w:2.5,r:22,ph:1,ev:[[.56,'frostRing'],[.8,'iceLance']]}]}
 });
 
 Object.assign(INAME,{

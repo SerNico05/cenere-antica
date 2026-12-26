@@ -108,7 +108,7 @@ function gearStats(g,tem){
     hp:(set=='iron'?36:0)+(has('bloom')?42:0),st:set=='reed'?14:0,fp:(set=='moon'?18:0)+(has('well')?24:0),
     regen:full&&set=='reed'?1.2:1,heal:set=='frost'?.1:0,parry:full&&set=='frost'?12:0,
     guard:(full&&set=='iron'?.7:1)*(has('wall')?.75:1),
-    roll:[.85,1,1.25][weight]*(has('wind')?.85:1),travel:[1.1,1,.84][weight],
+    roll:[.85,1,1.25][weight]*(has('wind')?.85:1),travel:[1.1,1,.84][weight],inv:[.33,.28,.24][weight],
     magic:1+(full&&set=='moon'?.16:0)+(has('ember')?.12:0),
     crit:1+(full&&set=='thorn'?.25:0)+(has('fang')?.2:0),
     poise:1+(full&&set=='coal'?.25:0)+(has('anvil')?.18:0),
