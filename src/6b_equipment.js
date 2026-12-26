@@ -74,10 +74,12 @@ function buildPanel(title,sub,items,back){
         (diff?base[i]+' → ':'')+v+unit+'</b></div>'
     }).join('');
     const set=ARMOR[s.set],runes=b.gear.runes.filter(Boolean).map(id=>RUNES[id].n);
+    const wards=Object.entries(s.wards).map(([k,v])=>AILMENTS[k].n+' −'+v+'%');
     panel.querySelector('.perks').textContent=[
       s.label+' · Leggero fino a 7 · Medio fino a '+s.limit,
       set?set.n+' · '+(s.full?'3/3':'2/3')+'\n'+set.two+(s.full?' · '+set.three:''):'Nessun bonus di completo',
-      runes.length?runes.join('  /  '):'Nessuna runa incisa'
+      runes.length?runes.join('  /  '):'Nessuna runa incisa',
+      wards.length?'Accumulo · '+wards.join(' · '):'Nessuna resistenza alle alterazioni'
     ].join('\n');
     panel.querySelector('p').textContent=it.note||'La difesa riduce i danni subiti. Il peso cambia il costo e la distanza della schivata.'
   }
@@ -92,6 +94,8 @@ function gearMenu(back,edit=true){
     {t:'Completi',r:armor.every(id=>id==armor[0])?ARMOR[armor[0]].n:'Misto',f:()=>chooseGear(-1,home,edit)},
     ...slots,
     {t:'Armi',r:WPN[S.wp].n,f:()=>kitWeapons(home,edit)},
+    {t:'Alterazioni',r:'Effetti e resistenze',f:()=>statusGuide(home),
+      note:'A 100% scatta l’effetto. Le resistenze dell’armatura rallentano l’accumulo. La fiaschetta lo azzera prima che si attivi.'},
     {t:'Build salvate',r:S.builds.filter(Boolean).length+' / 3',f:()=>buildSlots(home,edit)},
     {t:'Ridistribuisci punti',r:'Livello '+lvl(),off:!edit||lvl()==1,f:()=>respec(home,currentBuild(),true),
       note:'Al falò puoi riassegnare gratis i punti dei livelli già acquistati. Conferma solo quando sei soddisfatto.'}
@@ -129,7 +133,7 @@ function kitWeapons(back,edit){
   buildPanel('Armi della build','Con {swap} passi all’arma precedente.',S.wps.map(wp=>{
     const b=currentBuild(),same=S.wp==wp;if(!same){b.wp2=S.wp;b.wp=wp}
     return {t:WPN[wp].n,r:same?'In uso':wp==S.wp2?'{swap}':wDmg(wp)+' danni',off:!edit||same,
-      note:WPN[wp].d,preview:same?null:b,f:()=>{wearBuild(b);back()}}
+      note:WPN[wp].d+(weaponAilments[wp]?'\nAccumula '+AILMENTS[weaponAilments[wp][0]].n.toLowerCase()+'.':''),preview:same?null:b,f:()=>{wearBuild(b);back()}}
   }),back)
 }
 function buildSlots(back,edit){

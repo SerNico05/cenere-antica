@@ -32,7 +32,11 @@ try{
   check(MI.title=='Completi'&&MI.i==1&&icons('#menuPad')=='↕ ✕ ○','Anteprima armatura');
   tap(0);check(S.pin?.gear=='reed'&&!ownsGear('reed'),'Segna armatura col controller');
   tap(0);check(!S.pin,'Rimuovi meta armatura');
-  tap(1);tap(1);check(MI.title=='Pausa','Indietro dall’equipaggiamento');
+  tap(1);
+  for(let i=0;i<MI.items.length&&MI.items[MI.i].t!='Alterazioni';i++)tap(13);
+  tap(0);check(MI.title=='Alterazioni'&&icons('#menuPad')=='↕ ✕ ○','Alterazioni col controller');
+  tap(13);tap(0);check(MI.title=='Gelo'&&text('#menu .sub').includes('Lama Lunare'),'Fonti e resistenze');
+  tap(1);tap(1);tap(1);check(MI.title=='Pausa','Indietro dall’equipaggiamento');
   for(let i=0;i<MI.items.length&&MI.items[MI.i].t!='Comandi';i++)tap(13);
   tap(0);check(MI.title=='Comandi'&&text('#menu .sub').includes('Create')&&!text('#menu .sub').includes('WASD'),'Comandi PlayStation');
   keyboard();check(text('#menu .sub').includes('WASD'),'Aiuto passa a PC');

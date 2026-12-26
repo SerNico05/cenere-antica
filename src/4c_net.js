@@ -1,7 +1,7 @@
 /* ===== CO-OP FINO A 4: WebRTC diretto, nessun server di gioco =====
    Chi ospita simula il mondo e i nemici, gli altri si collegano a lui e lui ripassa i messaggi.
    Ognuno calcola da se i danni che subisce, cosi schivate e parate rispondono subito. */
-const NVER=18,MAXP=4;
+const NVER=19,MAXP=4;
 const NET={on:0,cl:0,me:0,peers:[],pend:null,sup:0,rx:0,wf:{},ng:0,q:0,rq:-1,tS:0,tP:0,tG:0,em:new Map(),wk:null};
 const RPS=[];// compagni: 0 chi ospita, 1..3 gli altri
 const WF=k=>NET.cl?NET.wf[k]:S.f[k];
@@ -155,7 +155,7 @@ function netMsg(m,L){
    case'hit':if(e&&from.ok&&fin(m.d,m.po)&&canHit(e,from)){
      if(m.crit&&e.critBy!==from)return;
      if(rnd()<.6)e.tg=from;
-     hitEnemy(e,clamp(m.d,0,6000),clamp(m.po,0,400),{by:from,heavy:m.h,mag:m.m,crit:m.crit})
+     hitEnemy(e,clamp(m.d,0,6000),clamp(m.po,0,400),{by:from,heavy:m.h,mag:m.m,crit:m.crit,charged:!!m.charged,source:typeof m.source=='string'?m.source:undefined})
    }return;
    case'parry':if(e&&from.ok)parryE(e,from);return;
    case'crit':if(e&&from.ok)claimCrit(e,from);return;
@@ -186,13 +186,13 @@ function updRP(r,dt){const n=r.net;if(!r.ok||!n)return;n.t+=dt;r.time+=dt;if(n.t
 /* ---------- nemici: chi ospita manda, l'altro segue ---------- */
 const SNM=['idle','home','chase','wait','atk','stag','stun','dead'];
 function sendS(to){const RP=to.r,L=[];for(const e of EN){if(e.far&&!e.act)continue;const d=hyp(e.x-RP.x,e.z-RP.z);if(d>105&&!e.act)continue;L.push([e.act?-1:d,e])}L.sort((a,b)=>a[0]-b[0]);
-  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)|(e.ph3?16:0)|(e.lit?32:0)])})}
+  put(to.st,{t:'s',q:++NET.q,clock:r3(S.time),hour:S.hour,w:WKEYS.filter(k=>S.f[k]),e:L.slice(0,36).map(([,e])=>[e.id,r2(e.x),r2(e.y),r2(e.z),r2(e.yaw),Math.round(e.hp),Math.round(e.mhp),SNM.indexOf(e.state),e.clip?e.clip.name:0,r3(e.ct),r2(e.as||1),r2(e.spd||0),r2(e.mf===undefined?1:e.mf),r2(e.ms||0),e.atk?e.T.A.indexOf(e.atk):-1,e.an||0,(e.seen?1:0)|(e.act?2:0)|(e.ph2?4:0)|(e.critD?8:0)|(e.ph3?16:0)|(e.lit?32:0),...packAilments(e)])})}
 function gotS(m){if(m.q<=NET.rq||!Array.isArray(m.e))return;NET.rq=m.q;if(fin(m.hour)&&m.hour>=0&&m.hour<24)changeHour(m.hour);if(fin(m.clock))NET.clockOffset=m.clock-S.time;const now=performance.now();for(const k of m.w)if(WKEYS.includes(k))NET.wf[k]=1;GATE.on=!NET.wf.gate;
   for(const a of m.e){const id=a[0],ty=typeOf(id),st=SNM[a[7]];if(!ty||!st||!fin(...a.slice(1,8),...a.slice(9)))continue;let e=NET.em.get(id);
     if(e&&e.state=='dead'&&st!='dead'){EN.splice(EN.indexOf(e),1);NET.em.delete(id);e=null}
     if(st=='dead'){if(e)e.sT=now;continue}
     if(!e){e=spawnE(ty,a[1],a[3]);e.id=id;if(ty in BOSS)e.bid=ty;else if(ET[ty].oathGuard)e.bid='triad';e.x=a[1];e.y=a[2];e.z=a[3];e.yaw=a[4];e.hp=a[5];EN.push(e);NET.em.set(id,e)}
-    e.sT=now;e.n=[a[1],a[2],a[3],a[4]];if(a[5]<e.hp-1&&!(now-(e.mine||0)<450)){e.flash=.16;e.barT=5;burst(e.x,e.y+1.1*min(e.T.scale,2),e.z,8,3.4,.5,.16,FXD.blood,9,.8);snd('hit',e)}e.hp=a[5];e.mhp=a[6];
+    readAilments(e,a);e.sT=now;e.n=[a[1],a[2],a[3],a[4]];if(a[5]<e.hp-1&&!(now-(e.mine||0)<450)){e.flash=.16;e.barT=5;burst(e.x,e.y+1.1*min(e.T.scale,2),e.z,8,3.4,.5,.16,FXD.blood,9,.8);snd('hit',e)}e.hp=a[5];e.mhp=a[6];
     const c=Object.hasOwn(CL,a[8])?CL[a[8]]:null,f=a[16],was=e.state;if(st!=was||c!==e.clip||a[15]!==e.an){e.state=st;e.clip=c;e.ct=a[9];if(a[15]!==e.an){e.an=a[15];e.hit=0;e.sn=0}if(st=='stun'&&was!='stun'){snd('break',e);burst(e.x,e.y+1.2*e.T.scale,e.z,24,5,.6,.18,FXD.spark);if(hyp(e.x-PL.x,e.z-PL.z)<5+e.T.r)toast('Postura spezzata! Premi {use} per il colpo critico',2.2)}}
     else if(abs(a[9]-e.ct)>.14)e.ct=a[9];else e.ct=lerp(e.ct,a[9],.15);
     e.as=a[10];e.spd=a[11];e.mf=a[12];e.ms=a[13];e.atk=e.T.A[a[14]]||null;if(f&1&&!e.seen&&!e.T.boss)snd(e.T.q?'growl':'alert',e);e.seen=f&1;e.critD=f&8;
@@ -214,7 +214,7 @@ function pickTg(e,dt){if(!RPS.length)return PL;e.tgT=(e.tgT||0)-dt;const a=arena
   // i boss ogni tanto cambiano bersaglio, cosi nessuno resta al sicuro
   if(e.T.boss&&rnd()<.3){const L=[PL,...RPS].filter(q=>(q===PL||q.ok)&&q.state!='dead'&&eligible(q)&&hyp(q.x-e.x,q.z-e.z)<26);if(L.length)b=L[rnd(L.length)|0]}e.tg=b;e.tgT=e.T.boss?rnd(2,5):1.3}return e.tg}
 function anyIn(a,pad){const q=p=>p.state!='dead'&&inside(a,p,pad);return q(PL)||RPS.some(r=>r.ok&&q(r))}
-function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.poLock=e.critD=e.bl=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;if(e.type=='triad')restoreOath(e);clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
+function resetBoss(e){const b=BOSS[e.bid];e.act=e.seen=e.ph2=e.growth=0;e.hp=e.mhp;e.po=e.maxPo;e.ail=null;e.poLock=e.critD=e.poT=0;e.critBy=null;e.x=b.x;e.z=b.z;e.y=hAt(b.x,b.z);e.lift=0;e.tg=null;for(const q of EN)if(q.add&&e.bid=='fenra'){q.gone=1;q.state='dead'}setSt(e,'idle');if(G.boss===e)G.boss=null;if(e.type=='triad')restoreOath(e);clearEncounter(e.bid);if(e.T.night&&!isNight())dismissNight(e)}
 function eHit(e){const a=e.atk,c=e.clip,p=PL,T=e.T;if(e.state!='atk'||!a||!a.d||!c||!c.hit||e.hit||e.ct<c.hit[0]||e.ct>c.hit[1])return;const dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz);
   if(d<c.hit[2]*T.scale*(T.reach||1)+p.T.r&&(!depthAt(p.x)||losClear(p.x,p.y+1,p.z,e.x,e.y+1,e.z))&&abs(p.y-e.y-(e.lift||0)*.6)<1.5*T.scale+.5&&(d<T.r+.5||abs(angDiff(e.yaw,Math.atan2(dx,dz)))<c.hit[3])&&hurtP(a.d*e.dm*rnd(.94,1.06),e,{kb:a.kb,nb:a.nb}))e.hit=1}
 function pushP(e,p){if(p.state=='roll'||p.state=='dead'||e.lift>.4||e.bid&&!inside(arenaOf(e),p))return;const T=e.T,big=T.boss||T.scale>2,dx=p.x-e.x,dz=p.z-e.z,d=hyp(dx,dz),m=T.r*.9+p.T.r;if(d>=m||d<.01||p.y>=e.y+1.5*T.scale)return;const q=m-d;let k=NET.cl||big?1:.3;if(p!==PL){if(big)return;k=0}e.x-=dx/d*q*(1-k);e.z-=dz/d*q*(1-k);if(p===PL){p.x+=dx/d*q*k;p.z+=dz/d*q*k}}

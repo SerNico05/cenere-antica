@@ -65,7 +65,7 @@ EV.broadside=function(e,a){
       const u=side*(rows-1-i)*3.1,v=j*3.1;
       const x=p.x+u*dz+v*dx,z=p.z-u*dx+v*dz;
       if(e.bid&&!inside(ARENAS.salmar,{x,z}))continue;
-      haz({k:'pillar',x,z,y:hAt(x,z),R:1.62,dl:.76+i*.19+(side<0?.94:0),d:e.dm*a.d,c:e.T.col})
+      haz({aff:enemyAffinity[e.type],k:'pillar',x,z,y:hAt(x,z),R:1.62,dl:.76+i*.19+(side<0?.94:0),d:e.dm*a.d,c:e.T.col})
     }
   }
 };
@@ -83,7 +83,7 @@ EV.weave=function(e,a){
       if(!R)continue;
       x=arena.x+off*dz;z=arena.z-off*dx
     }
-    haz({k:'thread',x,z,R,angle,width:e.bid?.94:.64,dl:1.26+(e.ph2?i%2*.6:0),d:e.dm*a.d,c:e.T.col})
+    haz({aff:enemyAffinity[e.type],k:'thread',x,z,R,angle,width:e.bid?.94:.64,dl:1.26+(e.ph2?i%2*.6:0),d:e.dm*a.d,c:e.T.col})
   }
 };
 function updateFrostThread(h,p,air){
@@ -92,7 +92,7 @@ function updateFrostThread(h,p,air){
     h.hit=1;
     const dx=cos(h.angle),dz=sin(h.angle),x=p.x-h.x,z=p.z-h.z;
     if(abs(x*dx+z*dz)<h.R+.25&&abs(x*dz-z*dx)<h.width+.18&&air<1.6)
-      hurtP(h.d,null,{x:h.x,z:h.z,nb:1});
+      hurtP(h.d,null,{aff:h.aff,x:h.x,z:h.z,nb:1});
     for(let i=-h.R;i<h.R;i+=1.2){
       const X=h.x+i*dx,Z=h.z+i*dz;
       emit(X,hAt(X,Z),Z,0,6,0,.4,.7,...h.c)

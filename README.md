@@ -100,6 +100,20 @@ In gruppo i nemici da mischia provano ad aggirarti. Anche in solitaria, dopo una
 
 I boss passano alla seconda fase sotto il 60% della vita. I Tre Giurati conservano le due transizioni al 65% e al 30% e si alternano più rapidamente.
 
+### Alterazioni
+
+Apri **Equipaggiamento → Alterazioni** per consultare le tue resistenze. A sinistra vedi l’accumulo sul personaggio, a destra quello del bersaglio. La freccia ↓ segnala una resistenza, ↑ una debolezza. Al 100% parte l’effetto e la barra mostra i secondi residui.
+
+| Effetto | Conseguenza | Come infliggerlo | Armatura protettiva |
+| --- | --- | --- | --- |
+| Veleno | Perdita di vita per 8 s | Lancia del Guado, Arco del Cacciatore | Sentinella del Guado, Cacciatore di Spine |
+| Gelo | Movimento rallentato del 25% per 5 s. Recuperi il 35% di vigore in meno. I nemici gelati sferrano i nuovi attacchi più lentamente | Lama Lunare | Cantore di Brina |
+| Sanguinamento | Danno immediato, poi 3 s di immunità al sanguinamento | Zanne Gemelle, Alabarda della Veglia | Bastione |
+| Bruciatura | Perdita di vita rapida per 4 s | Palla di brace, Spada di Cenere | Cavaliere del Rogo |
+| Corruzione | I colpi subiti infliggono il 20% di danni in più per 7 s | Bastone di Morwen | Astrologo Lunare |
+
+Ogni pezzo indicato riduce l’accumulo del 15%, fino al 45%. Dopo 3 secondi senza nuova esposizione perdi 10 punti di accumulo al secondo. Una fiaschetta azzera le barre ancora in riempimento. Riposare al falò elimina anche gli effetti attivi. In cooperativa tutti contribuiscono alle barre dei nemici. I Tre Giurati condividono le alterazioni e la vita.
+
 ## Equipaggiamento e build
 
 Nella pausa apri **Equipaggiamento** per provare un completo sul modello 3D, confrontare i valori e scegliere **Segna meta** sugli oggetti che ti mancano. Al falò puoi anche indossarli. Per iniziare cerca il forziere nel cimitero a ovest della Cappella del Risveglio e la runa viola poco a nord del falò.
@@ -270,6 +284,7 @@ Lo script ricrea `cenere-antica.html` e `wiki-cenere-antica.html`.
 | `3c_ascension.js` | Trasformazioni dei guardiani in seconda fase |
 | `3d_bestiary.js`, `4ae_bestiary.js` | Modelli, mosse e attacchi delle pattuglie delle sette vie e dei quattro sotterranei |
 | `3e_armor.js`, `4af_gear.js`, `6b_equipment.js` | Armature modulari, rune, inventario, anteprima e build |
+| `4ag_status.js`, `6c_status.js` | Alterazioni, resistenze, indicatori e guida in gioco |
 | `4a_state.js` | Armi, nemici, boss, oggetti, salvataggio |
 | `4b_play.js` | Giocatore, intelligenza dei nemici, telecamera |
 | `4c_net.js` | Gioco in gruppo |
@@ -306,6 +321,8 @@ Con `node test/solo.mjs --duelli` puoi confrontare il bilanciamento su otto comb
 La prova in solitaria decodifica i 17 file audio nel browser, controlla il ritardo del tuono e verifica i 42 effetti delle scene, anche quando salti una sequenza.
 
 La prova in solitaria verifica le pose, le trasformazioni, il meteo, le onde, gli ingressi dei villaggi e i percorsi tra le rovine. Verifica anche le 36 inquadrature su due profili grafici, le scelte al trono e la galleria dei finali. Le opzioni `--scene`, `--pose`, `--meteo` e `--borghi` salvano immagini di queste scene in cartelle temporanee.
+
+La prova delle alterazioni controlla l’accumulo, le resistenze, la durata, i danni e le ricompense. `node test/solo.mjs --alterazioni` salva anche un’immagine delle barre in combattimento in una cartella temporanea.
 
 La prova dell’equipaggiamento controlla raccolta, premi retroattivi, statistiche, salvataggi, anteprime e ridistribuzione dei punti. `node test/solo.mjs --armature` salva le schermate dei completi e dei primi due oggetti in una cartella temporanea. Aggiungi `--wiki` per aggiornare la foto del Bastione e riesegui `python build.py`.
 

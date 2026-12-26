@@ -66,7 +66,8 @@ function hud(dt){const p=PL;
     }
     const q=b.hp/b.mhp;HB.bd=HB.bd<q?q:max(q,HB.bd-dt*.25);sx(bossEl.querySelector('i'),q);sx(bossEl.querySelector('.bar b'),HB.bd);const n=b.barT2>0?b.dmgN:'';if(bossEl._n!==n)bossEl.children[1].textContent=bossEl._n=n}else if(!bossEl.classList.contains('hid')){bossEl.classList.add('hid');HB.bd=1}
   let k=0;for(const e of EN){if(k>=8)break;if(e===b||e.state=='dead'&&!(e.barT2>0)||!(e.barT>0||e===G.lock)||!e.vis)continue;const s=project(e.x,e.y+(e.lift||0)+(e.T.q?1.35:1.95)*e.T.scale,e.z);if(!s)continue;const d=EBS[k++];d.classList.remove('hid');d.style.transform=`translate(${s[0]|0}px,${s[1]|0}px)`;sx(d.children[0],e.hp/e.mhp);const n=e.barT2>0?e.dmgN:'';if(d._n!==n)d.children[1].textContent=d._n=n}for(;k<8;k++)EBS[k].classList.add('hid');
-  mateHud();
+  if(G.lastStatus&&(G.lastStatus.state=='dead'||G.lastStatus.far||!EN.includes(G.lastStatus)))G.lastStatus=null;
+  selfStatus(p);foeStatus(G.lock||G.boss||G.lastStatus);mateHud();
   const L=G.lock,s=L&&project(L.x,L.y+(L.lift||0)+(L.T.q?.8:1.15)*L.T.scale,L.z);lockEl.classList.toggle('hid',!s);if(s)lockEl.style.transform=`translate(${s[0]|0}px,${s[1]|0}px)`;
   if(frameN%3==0){cc.clearRect(0,0,420,34);cc.textAlign='center';const put=(a,f)=>{const o=-angDiff(G.cy,a);if(abs(o)<1.25){cc.globalAlpha=1-abs(o)/1.35;f(210+o*160)}};cc.fillStyle='#0009';cc.globalAlpha=1;cc.fillRect(20,23,380,1);cc.fillStyle='#e9dfc9';cc.font='17px Georgia';for(const[n,a]of[['N',PI],['E',PI/2],['S',0],['O',-PI/2]])put(a,x=>cc.fillText(n,x,18));
     const mk=(x,z,c,r)=>put(Math.atan2(x-p.x,z-p.z),X=>{cc.fillStyle=c;cc.beginPath();cc.moveTo(X,23-r);cc.lineTo(X+r,23);cc.lineTo(X,23+r);cc.lineTo(X-r,23);cc.fill()});for(const f of FIRES)if(S.fires[f.id]&&hyp(f.x-p.x,f.z-p.z)<120)mk(f.x,f.z,'#e8a53c',4);for(const g of goals())mk(g[0],g[1],'#d0453a',6);const mark=(a,c,r)=>{const m=chartTarget(a);if(m)mk(m.x,m.z,c,r)};

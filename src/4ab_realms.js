@@ -40,9 +40,9 @@ Object.assign(EV,{
     const n=e.bid?(e.ph2?8:6):3,r0=e.bid?4.2:2.4;
     for(let i=0;i<n;i++){
       const t=e.yaw+i*TAU/n,x=e.x+sin(t)*r0,z=e.z+cos(t)*r0;
-      haz({k:'pillar',x,z,y:hAt(x,z),R:1.45,dl:.55+(i%2)*.18,d:e.dm*a.d*.75,c:e.T.col})
+      haz({aff:enemyAffinity[e.type],k:'pillar',x,z,y:hAt(x,z),R:1.45,dl:.55+(i%2)*.18,d:e.dm*a.d*.75,c:e.T.col})
     }
-    if(e.bid)haz({k:'ring',x:e.x,z:e.z,r:0,R:15,sp:8.2,dl:.45,d:e.dm*a.d*.65,c:e.T.col})
+    if(e.bid)haz({aff:enemyAffinity[e.type],k:'ring',x:e.x,z:e.z,r:0,R:15,sp:8.2,dl:.45,d:e.dm*a.d*.65,c:e.T.col})
   },
   emberCross(e,a){
     snd('fire',e);
@@ -51,14 +51,14 @@ Object.assign(EV,{
       const t=e.yaw+k*TAU/arms+(e.ph2?PI/6:0);
       for(let j=1;j<=5;j++){
         const x=e.x+sin(t)*j*2.55,z=e.z+cos(t)*j*2.55;
-        haz({k:'pillar',x,z,y:hAt(x,z),R:1.35,dl:.42+j*.14,d:e.dm*a.d*.8,c:e.T.col})
+        haz({aff:enemyAffinity[e.type],k:'pillar',x,z,y:hAt(x,z),R:1.35,dl:.42+j*.14,d:e.dm*a.d*.8,c:e.T.col})
       }
     }
   },
   frostRing(e,a){
     snd('roar',e);
     for(const dl of e.ph2?[.48,1.55]:[.5])
-      haz({k:'ring',x:e.x,z:e.z,r:0,R:18,sp:8.6,dl,d:e.dm*a.d*.82,c:e.T.col})
+      haz({aff:enemyAffinity[e.type],k:'ring',x:e.x,z:e.z,r:0,R:18,sp:8.6,dl,d:e.dm*a.d*.82,c:e.T.col})
   },
   iceLance(e,a){
     snd('cast',e);
@@ -67,7 +67,7 @@ Object.assign(EV,{
       const ang=base+(i-(n-1)/2)*.2;
       shot('moon',e.x+sin(ang)*1.1,e.y+1.5*e.T.scale,e.z+cos(ang)*1.1,ang,0,17,e.dm*a.d*.75,0,.35,{life:3,hom:e.bid?.35:0,src:e})
     }
-    if(e.bid)haz({k:'pillar',x:p.x,y:p.y,z:p.z,R:1.5,dl:.9,d:e.dm*a.d*.85,c:e.T.col})
+    if(e.bid)haz({aff:enemyAffinity[e.type],k:'pillar',x:p.x,y:p.y,z:p.z,R:1.5,dl:.9,d:e.dm*a.d*.85,c:e.T.col})
   }
 });
 

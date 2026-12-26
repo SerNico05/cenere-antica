@@ -47,7 +47,13 @@ try{
  await go(H,-1.2,152,Math.PI);await go(C,1.2,152,Math.PI);await H.ev(`const e=eById(0);e.seen=1`);await W(1200);
  const en=`const e=eById(0);return e?[r2(e.x),r2(e.z),e.state,Math.round(e.hp),e.clip&&e.clip.name]:0`;log('nemico 0 host',await H.ev(en));log('nemico 0 ospite',await C.ev(en));await H.shot('coop_host');await C.shot('coop_ospite');
  // l'ospite colpisce e uccide: ceneri a entrambi
- const s0=[await H.ev('return S.souls'),await C.ev('return S.souls')];await C.ev(`hitEnemy(eById(0),40,5)`);await W(400);log('hp dopo colpo ospite',[await H.ev(`return eById(0).hp`),await C.ev(`return eById(0).hp`)]);await C.ev(`hitEnemy(eById(0),500,5)`);await W(500);
+ const s0=[await H.ev('return S.souls'),await C.ev('return S.souls')];await C.ev(`hitEnemy(eById(0),40,5,{source:'spear'})`);await W(400);log('hp dopo colpo ospite',[await H.ev(`return eById(0).hp`),await C.ev(`return eById(0).hp`)]);
+ const poison="return eById(0)?.ail?.poison?.value";
+ if(await H.ev(poison)!==29||await C.ev(poison)!==29)throw Error('Accumulo da ospite');
+ await H.ev("inflict(eById(0),'poison',75)");await W(450);
+ if(!await C.ev("return afflicted(eById(0),'poison')"))throw Error('Veleno condiviso');
+ log('alterazioni condivise','ok');
+ await C.ev(`hitEnemy(eById(0),500,5)`);await W(500);
  log('ucciso, ceneri',{stato:[await H.ev(`return eById(0).state`),await C.ev(`return eById(0).state`)],prima:s0,dopo:[await H.ev('return S.souls'),await C.ev('return S.souls')]});
  // un nemico puntato sull'ospite lo colpisce davvero
  await go(H,0,176,0);await go(C,6,134,Math.PI);await H.ev(`const e=eById(1);e.x=6;e.z=132;e.seen=1;e.tg=RPS[0];e.tgT=99`);await W(5000);log('danni subiti da ospite',await C.ev(`return [Math.round(PL.hp),mHP()]`));log('host illeso',await H.ev(`return [Math.round(PL.hp),mHP()]`));

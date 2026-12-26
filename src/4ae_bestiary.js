@@ -77,7 +77,7 @@ Object.assign(EV,{
     for(let i=0;i<5;i++){
       const r=3.35+2.25*i,m=markGround(e,e.x+r*sin(e.yaw),e.z+r*cos(e.yaw));
       if(!m)break;
-      haz({...m,k:'pillar',R:1.12,dl:.47+.19*i,d:e.dm*a.d*.67})
+      haz({aff:enemyAffinity[e.type],...m,k:'pillar',R:1.12,dl:.47+.19*i,d:e.dm*a.d*.67})
     }
   },
   trine(e,a){
@@ -86,23 +86,23 @@ Object.assign(EV,{
     const p=tgOf(e);
     for(let i=0;i<3;i++){
       const t=e.yaw+i*TAU/3,m=markGround(e,p.x+1.24*sin(t),p.z+1.24*cos(t));
-      if(m)haz({...m,k:'pillar',R:1.36,dl:.89+.19*i,d:e.dm*a.d})
+      if(m)haz({aff:enemyAffinity[e.type],...m,k:'pillar',R:1.36,dl:.89+.19*i,d:e.dm*a.d})
     }
   },
   knell(e,a){
     snd('slam',e);
-    haz({k:'ring',x:e.x,z:e.z,r:0,R:8.6,sp:6.7,dl:.48,d:e.dm*a.d*.82,c:e.T.col,bounded:1})
+    haz({aff:enemyAffinity[e.type],k:'ring',x:e.x,z:e.z,r:0,R:8.6,sp:6.7,dl:.48,d:e.dm*a.d*.82,c:e.T.col,bounded:1})
   },
   embers(e,a){
     snd('fire',e);
     if(NET.sup)return;
     const p=tgOf(e),m=markGround(e,p.x,p.z);
-    if(m)haz({...m,k:'pool',R:1.65,life:4.25,d:e.dm*a.d})
+    if(m)haz({aff:enemyAffinity[e.type],...m,k:'pool',R:1.65,life:4.25,d:e.dm*a.d})
   },
   graveIce(e,a){
     snd('cast',e);
     if(NET.sup)return;
     const p=tgOf(e),m=markGround(e,p.x,p.z);
-    if(m)haz({...m,k:'pillar',R:1.28,dl:1.27,d:e.dm*a.d*.86})
+    if(m)haz({aff:enemyAffinity[e.type],...m,k:'pillar',R:1.28,dl:1.27,d:e.dm*a.d*.86})
   }
 });

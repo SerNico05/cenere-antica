@@ -55,7 +55,18 @@ html,body{height:100%;overflow:hidden;background:#0b0908;color:#e9dfc9;font-fami
 #menu.title .in{margin:0 auto;text-align:center;width:min(460px,94vw)}
 #menu.title h1{font-size:clamp(40px,7vw,76px);line-height:1.05;text-shadow:0 0 34px #d9782c99}
 #menu.title button{justify-content:center}
-#mate{position:absolute;left:28px;top:76px;font-size:14px}#mate .mt{margin-bottom:7px}#mate .bar{position:relative;left:0;width:150px;height:7px;margin-top:3px}
+#vitals{position:absolute;left:28px;top:77px}
+#mate{font-size:14px}
+#foeAil{position:absolute;right:28px;top:53px}
+.ailments{width:clamp(170px,19vw,236px);font-size:14px;line-height:1.35}
+.ailments header{font-size:13px;color:#e3c88e;letter-spacing:1px;text-align:right;margin-bottom:4px}
+.ailments div{position:relative;background:linear-gradient(90deg,#100e0cd9,#191613ab);margin-bottom:5px;border-left:2px solid currentColor;padding:2px 7px 5px}
+.ailments b{font-weight:normal;float:right;font-variant-numeric:tabular-nums;color:#fff4db}
+.ailments i{position:absolute;bottom:0;left:0;right:0;height:3px;transform-origin:left;background:currentColor}
+.ailments .active i{box-shadow:0 0 7px currentColor}
+.ailments .active{background:#12100fe8}
+@media(max-width:740px){#vitals{left:12px;top:100px}#foeAil{right:12px;top:100px}.ailments{width:min(43vw,185px);font-size:12px}}
+#mate .mt{margin-bottom:7px}#mate .bar{position:relative;left:0;width:150px;height:7px;margin-top:3px}
 .talk span:after,.mtag.talk:after{content:"  parla";font-size:12px;color:#fff;background:#2f7a34;margin-left:6px;padding:0 6px;border-radius:8px}.mic:not(.talk) span:after{content:"  in voce";font-size:12px;opacity:.75;margin-left:6px}
 #chat{position:fixed;right:30px;bottom:84px;width:min(340px,44vw);text-shadow:0 1px 3px #000;font-size:15px;line-height:1.35;pointer-events:none}
 #clog{max-height:170px;overflow:hidden;display:flex;flex-direction:column;gap:3px}#clog div{background:#0009;padding:4px 10px;overflow-wrap:anywhere;transition:opacity .8s;flex:none}#clog .old{opacity:0}
@@ -183,7 +194,7 @@ kbd.face0{color:#aeeb88}kbd.face1{color:#ff9488}kbd.face2{color:#8fceff}kbd.face
 <div id="hurt"></div>
 <div class="bar" id="bh"><b></b><i></i></div><div class="bar" id="bf"><i></i></div><div class="bar" id="bs"><i></i></div>
 <div class="bar hid" id="air"><i></i></div>
-<div id="mate"></div><canvas id="comp" width="420" height="34"></canvas><div id="skyClock"></div><div id="fps"></div>
+<div id="vitals"><div class="ailments" id="selfAil"></div><div id="mate"></div></div><div class="ailments" id="foeAil"></div><canvas id="comp" width="420" height="34"></canvas><div id="skyClock"></div><div id="fps"></div>
 <div id="ebs"></div><div id="lock" class="hid"></div>
 <div id="equip"></div><div id="souls"><small>CENERI</small><span></span></div>
 <div id="hud-stack"><div id="tip" style="opacity:0"></div><div id="prompt" class="hid"></div><div id="boss" class="hid"><span></span><em></em><div class="bar"><b></b><i></i></div></div></div>

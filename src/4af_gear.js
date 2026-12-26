@@ -104,7 +104,7 @@ function gearStats(g,tem){
   const set=g.armor.find((id,i)=>id!='plain'&&g.armor.indexOf(id)<i);
   const full=set&&g.armor.every(id=>id==set),has=id=>g.runes.includes(id);
   const limit=17+Math.floor(tem/3),weight=mass<=7?0:mass<=limit?1:2;
-  return {mass,def,set,full,limit,weight,label:['Leggero','Medio','Pesante'][weight],
+  return {mass,def,set,full,limit,weight,wards:armorWards(g.armor),label:['Leggero','Medio','Pesante'][weight],
     hp:(set=='iron'?36:0)+(has('bloom')?42:0),st:set=='reed'?14:0,fp:(set=='moon'?18:0)+(has('well')?24:0),
     regen:full&&set=='reed'?1.2:1,heal:set=='frost'?.1:0,parry:full&&set=='frost'?12:0,
     guard:(full&&set=='iron'?.7:1)*(has('wall')?.75:1),

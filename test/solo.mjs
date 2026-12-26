@@ -173,6 +173,15 @@ try{const H=await open('solo',9345);await H.ev(fs.readFileSync(new URL('aiuti.js
  }
  log('equipaggiamento',await H.ev(fs.readFileSync(new URL('equipaggiamento.js',import.meta.url),'utf8')));
  log('difficoltà',await H.ev(fs.readFileSync(new URL('difficolta.js',import.meta.url),'utf8')));
+ log('alterazioni',await H.ev(fs.readFileSync(new URL('alterazioni.js',import.meta.url),'utf8')));
+ if(process.argv.includes('--alterazioni')){
+   await H.ev(`T.start(2);T.go(0,128,PI);const e=spawnE('knight',0,123);EN=[e];e.seen=1;G.lock=e;
+     inflict(PL,'rot',67);inflict(PL,'poison',100);inflict(e,'frost',44);inflict(e,'burn',72);
+     T.shot();T.sim(.12);render(.01);hud(.01)`);
+   const file=fs.mkdtempSync(os.tmpdir()+'/cenere-stati-')+'/effetti.jpg';
+   await W(250);await H.shot('effetti');fs.copyFileSync(tmp+'/effetti.jpg',file);log('alterazioni foto',file);
+   await H.ev('T.run();T.start(1)')
+ }
  log('frontiere',await H.ev(fs.readFileSync(new URL('frontiere.js',import.meta.url),'utf8')));
  log('bestiario',await H.ev(fs.readFileSync(new URL('bestiario.js',import.meta.url),'utf8')));
  if(process.argv.includes('--bestiario')){

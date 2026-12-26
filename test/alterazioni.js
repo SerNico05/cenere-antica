@@ -1,0 +1,57 @@
+const check=(v,m)=>{if(!v)throw Error(m)};
+const advance=(e,n)=>{for(let i=0;i<n;i++)tickAilments(e,.025)};
+T.start(1);EN=[];T.go(0,128,0);PL.inv=0;PL.guard=0;
+const e=spawnE('knight',0,130);e.seen=1;EN=[e];
+check(resistance(e,'burn')===50&&resistance(e,'frost')===-25,'Affinità elementali');
+check(resistance(spawnE('gorm',0,128),'bleed')===70,'Pietra');
+for(const [id,k] of Object.entries(armorWard)){
+  const s=gearStats({armor:[id,id,id],runes:[]},0);
+  check(s.wards[k]===45,'Resistenza '+id)
+}
+S.gear={armor:['iron','frost','moon'],runes:[]};
+check(resistance(PL,'bleed')===15&&resistance(PL,'frost')===15&&resistance(PL,'rot')===15,'Armatura mista');
+const target={type:'wolf',x:0,z:130};
+PL.guard=1;PL.gT=.3;hurtP(20,target);check(!PL.ail,'Blocco');
+PL.guard=0;PL.inv=.25;hurtP(20,target);check(!PL.ail,'Schivata');
+PL.inv=0;hurtP(20,target);check(PL.ail.bleed.value===34,'Accumulo da morso');
+advance(PL,100);check(PL.ail.bleed.value===34,'Ritardo decadimento');
+advance(PL,60);check(PL.ail.bleed.value<26,'Decadimento');
+inflict(PL,'poison',100);drinkFlask(PL);
+check(!PL.ail.bleed&&afflicted(PL,'poison'),'Fiaschetta');
+const hp=PL.hp;advance(PL,320);
+check(!PL.ail&&PL.hp===hp-32,'Otto dosi di veleno');
+inflict(PL,'burn',100);advance(PL,160);
+check(!PL.ail&&PL.hp===hp-56,'Quattro dosi di fuoco');
+inflict(PL,'rot',120);PL.inv=0;const start=PL.hp;
+hurtP(20,target);
+check(abs(start-PL.hp-24*(1-bonuses().def/100))<.001,'Corruzione sul giocatore');
+toFire('start',false);check(!PL.ail,'Riposo');
+S.gear=freshGear();PL.inv=0;T.go(0,128,0);
+const before=e.hp;
+for(let i=0;i<6;i++)hitEnemy(e,1,0,{source:'dual'});
+check(e.hp===before-6-Math.round(e.mhp*.09+24)&&afflicted(e,'bleed'),'Emorragia');
+const after=e.hp;inflict(e,'bleed',100);
+check(e.hp===after,'Pausa emorragia');advance(e,120);
+inflict(e,'rot',100);hitEnemy(e,20,0);check(e.hp===after-24,'Corruzione sul nemico');
+for(let i=0;i<4;i++)weaponBuildup(e,'kat',false);
+startA(e,e.T.A[0]);check(afflicted(e,'frost')&&e.as<e.atk.s,'Gelo sui nuovi attacchi');
+const clone={};readAilments(clone,[...Array(17).fill(0),...packAilments(e)]);
+check(afflicted(clone,'frost')&&afflicted(clone,'rot'),'Replica effetti');
+readAilments(clone,Array(17).fill(0));check(!clone.ail,'Replica fine effetto');
+advance(e,280);check(!e.ail,'Scadenza simultanea');
+shot('fire',e.x,e.y+1,e.z,0,0,0,10,1,.5);updPrj(.025);
+check(e.ail.burn.value===19,'Palla di brace contro resistenza');
+e.hp=1;inflict(e,'poison',100);const souls=S.souls;
+advance(e,80);check(e.state==='dead'&&S.souls===souls+e.T.xp,'Uccisione da veleno');
+const mage=spawnE('mage',0,130);EN=[mage];G.lock=mage;PL.inv=0;
+EV.pillar(mage,mage.T.A[1]);updHz(.8);
+check(PL.ail.rot.value===40,'Corruzione da colonna');
+inflict(mage,'burn',45);hud(.025);
+check(!$('#selfAil').hidden&&!$('#foeAil').hidden&&$('#foeAil').textContent.includes('45%'),'Indicatori');
+inflict(PL,'burn',100);PL.hp=1;advance(PL,40);
+check(PL.state==='dead'&&!PL.ail,'Morte da fuoco');LIFE++;
+T.start(1);gearMenu(()=>{},false);sel(MI.items.findIndex(i=>i.t==='Alterazioni'));act();
+check(MI.title==='Alterazioni'&&MI.items.length===6,'Guida');
+sel(3);act();check(MI.title==='Bruciatura'&&mEl.textContent.includes('Palla di brace'),'Guida alle fonti');
+closeMenu();T.start(1);
+return 'Cinque effetti, resistenze, guida, indicatori, danni e ricompense OK'

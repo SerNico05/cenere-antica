@@ -79,12 +79,12 @@ EV.oathBells=(e,a)=>{
   const p=tgOf(e),n=e.ph3?6:3;
   for(let i=0;i<=n;i++){
     const t=e.yaw+i*TAU/n,r=i==n?0:4.15,x=p.x+r*sin(t),z=p.z+r*cos(t);
-    if(inside(cloister,{x,z}))haz({k:'pillar',x,z,y:hAt(x,z),R:r?1.32:1.95,dl:r?.93:1.39,d:a.d*e.dm,c:r?oathGold:oathRed})
+    if(inside(cloister,{x,z}))haz({aff:enemyAffinity[e.type],k:'pillar',x,z,y:hAt(x,z),R:r?1.32:1.95,dl:r?.93:1.39,d:a.d*e.dm,c:r?oathGold:oathRed})
   }
 };
 EV.oathPulse=(e,a)=>{
   if(NET.sup)return;
-  haz({k:'ring',x:e.x,y:e.y,z:e.z,R:18,sp:10,dl:.53,d:a.d*e.dm*.78,c:oathGold})
+  haz({aff:enemyAffinity[e.type],k:'ring',x:e.x,y:e.y,z:e.z,R:18,sp:10,dl:.53,d:a.d*e.dm*.78,c:oathGold})
 };
 
 function spawnOathGuard(){
